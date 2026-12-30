@@ -300,6 +300,21 @@ func test_waters():
 	assert(economy.take(1,false,10)==1)
 	assert(economy.take(1,false,909)==0)
 	assert(economy.take(1,true,910)==2)
+	assert(economy.take(1,false,1)==1)
+	economy.next_check=86401.
+	economy.wood[0]=86400.
+	logs[0].hide()
+	economy.refresh(logs,boat,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	economy.wood[0]=86400.
+	game.world.restore_supplies(economy.wood,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	rod.school[0].returns=86400.
+	economy.store_school(rod.school)
+	economy.restore_school(rod,boat.position,1.)
+	assert(rod.school[0].returns==0. and rod.school[0].node.visible)
+	assert(economy.waiting(121.,1.,economy.FISH_DELAY))
+	print("CLOCK_OK")
 	print("WATERS_OK")
 
 # A catch is shown large, a held finger cannot dismiss it, and the book remembers the best one.
@@ -371,7 +386,10 @@ func test_pier():
 		if absf(sin(a))<.2:assert(rod.aim_ok==(cos(a)>0))
 	assert(open>=11)
 	# Cast by touch from the pier, wait for a bite, and land three fish.
+	# The fish already in the lake were chosen before the seed, so choose them again.
+	# Otherwise about one run in fifteen met a fish too strong for the first rod.
 	rod.rng.seed=11
+	rod.restock(rod.stand)
 	for n in 3:
 		assert(not data.boat)
 		var mark=rod.stand+Vector3(3-n*3,0,6)

@@ -15,7 +15,7 @@ You start on the pier. Catch three fish there, and Finn lends you his boat. **Si
 
 ## Testing and Android
 
-From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. The application ID is dk.marcdahl.freewater.angler, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
+From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. The application ID is dk.marcdahl.freewater.angling, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
 
 The Godot build starts with a new save. Progress is stored in user://harbor.save. Uninstalling clears that data. Debug keys are temporary and can differ between CI runs. This prototype does not yet include every feature of the web edition.
 

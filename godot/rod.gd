@@ -1,4 +1,5 @@
 extends Node3D
+const WaterState=preload("res://water_state.gd")
 # Fishing: free aiming, a living line, nibbles, bites and the fight.
 # One verb runs it all: hold to pull, let go to give line.
 signal caught(id, weight)
@@ -426,7 +427,7 @@ func tick_fight(dt):
 func tick_school(dt):
 	for f in school:
 		if f.get("returns",0.)>0:
-			if now<f.returns or not place(f,stand,6.,21.):
+			if WaterState.waiting(f.returns,now,WaterState.FISH_DELAY) or not place(f,stand,6.,21.):
 				f.node.hide()
 				continue
 			roll(f)
