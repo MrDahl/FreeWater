@@ -177,7 +177,6 @@ func boat(node):
 	part(Vector3(0,.64,1.48),Vector3(.55,.84,.53),"233345")
 	part(Vector3(0,1,-.69),Vector3(1.1,.57,.6),"e9fff9")
 	part(Vector3(0,1.41,-.7),Vector3(1.08,.32,.13),"2a889f")
-	person(Vector3(0,.74,.25),"f24e26")
 	for side in [-1,1]:
 		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
 		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"f25727","post")

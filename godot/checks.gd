@@ -69,6 +69,24 @@ func capture():
 	await shot("caught")
 	menus.journal()
 	await shot("journal")
+	menus.hide()
+	# Portraits exercise both poses without changing the saved game or the playable mode.
+	rod.reset()
+	rod.begin_aim()
+	rod.aim = Vector3(3,0,4)
+	rod.lift = .58
+	cam.size = 5.3
+	cam.rotation_degrees = Vector3(-21,-29,0)
+	for sitting in [false,true]:
+		if sitting:boat.position = Vector3(-3,.14,7.23)
+		boat.visible = not sitting
+		game.world.angler.set_seated(sitting)
+		rod.draw(0.)
+		rod.target_ring.hide()
+		rod.reach_ring.hide()
+		for dot in rod.dots:dot.hide()
+		cam.position = boat.position + Vector3(.35,1.9,.45) + cam.basis.z*46.
+		await shot("seated" if sitting else "standing")
 	get_tree().quit()
 
 func run_for(seconds):
@@ -252,7 +270,21 @@ func test_waters():
 	assert(economy.take(1,true,910)==2)
 	print("WATERS_OK")
 
+func test_angler():
+	var actor = game.world.angler
+	rod.begin_aim()
+	for sitting in [true,false]:
+		actor.set_seated(sitting)
+		for heading in 8:
+			rod.aim = Vector3.BACK.rotated(Vector3.UP,heading*PI/4)*4
+			rod.draw(0.)
+			assert(actor.grip.global_position.is_equal_approx(rod.rod_point(0.)))
+			assert(actor.basis.z.dot(rod.rod_dir()) > .999)
+	rod.reset()
+	print("ANGLER_OK")
+
 func run_tests():
+	test_angler()
 	test_waters()
 	for area in [0,1,2,3]:
 		game.travel(area)
