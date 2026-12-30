@@ -338,7 +338,9 @@ func after_talk(area,who,look):
 func piece_placed(area):
 	apply_gear()
 	save()
-	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:menus.say("The chart is whole. Something moves in the deep.")
+	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:
+		var missing=Progress.missing_gear(data)
+		menus.say("The chart is whole. Next: "+missing if missing!="" else "The chart is whole. Something moves in the deep.")
 
 # Sails up beside someone, or talks at once when already there.
 func visit(who):
@@ -410,7 +412,7 @@ func landed(id,weight):
 
 func start_aim():
 	if Progress.is_full(data):
-		menus.say("Your %s is full. Go to the hut and sell your catch."%Progress.step(data,"bag").name.to_lower())
+		menus.say("No room for more fish. Sell your catch at the hut.")
 		return
 	if sinking() and not rod.seated:
 		menus.say("The boat is taking on water. Patch her at the hut.")

@@ -658,6 +658,18 @@ func interrupt_card(expected):
 
 # The whole road, from the first line of the story to the last.
 func test_story():
+	var storage=Save.DEFAULTS.duplicate(true)
+	storage.boat=true
+	for bag in 3:
+		storage.up.bag=bag
+		for hull in 4:
+			storage.up.boat=hull
+			var capacity=[10,20,40][bag]+[0,2,4,8][hull]
+			storage.bag.resize(capacity-1)
+			assert(not Progress.is_full(storage))
+			storage.bag.append({})
+			assert(Progress.is_full(storage))
+	print("CARGO_OK")
 	game.new_story()
 	assert(data.chapter==0 and data.coins==200 and not data.boat and menu.id=="prologue")
 	menu.closed.emit()
@@ -725,6 +737,24 @@ func test_story():
 	data.wood=99
 	data.scrap.fill(99)
 	help_everyone(4)
+	assert(Progress.odds(data,4)[5]==0 and Progress.missing_gear(data)!="")
+	data.wood=99
+	data.coins=99999
+	data.scrap.fill(99)
+	for key in Progress.SCRAP:
+		while Progress.next(data,key)!=null:
+			assert(Progress.can_buy(data,key))
+			game.upgrade(key)
+	assert(Progress.missing_gear(data)=="")
+	for key in Progress.ORDER+Progress.SCRAP:
+		var short_one=data.duplicate(true)
+		if key=="work":short_one.levels[1]=0
+		elif key=="light":short_one.levels[2]=0
+		else:short_one.up[key]-=1
+		assert(not Progress.may_meet(short_one,5))
+	var old_rod=data.duplicate(true)
+	old_rod.rods.erase(4)
+	assert(not Progress.may_meet(old_rod,5))
 	data.bag.clear()
 	var held=data.bag.size()
 	for id in [5,6,7]:
@@ -734,6 +764,9 @@ func test_story():
 		assert(rod.school[0].id==id)
 		game.landed(id,Fish.info(4,id).max)
 		interrupt_card(["whale","kraken","ending"][id-5])
+		rod.school[0].returns=0.
+		rod.tick_school(.016)
+		assert(rod.school[0].id!=id)
 	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
 	# Every picture named in the story exists.
@@ -916,6 +949,13 @@ func test_scrap():
 	game.apply_gear()
 	assert(rod.snag==0)
 	data.chapter=2
+	var finds=RandomNumberGenerator.new()
+	finds.seed=42
+	var useful=0
+	for i in 200:
+		if Scrap.find(data,1,finds,[4])==4:useful+=1
+		assert(Scrap.find(data,1,finds,[7])!=7)
+	assert(useful>140)
 	# Every part is on the bottom of a water you can reach before it is needed.
 	for key in Progress.SCRAP:
 		for step in Progress.TRACKS[key].steps:
@@ -978,6 +1018,14 @@ func test_scrap():
 	data.wood=99
 	game.upgrade("sonar")
 	assert(game.can_ping())
+	var saved_returns=[]
+	for f in rod.school:
+		saved_returns.append(f.get("returns",0.))
+		f.returns=rod.now+120
+	assert(rod.call_up(4)==null)
+	for i in rod.school.size():
+		assert(rod.school[i].returns==rod.now+120)
+		rod.school[i].returns=saved_returns[i]
 	rod.rng.seed=8
 	var usual=0.
 	var called=0.

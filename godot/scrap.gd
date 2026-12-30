@@ -21,7 +21,7 @@ const FINDS=[
 	[3,2,2,3,5,3,4,3,3,3],
 	[2,2,3,6,4,2,2,2,2,3],
 ]
-const CHANCE=.45 # That a line wound in along the bottom finds something
+const CHANCE=.52 # That a line wound in along the bottom finds something
 const FROM_CHAPTER=2 # Before this there is enough to learn
 
 static func empty():
@@ -30,8 +30,15 @@ static func empty():
 	list.fill(0)
 	return list
 
-# Things you still need turn up twice as often.
+# Bias successful finds toward useful local parts without changing snag frequency.
 static func find(data,area,dice,wanted):
 	var odds=PackedFloat32Array()
-	for i in ITEMS.size():odds.append(FINDS[area][i]*(2. if wanted.has(i) else 1.))
+	var useful=PackedFloat32Array()
+	var available=false
+	for i in ITEMS.size():
+		var weight=FINDS[area][i]
+		odds.append(weight)
+		useful.append(weight if wanted.has(i) else 0)
+		if weight>0 and wanted.has(i):available=true
+	if available and dice.randf()<.82:return dice.rand_weighted(useful)
 	return dice.rand_weighted(odds)
