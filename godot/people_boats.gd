@@ -107,7 +107,7 @@ func mark_near(p,data,reach=3.2):
 # Boats keep a polite distance.
 func give_way(p):
 	for q in spots:
-		if p.distance_to(q)<2.3 and p!=q:return q+(p-q).normalized()*2.3
+		if p.distance_to(q)<2.8 and p!=q:return q+(p-q).normalized()*2.8
 	return p
 
 # ---- Shapes ----

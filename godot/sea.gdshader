@@ -32,7 +32,9 @@ vec3 offshore(vec2 pos, float depth, vec3 base, float detail) {
 	float cross_wave=sin(pos.y*2.44-pos.x*.72+t*2.21);
 	float swell=.68*long_wave+.32*cross_wave;
 	float broken=smoothstep(.26,.64,detail+front*.64);
-	float crest=smoothstep(.72,.99,swell)*broken;
+	// Foam is torn into thin streaks, and gathers in some places more than others.
+	float lace=noise(pos*vec2(1.15,4.6)+vec2(.35,.9)*t);
+	float crest=smoothstep(.62,.97,swell)*broken*smoothstep(.45,.85,lace)*smoothstep(.3,.75,noise(pos*.17+5.));
 	float wash=1.-smoothstep(.0,.022,abs(depth-.061-.028*long_wave));
 	vec3 sea=base+vec3(.014,.054,.062)*swell;
 	sea=mix(sea,vec3(.17,.32,.36),rain*(.16+.42*front));
@@ -72,7 +74,7 @@ void fragment() {
 		glint=smoothstep(.80,.98,noise(slow*vec2(.9,4.6))+.04*sin(TIME*1.3+p.x+p.y));
 		wink=smoothstep(.955,.99,noise(slow*vec2(5.3,9.1)+TIME*.35))*smoothstep(.1,.4,depth);
 	}
-	ALBEDO=(water+.065*facets+.035*waves)*(1.-cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
+	ALBEDO=(water+(open_sea?.03:.065)*facets+.035*waves)*(1.-cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
 	if (open_sea) { ALBEDO=offshore(p,depth,ALBEDO,waves); }
 	ALPHA=mix(.1,1.,smoothstep(.0,.72,depth+.03*waves))+.6*foam;
 }

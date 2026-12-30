@@ -48,15 +48,15 @@ func plan(area,where):
 	clumps.frequency=.085
 	var trees=[]
 	var spread=[2.1,2.1,2.3,2.4,2.4][area]
-	for tries in 2600:
-		var q=Vector2(dice.randf_range(-60,60),dice.randf_range(-34,58))
+	for tries in 3400:
+		var q=Vector2(dice.randf_range(-78,78),dice.randf_range(-34,58))
 		if is_open(q,area,1.2):continue
 		if clumps.get_noise_2d(q.x,q.y)<dice.randf_range(-.55,.12):continue
 		var d=shore.reach(q)
 		if d<1.1 or shore.on_path(q)<1.5:continue
 		var kind=pick(WOODS[area])
 		var facts=WOODS[area][kind]
-		if d<facts[2]:continue
+		if d<facts[2] or shore.height(q,d)<.55:continue # No trees in the wet hollows by the shore
 		var size=dice.randf_range(.78,1.22)
 		if hides(q,facts[1]*size):continue
 		var free=true
@@ -67,8 +67,8 @@ func plan(area,where):
 		if not free:continue
 		trees.append(q)
 		green.put(kind,at(q,d),size,dice.randf()*TAU)
-	for tries in [1700,1900,900,1500,900][area]:
-		var q=Vector2(dice.randf_range(-56,56),dice.randf_range(-30,54))
+	for tries in [2200,2500,1200,2000,1200][area]:
+		var q=Vector2(dice.randf_range(-74,74),dice.randf_range(-30,54))
 		var d=shore.reach(q)
 		if d<.9:continue
 		var kind=pick(SMALL[area])
@@ -119,7 +119,7 @@ func edge(area):
 		for j in ceili(way.length()/.8):
 			walk+=.8
 			var foot=a+way*(j+.5)/ceili(way.length()/.8)
-			if absf(foot.x)>58 or foot.y>58:continue
+			if absf(foot.x)>76 or foot.y>58:continue
 			var n=clump.get_noise_1d(walk)
 			var near_pier=area==0 and Rect2(-6.5,-6,14.5,10).has_point(foot)
 			if near_pier or area==4 or area==2 and n<.1:

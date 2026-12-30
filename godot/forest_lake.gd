@@ -97,7 +97,7 @@ static func xyz(p,y=0.):
 
 # The ground in shore.gd is measured once, and then answers most questions here at once.
 const CELL=.85
-const FIELD=Rect2(-62,-40,124,102)
+const FIELD=Rect2(-80,-40,160,102) # Wide phones see far to the sides
 static var gaps={}
 
 # Metres to the shore, give or take one. Positive on land. 0 when nobody has measured.

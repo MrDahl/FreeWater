@@ -44,6 +44,7 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 | review | Seven bags, dearer upgrades and a longer chapter 1 | Chapter 1 takes about a quarter more fishing |
 | review | Softer, living graphics after Marc's three pictures, and a lived-in Alder Brook | It looks like the pictures and costs less than before |
 | review | Much lighter drawing, and a choice of quality in Settings | At least twice as fast here, and looks as good |
+| review | From Marc's video of the sea: gulls with their own places, land to the edge of a wide screen, softer foam, room between boats | Gulls ignore the boat until it comes close, and no bare ground shows |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later

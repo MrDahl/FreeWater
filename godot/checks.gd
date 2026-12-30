@@ -1303,7 +1303,7 @@ func test_upgrades():
 				var q=Vector2(place.origin.x,place.origin.z)
 				assert(shore.reach(q)>1. and place.origin.y>.5)
 		print("%s: %d trees, %d plants"%[Fish.PLACES[area],trees,plants])
-		assert(trees>40 and plants>300 and plants<3500)
+		assert(trees>40 and plants>300 and plants<4600)
 		# What looks like land is land: the ground crosses the water level at the shore.
 		for p in game.world.land.lake.bank:
 			if absf(p.x)<60 and absf(p.y)<60:assert(absf(shore.height(p))<.06)
@@ -1341,6 +1341,38 @@ func test_upgrades():
 	assert(not get_viewport().disable_3d and Engine.max_fps==60)
 	menus.close()
 	print("QUALITY_OK")
+	# Gulls keep to their own places. They rest on the water, and leave when he comes near.
+	var before=[data.boat,data.open,data.area]
+	data.boat=true
+	data.open=true
+	game.travel(4)
+	var gulls=game.life.gulls
+	var sat=0
+	for n in 60*90:
+		# He sails back and forth. Nobody may follow him.
+		var ship=Vector3(30*sin(n*.004),0,20)
+		gulls.animate(1/60.,ship)
+		if n%30:continue
+		for b in gulls.birds:
+			assert(Vector2(b.pos.x-b.home.x,b.pos.z-b.home.z).length()<16 and b.pos.y<11 and b.pos.y>-.1)
+			if b.state==gulls.SIT:
+				sat+=1
+				assert(not game.world.land.is_land(b.pos,.8) and b.pos.distance_to(ship)>gulls.SCARED-1.)
+	assert(sat>50)
+	var calm=null
+	for n in 60*60:
+		gulls.animate(1/60.,Vector3(-60,0,60))
+		for b in gulls.birds:
+			if b.state==gulls.SIT:calm=b
+		if calm!=null:break
+	gulls.animate(1/60.,calm.pos+Vector3(4,0,0))
+	assert(calm.state==gulls.FLY)
+	for n in 60*3:gulls.animate(1/60.,calm.goal+Vector3(4,0,0))
+	assert(calm.pos.y>2.)
+	data.boat=before[0]
+	data.open=before[1]
+	game.travel(before[2])
+	print("GULLS_OK")
 	print("VISIBLE_UPGRADES_OK")
 
 # The day goes round, every hour can be reached by the fire, and no fish is ever out of reach.
