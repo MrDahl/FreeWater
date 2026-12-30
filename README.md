@@ -8,7 +8,7 @@ Tap a bundle with a gold marker to sail to it. Five pieces of wood repair the fi
 
 
 - Each of four bundles per water gives 1–2 wood, always 2 with the workshop. Each returns after 15 minutes away from the pickup spot. The lighthouse doubles the market payout.
-- Forest Lake, Alder Brook, Mountain Lake and Mist Marsh have separate banks, fish populations and wood timers. The village is at Forest Lake and upgrades apply everywhere. Caught fish leave their slot empty for two minutes. Local timers continue while the game is closed. Each has eight freshwater species with their own size, strength and temper. The journal keeps your best weights.
+- Forest Lake, Alder Brook, Mountain Lake and Mist Marsh have separate banks, fish populations and wood timers. The village is at Forest Lake and upgrades apply everywhere. Caught fish leave their slot empty for two minutes. Local timers continue while the game is closed. Each has eight freshwater species with their own size, strength and temper. Every catch is shown on screen, and the fish book keeps a picture, a count and your best weight for each species.
 - Adjust XP and sales in Settings. Travel and construction take no real-world time.
 - Tap open water to steer around headlands. Route planning is manual.
 

@@ -4,6 +4,8 @@ const Fish=preload("res://fish.gd")
 const Rod=preload("res://rod.gd")
 const Gauge=preload("res://gauge.gd")
 const Style=preload("res://ui_style.gd")
+const Book=preload("res://book.gd")
+const Catch=preload("res://catch_card.gd")
 const STEPS=["Gather 5 wood. Each bundle gives 1–2.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
 var game
 var data
@@ -49,7 +51,7 @@ func setup(harbor):
 	Style.button(bottom,"Home",game.home)
 	Style.button(bottom,"Build",build_menu)
 	Style.button(bottom,"Market",market)
-	Style.button(bottom,"Journal",journal)
+	Style.button(bottom,"Fish book",journal)
 	Style.button(bottom,"Travel",destinations)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -138,16 +140,28 @@ func destinations():
 	Style.label(b,"Wood returns 15 minutes after collection.",18)
 
 func journal():
-	var b=panel("Journal   /   %s   •   %d of %d"%[Fish.PLACES[data.area],Fish.known(data.journal),Fish.SPECIES.size()])
-	for i in 8:
-		var kind=Fish.info(data.area,i)
-		var row="Not caught yet     •     up to "+Fish.grams(kind.max)
-		if data.journal.has(kind.name):
-			row="%s     •     %d caught"%[kind.name,data.journal[kind.name]]
-			if data.best.has(kind.name):row+="     •     best "+Fish.grams(data.best[kind.name])
-		Style.label(b,row)
-	var older=Fish.older(data.journal)
-	if older:Style.label(b,"From earlier waters     •     %d caught"%older)
+	open_book(data.area)
+
+func open_book(area,id=-1):
+	close()
+	rod.reset()
+	hud.hide()
+	menu=Book.new()
+	menu.data=data
+	menu.area=area
+	menu.id=id
+	menu.closed.connect(close)
+	menu.turned.connect(open_book)
+	add_child(menu)
+
+# Shows the fish that was just landed. The game waits until it is put away.
+func show_catch(area,id,weight,news,price):
+	close()
+	hud.hide()
+	menu=Catch.new()
+	menu.set_catch(area,id,weight,news,price)
+	menu.closed.connect(close)
+	add_child(menu)
 
 func settings():
 	var b=panel("Relax settings")
