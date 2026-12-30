@@ -63,7 +63,7 @@ func _ready():
 	menus.setup(self)
 	travel(data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
-	if not test and data.chapter==0:tell("prologue")
+	if not test:resume_story()
 	if test:
 		var checks=Checks.new()
 		checks.game=self
@@ -181,20 +181,37 @@ func board():
 	menus.refresh()
 	return true
 
+# Catch records are saved before the player dismisses the card. Reconstruct the
+# pending conversation from that record, including saves made by older builds.
+func resume_story():
+	if data.chapter==0:
+		if data.boat and data.totals[0]>=PIER_FISH:
+			gift=true
+			put_away()
+		elif not data.seen.has("prologue"):
+			tell("prologue")
+	elif data.chapter==Progress.SEA+1:
+		for species in ["Cthulhu","Kraken","Moby Dick"]:
+			if not data.journal.has(species):continue
+			if not data.seen.has(SEA_SCENES[species]):
+				legend=species
+				put_away()
+			break
+
+const SEA_SCENES={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}
+
 # Runs when a catch has been put away.
 func put_away():
 	if gift:
 		gift=false
 		data.chapter=1
-		save()
 		people.refresh(data)
 		tell("finn")
 	elif legend!="":
-		var scene={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}[legend]
+		var scene=SEA_SCENES[legend]
 		legend=""
 		if scene=="ending":
 			data.chapter=Progress.DONE
-			save()
 		tell(scene)
 	elif wearing:menus.say("Your rod is getting worn. Finn mends it for free at Forest Lake.")
 	wearing=false
@@ -321,7 +338,9 @@ func after_talk(area,who,look):
 func piece_placed(area):
 	apply_gear()
 	save()
-	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:menus.say("The chart is whole. Something moves in the deep.")
+	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:
+		var missing=Progress.missing_gear(data)
+		menus.say("The chart is whole. Next: "+missing if missing!="" else "The chart is whole. Something moves in the deep.")
 
 # Sails up beside someone, or talks at once when already there.
 func visit(who):
@@ -393,7 +412,7 @@ func landed(id,weight):
 
 func start_aim():
 	if Progress.is_full(data):
-		menus.say("Your %s is full. Go to the hut and sell your catch."%Progress.step(data,"bag").name.to_lower())
+		menus.say("No room for more fish. Sell your catch at the hut.")
 		return
 	if sinking() and not rod.seated:
 		menus.say("The boat is taking on water. Patch her at the hut.")

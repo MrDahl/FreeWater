@@ -4,7 +4,7 @@ A landscape, offline fishing adventure for Android. The active project lives in 
 
 ## The story
 
-An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. It has an ending, and takes about four to six hours in all. From the first chapter people talk about the board in the harbour of Freewater, where the last line waits for a legend.
+An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. Offline simulations suggest about five to six hours. Real play time has not been measured. From the first chapter people talk about the board in the harbour of Freewater, where the last line waits for a legend.
 
 ## How it plays
 
@@ -12,10 +12,11 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - After three fish, Finn lends you his boat. **Sit on pier** and **Take the boat** switch between them.
 - **Hut** is the base. Sell the catch, upgrade, buy tackle, choose a water on the map, and see what the next chapter asks for.
 - The backpack holds 10 fish. Upgrades give room for 20 and 40.
-- Three people wait in their boats in every water, marked with **!**. Tap one to sail over. They ask for fish, scrap, wood or, from chapter 3, a scan of marked spots with the sonar. Every favour gives a piece of the torn map to the next water. Lay the pieces yourself under **Quests**. At sea, the old chart brings out the legends.
+- Three people wait in their boats in every water, marked with **!**. Tap one to sail over. They ask for fish, scrap, wood or, from chapter 3, a scan of marked spots with the sonar. Every favour gives a piece of the torn map to the next water. Lay the pieces yourself under **Quests**. At sea, complete the chart and fully upgrade your gear to meet the legends.
 - A chapter is done when you have caught all eight species there, the map is whole and you have the upgrades it asks for. Species you miss grow more likely the longer you look.
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
+- The backpack, duffel bag and chest hold 10, 20 and 40 fish. The patched hull, cruiser and cutter provide 2, 4 and 8 additional slots.
 - The three legends of the sea come one at a time, in order.
 - From chapter 2, winding in an empty line sometimes finds scrap on the bottom. With a workshop it becomes tyre fenders, a homemade sonar, a bottle lantern, tin lures and a boot garden.
 - Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for a little wood or for free. The pier is always safe.
@@ -26,7 +27,7 @@ Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.
 
 ## Testing and Android
 
-From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. The application ID is dk.marcdahl.freewater.angler, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
+From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. The application ID is dk.marcdahl.freewater.angling, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
 
 The Godot build starts with a new save. Progress is stored in user://harbor.save. Uninstalling clears that data. Debug keys are temporary and can differ between CI runs. This prototype does not yet include every feature of the web edition.
 

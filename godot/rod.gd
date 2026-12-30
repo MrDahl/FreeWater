@@ -1,4 +1,5 @@
 extends Node3D
+const WaterState=preload("res://water_state.gd")
 # Fishing: free aiming, a living line, nibbles, bites and the fight.
 # One verb runs it all: hold to pull, let go to give line.
 signal caught(id, weight)
@@ -377,7 +378,9 @@ func tick_wait(dt):
 func call_up(tries):
 	var far = null
 	for f in school:
+		if f.get("returns",0.)>0:continue
 		if far == null or f.pos.distance_to(stand) > far.pos.distance_to(stand): far = f
+	if far==null:return null
 	var best = null
 	for i in tries:
 		roll(far)
@@ -479,11 +482,13 @@ func tick_fight(dt):
 func tick_school(dt):
 	for f in school:
 		if f.get("returns",0.)>0:
-			if now<f.returns or not place(f,stand,6.,21.):
+			if WaterState.waiting(f.returns,now,WaterState.FISH_DELAY) or not place(f,stand,6.,21.):
 				f.node.hide()
 				continue
 			roll(f)
 			f.returns=0.
+		# A second shadow of a landed legend may still be in the saved school.
+		if water==4 and f.id>=5 and odds[f.id]==0 and f!=quarry:roll(f)
 		f.shy = maxf(0, f.shy - dt)
 		var goal = f.anchor + Vector3(cos(time * .33 + f.seed) * 2.2, 0, sin(time * .47 + f.seed) * 1.5)
 		var speed = .9

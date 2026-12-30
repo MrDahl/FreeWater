@@ -16,10 +16,10 @@ const TRACKS={
 		{"name":"Duffel bag","coins":700,"wood":6,"value":20,"text":"Room for 20 fish"},
 		{"name":"Old chest","coins":2500,"wood":10,"value":40,"text":"Room for 40 fish"}]},
 	"boat":{"title":"The boat","steps":[
-		{"name":"Finn's old boat","coins":0,"wood":0,"value":7.0,"text":"She floats, mostly"},
-		{"name":"Patched hull","coins":500,"wood":6,"value":8.5,"text":"Faster, and dry inside"},
-		{"name":"Lake cruiser","coins":2000,"wood":9,"value":10.0,"text":"Built for cold, rough water"},
-		{"name":"Sea cutter","coins":6500,"wood":14,"value":11.5,"text":"Ready for the open sea"}]},
+		{"name":"Finn's old boat","coins":0,"wood":0,"value":7.0,"hold":0,"text":"She floats, mostly"},
+		{"name":"Patched hull","coins":500,"wood":6,"value":8.5,"hold":2,"text":"Faster hull, room for 2 more fish"},
+		{"name":"Lake cruiser","coins":2000,"wood":9,"value":10.0,"hold":4,"text":"Stronger hull, 4 extra fish"},
+		{"name":"Sea cutter","coins":6500,"wood":14,"value":11.5,"hold":8,"text":"Offshore hull, 8 extra fish"}]},
 	"hut":{"title":"The hut","steps":[
 		{"name":"Drafty hut","coins":0,"wood":0,"value":1.0,"text":"It leans a little to the left"},
 		{"name":"Warm stove","coins":500,"wood":6,"value":1.25,"text":"Rested hands: bites come sooner"},
@@ -119,7 +119,7 @@ static func patch_cost(data):
 	return ceili(data.hull*4)
 
 static func room(data):
-	return value(data,"bag")
+	return value(data,"bag") + (step(data,"boat").hold if data.boat else 0)
 
 static func is_full(data):
 	return data.bag.size()>=room(data)
@@ -137,6 +137,9 @@ static func goals(data):
 	var found=Fish.known_in(area,data.journal)
 	var list=[["%d of 8 species in %s"%[found,Fish.PLACES[area]],found==8],
 		["%s: %d of 6 pieces"%[Quests.MAPS[area],Quests.bits(data.puzzle[area])],Quests.complete(data,area)]]
+	if area==SEA:
+		var missing=missing_gear(data)
+		if missing!="":list.push_front(["For legends: "+missing,false])
 	for key in NEEDS.get(c,{}):
 		var want=NEEDS[c][key]
 		var title=Gear.RODS[want].name if key=="rod" else TRACKS[key].steps[want].name
@@ -169,14 +172,22 @@ static func odds(data,area):
 		var chance=Fish.CHANCE[id]
 		var caught=data.journal.has(Fish.info(area,id).name)
 		if not caught:chance*=1.+.15*data.dry[area]
-		if id in Quests.fish_wanted(data,area):chance*=1.7
+		if id in Quests.fish_wanted(data,area):chance*=2.6
 		if area==SEA and id>=5 and not may_meet(data,id):chance=0.
 		list.append(chance)
 	return list
 
+# Show just the next missing item so the hut stays readable on a phone.
+static func missing_gear(data):
+	if level(data,"rod")<Gear.RODS.size()-1:return Gear.RODS[-1].name
+	for key in ORDER+SCRAP:
+		var upgrade=next(data,key)
+		if upgrade!=null:return upgrade.name
+	return ""
+
 static func may_meet(data,id):
 	# The legends show themselves once the old chart of the deep is whole.
-	if data.journal.has(Fish.info(SEA,id).name) or not Quests.complete(data,SEA):return false
+	if data.journal.has(Fish.info(SEA,id).name) or not Quests.complete(data,SEA) or missing_gear(data)!="":return false
 	for before in range(0,id):
 		if not data.journal.has(Fish.info(SEA,before).name):return false
 	return true
