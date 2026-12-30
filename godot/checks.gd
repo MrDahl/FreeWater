@@ -178,6 +178,7 @@ func capture():
 		cam.transform=overview
 		cam.size=size
 		menus.show()
+	await preload("res://legend_checks.gd").capture(self)
 	for look in [[3,22.5,"night3"],[0,5.6,"dawn"],[0,18.8,"dusk"],[4,23.,"night4"],[0,23.,"night0"]]:
 		game.travel(look[0])
 		data.hour=look[1]
@@ -809,11 +810,18 @@ func test_story():
 		for other in [5,6,7]:assert((odd[other]>0)==(other==id))
 		rod.roll_rare(rod.school[0])
 		assert(rod.school[0].id==id)
+		var f=rod.school[0]
+		assert(f.legend.visible and not f.body.visible and not f.tail.visible)
+		assert(f.legend.mesh==rod.silhouettes.models[id])
 		game.landed(id,Fish.info(4,id).max)
 		interrupt_card(["whale","kraken","ending"][id-5])
 		rod.school[0].returns=0.
 		rod.tick_school(.016)
 		assert(rod.school[0].id!=id)
+	assert(rod.silhouettes.models.size()==3)
+	var ordinary=rod.school[0]
+	assert(ordinary.body.visible and ordinary.tail.visible and not ordinary.legend.visible)
+	print("LEGENDS_OK")
 	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
 	# Every picture named in the story exists.

@@ -63,6 +63,7 @@ var time = 0.0
 var now=0.0
 var water = 0 # Which of the places in fish.gd
 var school = []
+var silhouettes = preload("res://legend_water.gd").new()
 var rings = []
 var drops = []
 var dots = []
@@ -155,7 +156,7 @@ func shadow():
 	tail.scale = Vector3(.34, .3, .02)
 	tail.position = Vector3(0, 0, .56)
 	n.add_child(tail)
-	return {"node": n, "tail": tail, "id": 0, "kind": Fish.info(0, 0), "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
+	return {"node": n, "body": body, "tail": tail, "id": 0, "kind": Fish.info(0, 0), "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
 
 func roll(f):
 	f.id = rng.rand_weighted(odds)
@@ -173,6 +174,7 @@ func roll_rare(f):
 	dress(f)
 
 func dress(f):
+	silhouettes.dress(f, water == 4)
 	var size = Fish.length(f.weight)
 	f.node.scale = Vector3(size * f.kind.width, size, size)
 
