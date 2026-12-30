@@ -6,6 +6,8 @@ const HOME=Vector3(1,0,6)
 var cam=Camera3D.new()
 var land=Landscape.new()
 var boat=Node3D.new()
+var hull=Node3D.new()
+var boat_level=-1
 var angler=preload("res://angler.gd").new()
 var surface=ShaderMaterial.new()
 var logs=[]
@@ -41,7 +43,8 @@ func setup():
 	sea.material_override=surface
 	add_child(sea)
 	add_child(boat)
-	land.boat(boat)
+	boat.add_child(hull)
+	fit_boat(0)
 	add_child(angler)
 	angler.setup(land)
 	land.root=self
@@ -69,12 +72,21 @@ func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position):
 
 var depth_maps={}
 
-func rebuild(area,levels):
+# Keep the boat transform and Claude's fittings intact when changing hulls.
+func fit_boat(level):
+	if level==boat_level:return
+	boat_level=level
+	for piece in hull.get_children():piece.free()
+	var previous=land.root
+	land.boat(hull,level)
+	land.root=previous
+
+func rebuild(area,levels,hut_level=0):
 	if land.get_parent():remove_child(land)
 	land.queue_free()
 	land=Landscape.new()
 	add_child(land)
-	land.populate(area,levels)
+	land.populate(area,levels,hut_level)
 	var rect=land.lake.DEPTH_RECT
 	if not depth_maps.has(area):
 		depth_maps[area]=ImageTexture.create_from_image(land.lake.depth_map())
