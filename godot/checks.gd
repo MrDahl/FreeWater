@@ -638,6 +638,24 @@ func test_gear():
 	data.bait=0
 	game.apply_gear()
 
+# Simulate losing the in-memory flags between landed() and closing the card.
+func interrupt_card(expected):
+	var snapshot=bytes_to_var(var_to_bytes(data))
+	var xp=snapshot.xp
+	# First finish normally, then replay the same save as a cold start.
+	menu.closed.emit()
+	assert(menu.id==expected)
+	menu.closed.emit()
+	game.gift=false
+	game.legend=""
+	data.clear()
+	data.merge(Save.upgrade(snapshot),true)
+	game.resume_story()
+	assert(menu.id==expected and data.xp==xp and data.seen.has(expected))
+	menu.closed.emit()
+	game.resume_story()
+	assert(not menus.is_open())
+
 # The whole road, from the first line of the story to the last.
 func test_story():
 	game.new_story()
@@ -646,9 +664,10 @@ func test_story():
 	assert(rod.seated)
 	for n in 3:
 		game.landed(0,.3)
-		menu.closed.emit()
-	assert(data.chapter==1 and menu.id=="finn")
-	menu.closed.emit()
+		if n<2:menu.closed.emit()
+	assert(data.chapter==0 and data.boat)
+	interrupt_card("finn")
+	assert(data.chapter==1 and data.totals[0]==3)
 	# A full backpack stops the next cast and points home.
 	while data.bag.size()<10:
 		game.landed(0,.3)
@@ -714,9 +733,8 @@ func test_story():
 		rod.roll_rare(rod.school[0])
 		assert(rod.school[0].id==id)
 		game.landed(id,Fish.info(4,id).max)
-		menu.closed.emit()
-		assert(menu.id==["whale","kraken","ending"][id-5])
-		menu.closed.emit()
+		interrupt_card(["whale","kraken","ending"][id-5])
+	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
 	# Every picture named in the story exists.
 	for id in Story.SCENES:
