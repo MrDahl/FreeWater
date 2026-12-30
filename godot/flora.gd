@@ -56,7 +56,7 @@ func plan(area,where):
 		if d<1.1 or shore.on_path(q)<1.5:continue
 		var kind=pick(WOODS[area])
 		var facts=WOODS[area][kind]
-		if d<facts[2]:continue
+		if d<facts[2] or shore.height(q,d)<.55:continue # No trees in the wet hollows by the shore
 		var size=dice.randf_range(.78,1.22)
 		if hides(q,facts[1]*size):continue
 		var free=true

@@ -1301,7 +1301,7 @@ func test_upgrades():
 				if not Flora.WOODS[area].has(bed[0]):continue
 				trees+=1
 				var q=Vector2(place.origin.x,place.origin.z)
-				assert(shore.reach(q)>1. and place.origin.y>.3)
+				assert(shore.reach(q)>1. and place.origin.y>.5)
 		print("%s: %d trees, %d plants"%[Fish.PLACES[area],trees,plants])
 		assert(trees>40 and plants>300 and plants<4600)
 		# What looks like land is land: the ground crosses the water level at the shore.
