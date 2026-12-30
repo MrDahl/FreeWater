@@ -7,6 +7,7 @@ const Menus=preload("res://menus.gd")
 const Save=preload("res://save.gd")
 const Checks=preload("res://checks.gd")
 const COST=[5,10,20]
+const PIER_FISH=3 # Catches from the pier before Finn lends you his boat
 const NAMES=["Fishing hut","Workshop","Lighthouse"]
 var data=Save.DEFAULTS.duplicate(true)
 var world=World.new()
@@ -21,6 +22,7 @@ var heading=World.HOME
 var nearest=INF
 var stalled=0.
 var test=false
+var gift=false
 var calm=false
 var local_water=preload("res://water_state.gd").new()
 var loaded_area=-1
@@ -42,7 +44,7 @@ func _ready():
 	add_child(menus)
 	menus.setup(self)
 	travel(data.area)
-	world.follow()
+	world.follow(1.,0.,Vector3.ZERO,rod.stand)
 	if test:
 		var checks=Checks.new()
 		checks.game=self
@@ -52,7 +54,7 @@ func _ready():
 
 func travel(area):
 	menus.close()
-	if area==loaded_area:return
+	if area==loaded_area or (area!=0 and not data.boat):return
 	if loaded_area>=0:local_water.store_school(rod.school)
 	loaded_area=area
 	data.area=area
@@ -62,6 +64,7 @@ func travel(area):
 	world.rebuild(area,data.levels)
 	rod.land=world.land
 	rod.water=area
+	rod.sit(not data.boat)
 	var now=Time.get_unix_time_from_system()
 	world.restore_supplies(local_water.wood,now)
 	local_water.restore_school(rod,boat.position,now)
@@ -78,8 +81,33 @@ func save():
 	if not test and not Save.write(data):menus.say("Storage unavailable")
 	menus.refresh()
 
+# The pier is only at Forest Lake, and the boat has to be close to it.
+func can_sit():
+	return data.area==0 and data.boat and not rod.seated and boat.position.distance_to(World.HOME)<6
+
+func sit_down():
+	if not can_sit():return
+	target=boat.position
+	rod.sit(true)
+	menus.refresh()
+
+func board():
+	if not rod.seated:return true
+	if not data.boat:
+		menus.say("Catch %d fish from the pier, and Finn lends you his boat."%PIER_FISH)
+		return false
+	rod.sit(false)
+	menus.refresh()
+	return true
+
+# Runs when a catch has been put away.
+func put_away():
+	if gift:menus.say("Finn: You have the touch! Take my boat. Tap the water to sail.")
+	gift=false
+
 func finish():
 	data.stage=5
+	data.boat=true
 	save()
 
 func sell(total):
@@ -129,6 +157,9 @@ func landed(id,weight):
 	var before=data.best.get(species,0.)
 	data.best[species]=maxf(weight,before)
 	if data.stage==2:data.stage=3
+	if not data.boat and data.totals[0]>=PIER_FISH:
+		data.boat=true
+		gift=true
 	save()
 	var news="New species!" if fresh else ""
 	if not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
@@ -167,14 +198,14 @@ func _input(event):
 	var p=world.sea_point(event.position)
 	if rod.state==Rod.IDLE:
 		if not (event is InputEventMouseButton and event.pressed):return
-		if on_button or (not menus.on_hud(event.position) and p!=null and boat.position.distance_to(p)<1.9):
+		if on_button or (not menus.on_hud(event.position) and p!=null and rod.stand.distance_to(p)<1.9):
 			start_aim()
 			dragging=true
 			get_viewport().set_input_as_handled()
 		return
 	get_viewport().set_input_as_handled()
 	if rod.state==Rod.AIM:
-		var far=p!=null and not on_button and boat.position.distance_to(p)>1.9
+		var far=p!=null and not on_button and rod.stand.distance_to(p)>1.9
 		if event is InputEventMouseMotion:
 			if dragging and far:rod.aim_at(p)
 		elif event.pressed:
@@ -196,14 +227,18 @@ func _unhandled_input(event):
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		var p=world.sea_point(event.position)
 		if p==null:return
+		if can_sit() and absf(p.x+3)<1.5 and p.z>2 and p.z<8:
+			sit_down()
+			return
 		for obj in world.logs:
 			if obj.visible and obj.position.distance_to(p)<2.3:
+				if not board():return
 				target=obj.position*Vector3(1,0,1)
 				return
 		if world.is_home(p):
 			menus.build_menu()
 			return
-		target=world.land.sail_target(p)
+		if board():target=world.land.sail_target(p)
 
 func _process(dt):
 	elapsed+=dt
@@ -232,7 +267,7 @@ func _process(dt):
 	for obj in world.logs:
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)
 	var close_up=0. if rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)
-	world.follow(dt,close_up,(rod.spot-boat.position)*.5)
+	world.follow(dt,close_up,(rod.spot-rod.stand)*.5,rod.stand)
 	if not menus.is_open():rod.tick(dt)
 	rod.draw(dt)
 	menus.tick(dt)

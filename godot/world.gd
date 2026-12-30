@@ -61,11 +61,11 @@ func setup():
 
 # Lean in on the float while the line is out, ease back when it is home.
 # close_up runs from 0 to 1 and middle is halfway from the boat to the float.
-func follow(dt=1.,close_up=0.,middle=Vector3.ZERO):
+func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position):
 	zoom=lerpf(zoom,close_up,minf(1,dt*2.6))
 	if close_up>0:focus=focus.lerp(middle,minf(1,dt*3))
 	cam.size=lerpf(24.5,16.5,zoom)
-	cam.position=boat.position+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*46.0
+	cam.position=about+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*46.0
 
 var depth_maps={}
 

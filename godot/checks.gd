@@ -26,6 +26,11 @@ var menu:
 func capture():
 	await get_tree().create_timer(.7).timeout
 	get_viewport().get_texture().get_image().save_png("/tmp/harbor.png")
+	start_aim_from_pier()
+	await shot("pier")
+	rod.reset()
+	data.boat=true
+	rod.sit(false)
 	data.levels=[1,1,1]
 	data.stage=5
 	game.world.rebuild(0,data.levels)
@@ -104,6 +109,11 @@ func capture():
 		cam.position = boat.position + Vector3(.35,1.9,.45) + cam.basis.z*46.
 		await shot("seated" if sitting else "standing")
 	get_tree().quit()
+
+func start_aim_from_pier():
+	game.start_aim()
+	rod.aim_at(rod.stand+Vector3(4,0,5))
+	run_for(.4)
 
 func run_for(seconds):
 	for i in roundi(seconds*60):game._process(1/60.)
@@ -350,7 +360,74 @@ func test_angler():
 	rod.reset()
 	print("ANGLER_OK")
 
+# A new player starts on the pier and earns the boat there.
+func test_pier():
+	assert(not data.boat and rod.seated and game.world.angler.seated)
+	assert(not seat_button().visible)
+	game.travel(2)
+	assert(data.area==0)
+	# Tapping open water does not move a boat you do not have yet.
+	var water=cam.unproject_position(Vector3(6,0,9))
+	touch(water,true)
+	touch(water,false)
+	assert(rod.seated and game.target==boat.position)
+	# Every way out over the water is open, back over the pier is not.
+	var open=0
+	for i in 24:
+		var a=i*TAU/24
+		rod.aim_at(rod.stand+Vector3(sin(a),0,cos(a))*6)
+		open+=int(rod.aim_ok)
+		if absf(sin(a))<.2:assert(rod.aim_ok==(cos(a)>0))
+	assert(open>=11)
+	# Cast by touch from the pier, wait for a bite, and land three fish.
+	# The fish already in the lake were chosen before the seed, so choose them again.
+	# Otherwise about one run in fifteen met a fish too strong for the first rod.
+	rod.rng.seed=11
+	rod.restock(rod.stand)
+	for n in 3:
+		assert(not data.boat)
+		var mark=rod.stand+Vector3(3-n*3,0,6)
+		touch(cast.get_global_rect().get_center(),true)
+		slide(cam.unproject_position(mark))
+		touch(cam.unproject_position(mark),false)
+		assert(rod.state==Rod.FLY and rod.spot.distance_to(mark)<.05)
+		var t=0.
+		while rod.state!=Rod.BITE and t<40:
+			run_for(.05)
+			t+=.05
+		assert(rod.state==Rod.BITE)
+		rod.press()
+		while rod.state==Rod.FIGHT:
+			rod.held=not rod.running and rod.tension<.7
+			run_for(1/60.)
+		assert(rod.state==Rod.LAND)
+		run_for(1.)
+		menu.closed.emit()
+	assert(data.boat and data.totals[0]==3 and rod.seated)
+	# Now the water takes you out in the boat, and the pier takes you back.
+	run_for(1.5)
+	touch(cam.unproject_position(Vector3(4,0,8)),true)
+	touch(cam.unproject_position(Vector3(4,0,8)),false)
+	assert(not rod.seated and game.target!=boat.position)
+	game.home()
+	game.sit_down()
+	assert(rod.seated and not game.can_sit())
+	assert(game.board() and not rod.seated)
+	game.travel(1)
+	assert(data.area==1 and not game.can_sit() and not rod.seated)
+	game.travel(0)
+	print("PIER_OK")
+	data.bag.clear()
+	data.journal.clear()
+	data.best.clear()
+	data.totals=[0,0,0,0]
+	data.xp=0
+
+func seat_button():
+	return menus.seat
+
 func run_tests():
+	test_pier()
 	test_angler()
 	test_waters()
 	for area in [0,1,2,3]:

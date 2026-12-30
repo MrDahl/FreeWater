@@ -17,6 +17,7 @@ var hint
 var note
 var skip
 var cast
+var seat
 var bottom
 var right
 var menu
@@ -63,17 +64,32 @@ func setup(harbor):
 	cast.position=hud.size-Vector2(211,99)
 	cast.add_theme_font_size_override("font_size",26)
 
+	seat=Style.button(hud,"Sit on pier",swap_seat)
+	seat.custom_minimum_size=Vector2(168,52)
+	seat.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	seat.position=hud.size-Vector2(211,163)
+
+func swap_seat():
+	if rod.seated:game.board()
+	else:game.sit_down()
+
 func refresh():
 	info.text="%s    •    %d coins     %d wood     %d XP     %d fish" % [Fish.PLACES[data.area],data.coins,data.wood,data.xp,data.bag.size()]
 	skip.visible=data.stage<5
 	hint.visible=skip.visible
-	if skip.visible:hint.text="Finn   /   "+STEPS[data.stage]
+	if not data.boat:hint.text="Finn   /   Slide from Cast to the water and let go.   %d of %d fish"%[mini(data.totals[0],game.PIER_FISH),game.PIER_FISH]
+	elif skip.visible:hint.text="Finn   /   "+STEPS[data.stage]
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	cast.visible=cast.text!=""
 	var busy=rod.state!=Rod.IDLE
 	bottom.visible=not busy
 	right.visible=not busy
+	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
+
+func show_seat():
+	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit())
+	seat.text="Take the boat" if rod.seated else "Sit on pier"
 
 func say(msg):
 	note.text=msg
@@ -82,6 +98,7 @@ func say(msg):
 
 func close():
 	if is_instance_valid(menu):
+		menu.hide() # So it takes no more touches this frame
 		menu.queue_free()
 		menu=null
 	hud.show()
@@ -136,8 +153,8 @@ func destinations():
 	for i in 4:
 		var here=data.area==i
 		var title=Fish.PLACES[i]+("    •    Here" if here else "")
-		Style.button(b,title,game.travel.bind(i),here).disabled=here
-	Style.label(b,"Wood returns 15 minutes after collection.",18)
+		Style.button(b,title,game.travel.bind(i),here).disabled=here or not data.boat
+	Style.label(b,"Wood returns 15 minutes after collection." if data.boat else "You need a boat to travel. Catch %d fish from the pier first."%game.PIER_FISH,18)
 
 func journal():
 	open_book(data.area)
@@ -160,7 +177,7 @@ func show_catch(area,id,weight,news,price):
 	hud.hide()
 	menu=Catch.new()
 	menu.set_catch(area,id,weight,news,price)
-	menu.closed.connect(close)
+	menu.closed.connect(func():close();game.put_away())
 	add_child(menu)
 
 func settings():
@@ -178,13 +195,14 @@ func on_cast(pos):
 	return cast.visible and cast.get_global_rect().has_point(pos)
 
 func on_hud(pos):
-	return bottom.get_global_rect().has_point(pos) or right.get_global_rect().has_point(pos)
+	return bottom.get_global_rect().has_point(pos) or right.get_global_rect().has_point(pos) or (seat.visible and seat.get_global_rect().has_point(pos))
 
 func tick(dt):
 	notice-=dt
 	if notice<0:note.visible=false
+	show_seat()
 	if gauge.visible:
 		gauge.value=rod.tension
 		gauge.running=rod.running
-		gauge.metres=rod.spot.distance_to(rod.boat.position)
+		gauge.metres=rod.spot.distance_to(rod.stand)
 		gauge.queue_redraw()
