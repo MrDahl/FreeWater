@@ -45,6 +45,7 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 | review | Softer, living graphics after Marc's three pictures, and a lived-in Alder Brook | It looks like the pictures and costs less than before |
 | review | Much lighter drawing, and a choice of quality in Settings | At least twice as fast here, and looks as good |
 | review | From Marc's video of the sea: gulls with their own places, land to the edge of a wide screen, softer foam, room between boats | Gulls ignore the boat until it comes close, and no bare ground shows |
+| review | An open sea to get lost on, boats that can be shoved, repairs that cost money, and back to the same water from the hut | Out there nothing else is in sight, one bump costs 2% of the hull, and a percent costs 90 coins |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later

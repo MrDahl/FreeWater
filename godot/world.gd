@@ -17,6 +17,7 @@ var wake=[]
 var churned=0. # How much foam there is behind the boat, 0 to 1
 var last=0.
 var goal
+var sea=MeshInstance3D.new()
 var zoom=0.
 var focus=Vector3.ZERO
 
@@ -37,7 +38,6 @@ func setup():
 	# No shadow map. With one, the phone draws the whole world twice. Soft shadows are painted
 	# on the ground by shore.gd instead, and on the water by float_shadow.
 	add_child(sun)
-	var sea=MeshInstance3D.new()
 	sea.mesh=PlaneMesh.new()
 	sea.mesh.size=Vector2(210,210)
 	sea.mesh.subdivide_width=69
@@ -83,6 +83,7 @@ func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position):
 	zoom=lerpf(zoom,close_up,minf(1,dt*2.6))
 	if close_up>0:focus=focus.lerp(middle,minf(1,dt*3))
 	cam.size=lerpf(24.5,16.5,zoom)
+	sea.position=Vector3(snappedf(about.x,3.),0,snappedf(about.z,3.)) # One square of the sheet at a time
 	cam.position=about+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*36.0
 
 # A soft dark patch on the water under a boat or a log.

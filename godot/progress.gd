@@ -118,10 +118,18 @@ static func finds_scrap(data):
 # Damage from one hard run of a fish, as a share of the hull.
 static func bump(data,weight):
 	var heavy=weight/TOUGH[level(data,"boat")]
-	return 0. if heavy<.3 else .04*minf(heavy,4.)*value(data,"fenders")
+	# Repairs cost money, so an ordinary fish only scratches her. A monster still breaks her.
+	return 0. if heavy<.3 else .16*pow(minf(heavy,4.)/4.,3.)*value(data,"fenders")
 
-static func patch_cost(data):
-	return ceili(data.hull*4)
+# Damage from running into somebody. The same for every boat, with or without tyres.
+const KNOCK=.02
+const PATCH_COINS=90 # For each percent
+
+# What a patch does now, as [percent, coins, wood]. With too little money he mends what he can pay for.
+static func patch(data):
+	var percent=ceili(data.hull*100-.01)
+	var now=mini(percent,int(data.coins/PATCH_COINS))
+	return [now,now*PATCH_COINS,mini(ceili(now/25.),data.wood),percent]
 
 static func room(data):
 	return value(data,"bag") + (step(data,"boat").hold if data.boat else 0)

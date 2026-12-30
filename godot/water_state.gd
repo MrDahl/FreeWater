@@ -54,6 +54,8 @@ func restore_school(rod,home,now):
 		f.weight=saved[1]
 		f.pos=saved[2]
 		f.anchor=saved[3]
+		# He was far out when he left. The fish are where he is now.
+		if rod.water==4 and f.pos.distance_to(home)>46.:rod.place(f,home,4.,34.)
 		f.returns=saved[4] if waiting(saved[4],now,FISH_DELAY) else 0.
 		f.shy=0.
 		f.node.visible=f.returns<=now

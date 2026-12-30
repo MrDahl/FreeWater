@@ -49,9 +49,14 @@ func fill():
 			if done:tick.draw_polyline(PackedVector2Array([Vector2(4.5,10),Vector2(8,14),Vector2(14,6)]),Color("f6eedb"),2.4,true))
 		Book.text(page,goals[i][0],Rect2(54,y,322,28),17,Book.INK if not done else Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	var y=size.y-278
-	if data.hull>=.05 and goals.size()<10:
-		var cost=mini(Progress.patch_cost(data),data.wood)
-		button(page,"Patch the boat   %d%%   •   %s"%[roundi(100-data.hull*100),"%d wood"%cost if cost else "free"],Rect2(24,y-(124 if Progress.ready(data) else 62),352,54),func():game.patch();fill(),data.hull>=1).name="Patch"
+	if data.hull>=.01 and goals.size()<10:
+		var cost=Progress.patch(data)
+		var off=cost[0]==0
+		if off:cost=[cost[3],cost[3]*Progress.PATCH_COINS,0]
+		var mend=button(page,"Patch %d%%  •  %s coins%s"%[cost[0],Gear.coins(cost[1]),"  •  %d wood"%cost[2] if cost[2] else ""],Rect2(24,y-(124 if Progress.ready(data) else 62),352,54),func():game.patch();fill(),data.hull>=1 and not off,off)
+		mend.name="Patch"
+		mend.add_theme_font_size_override("font_size",18)
+		mend.size=Vector2(352,54)
 	if Progress.ready(data):
 		button(page,"Begin chapter %d"%(data.chapter+1),Rect2(24,y-64,352,58),game.begin_chapter,true)
 	var total=game.worth()

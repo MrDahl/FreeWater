@@ -45,7 +45,7 @@ const SEA = [
 	Vector2(-90,10),Vector2(-60,2),Vector2(-40,-3),Vector2(-30,1),
 	Vector2(-23,-4),Vector2(-15,-2),Vector2(-10,1),Vector2(-5,-1.5),
 	Vector2(3,-2),Vector2(8,.6),Vector2(14,-4),Vector2(24,-2),
-	Vector2(34,-7),Vector2(60,-2),Vector2(90,8),Vector2(90,90),Vector2(-90,90)]
+	Vector2(34,-7),Vector2(60,-2),Vector2(90,8),Vector2(230,230),Vector2(-230,230)]
 const SUPPLIES = [
 	[Vector2(7,5),Vector2(-9,9),Vector2(2,15),Vector2(16,11)],
 	[Vector2(-6,6),Vector2(9,4),Vector2(18,-8),Vector2(-23,13)],
@@ -173,9 +173,21 @@ func project(q):
 				closest=edge
 	return xyz(closest)
 
+# How far the sea goes on. Near the coast he stays by the harbour. Farther out it opens to all sides,
+# where neither land nor boats can be seen.
+const FAR_OUT=160.
+static func half_width(z):
+	return lerpf(41.,110.,clampf((z-45.)/30.,0.,1.))
+
+# Where fish and boats may be.
+func roams(p):
+	if area!=4:return p.length()<42
+	return p.z<FAR_OUT+15. and absf(p.x)<half_width(p.z)+(15. if p.z>45. else 1.)
+
 func sail_target(p):
-	# Even a sea cutter stays within sight of land.
-	if area==4:p=p.limit_length(41)
+	if area==4:
+		p.z=minf(p.z,FAR_OUT)
+		p.x=clampf(p.x,-half_width(p.z),half_width(p.z))
 	return project(xz(p))
 
 func steer(step):

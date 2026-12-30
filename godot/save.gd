@@ -1,7 +1,7 @@
 extends RefCounted
 # Progress on disk. Add new keys to DEFAULTS; never rename or remove one that has shipped.
 const FILE="user://harbor.save"
-const DEFAULTS={"boat":false,"rods":[0],"rod":0,"baits":[0,0,0,0],"bait":0,"wear":0.0,"hull":0.0,"scrap":[0,0,0,0,0,0,0,0,0,0],"ping":0,"garden":0,"waters":{},"coins":200,"wood":0,"xp":0,"stage":0,"area":0,"levels":[1,0,0],"up":{"bag":0,"boat":0,"hut":0},"chapter":0,"seen":[],"dry":[0,0,0,0,0],"open":false,"bag":[],"journal":{},"best":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0,0],"puzzle":[0,0,0,0,0],"quests":[[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0]],"totals":[0,0,0,0,0],"hour":9.0,"passing":true,"fires":0,"packs":true}
+const DEFAULTS={"boat":false,"rods":[0],"rod":0,"baits":[0,0,0,0],"bait":0,"wear":0.0,"hull":0.0,"scrap":[0,0,0,0,0,0,0,0,0,0],"ping":0,"garden":0,"waters":{},"coins":200,"wood":0,"xp":0,"stage":0,"area":0,"away":0,"levels":[1,0,0],"up":{"bag":0,"boat":0,"hut":0},"chapter":0,"seen":[],"dry":[0,0,0,0,0],"open":false,"bag":[],"journal":{},"best":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0,0],"puzzle":[0,0,0,0,0],"quests":[[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0],[0,false,0]],"totals":[0,0,0,0,0],"hour":9.0,"passing":true,"fires":0,"packs":true}
 
 static func read():
 	var data=DEFAULTS.duplicate(true)
