@@ -307,6 +307,7 @@ func tick_wait(dt):
 			nibbles = rng.randi_range(1, 3)
 			wait = rng.randf_range(.3, .7)
 			if held: lose("The moving float scared it.", false)
+			else: changed.emit()
 		return
 	wait -= dt
 	if wait > 0: return

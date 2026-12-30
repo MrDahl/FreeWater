@@ -590,6 +590,7 @@ func test_fishing():
 			run_for(.1)
 			t+=.1
 		assert(rod.state==Rod.NIBBLE)
+		assert(cast.text=="Wait...")
 		if i==0:
 			rod.press()
 			assert(rod.state==Rod.WAIT and rod.quarry==null)
