@@ -37,9 +37,6 @@ func setup():
 	surface.shader=preload("res://sea.gdshader")
 	# Draw the tinted surface before the transparent fish shadows and ripples.
 	surface.render_priority=-10
-	var rect=land.lake.DEPTH_RECT
-	surface.set_shader_parameter("bank_depth",ImageTexture.create_from_image(land.lake.depth_map()))
-	surface.set_shader_parameter("depth_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
 	sea.material_override=surface
 	add_child(sea)
 	add_child(boat)
@@ -48,7 +45,7 @@ func setup():
 	goal=land.part(Vector3.ZERO,Vector3(.83,.04,.83),"fff7a4","post")
 	for i in 12:
 		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6c9bf","post"))
-	for i in 12:
+	for i in 4:
 		var obj=Node3D.new()
 		add_child(obj)
 		land.root=obj
@@ -67,19 +64,26 @@ func follow(dt=1.,close_up=0.,middle=Vector3.ZERO):
 	cam.size=lerpf(24.5,16.5,zoom)
 	cam.position=boat.position+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*46.0
 
+var depth_maps={}
+
 func rebuild(area,levels):
 	if land.get_parent():remove_child(land)
 	land.queue_free()
 	land=Landscape.new()
 	add_child(land)
 	land.populate(area,levels)
-	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.24,.39,.39),Vector3(.32,.44,.55),Vector3(.37,.40,.48)][area])
+	var rect=land.lake.DEPTH_RECT
+	if not depth_maps.has(area):
+		depth_maps[area]=ImageTexture.create_from_image(land.lake.depth_map())
+	surface.set_shader_parameter("bank_depth",depth_maps[area])
+	surface.set_shader_parameter("depth_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
+	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.20,.46,.39),Vector3(.14,.37,.57),Vector3(.26,.34,.27)][area])
 
-func restore_supplies():
+func restore_supplies(wood,now):
 	for i in logs.size():
-		var p=land.lake.SUPPLIES[i]
+		var p=land.lake.supplies[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
-		logs[i].visible=true
+		logs[i].visible=wood.get(i,0)<=now
 	for w in wake:w.visible=false
 
 func sea_point(screen):
@@ -87,7 +91,7 @@ func sea_point(screen):
 
 # Tapping the home shore opens Build.
 func is_home(p):
-	return Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
+	return land.lake.area==0 and Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
 
 func animate(elapsed,moving,target,angle):
 	goal.visible=moving

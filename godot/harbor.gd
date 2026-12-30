@@ -22,6 +22,8 @@ var nearest=INF
 var stalled=0.
 var test=false
 var calm=false
+var local_water=preload("res://water_state.gd").new()
+var loaded_area=-1
 
 func _ready():
 	var args=OS.get_cmdline_user_args()
@@ -49,18 +51,29 @@ func _ready():
 
 func travel(area):
 	menus.close()
+	if area==loaded_area:return
+	if loaded_area>=0:local_water.store_school(rod.school)
+	loaded_area=area
 	data.area=area
+	local_water.enter(data,area)
 	boat.position=World.HOME
 	target=World.HOME
-	world.restore_supplies()
 	world.rebuild(area,data.levels)
 	rod.land=world.land
 	rod.water=area
-	rod.restock(boat.position)
+	var now=Time.get_unix_time_from_system()
+	world.restore_supplies(local_water.wood,now)
+	local_water.restore_school(rod,boat.position,now)
 	if data.stage==4 and area!=0: data.stage=5
 	save()
 
+func home():
+	menus.close()
+	boat.position=World.HOME
+	target=World.HOME
+
 func save():
+	local_water.store_school(rod.school)
 	if not test and not Save.write(data):menus.say("Storage unavailable")
 	menus.refresh()
 
@@ -86,7 +99,11 @@ func construct(i):
 	data.levels[i]=1
 	data.wood-=COST[i]
 	if data.stage==1 and i==0:data.stage=2
-	travel(data.area)
+	menus.close()
+	if data.area==0:
+		world.rebuild(data.area,data.levels)
+		rod.land=world.land
+	save()
 	menus.say(NAMES[i]+" complete!")
 
 func claim(i):
@@ -125,8 +142,10 @@ func cast_key():
 	elif rod.state==Rod.AIM:rod.throw()
 
 func collect(obj):
+	if not obj.visible:return
+	var amount=local_water.take(world.logs.find(obj),data.levels[1]>0,Time.get_unix_time_from_system())
+	if amount==0:return
 	obj.hide()
-	var amount=data["yield"]*(1+data.levels[1])
 	data.wood+=amount
 	if data.stage==0 and data.wood>=5:data.stage=1
 	menus.say("+%d wood"%amount)
@@ -206,6 +225,7 @@ func _process(dt):
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043)
 	world.animate(elapsed,moving,target,angle)
+	local_water.refresh(world.logs,boat,Time.get_unix_time_from_system())
 	for obj in world.logs:
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)
 	var close_up=0. if rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)

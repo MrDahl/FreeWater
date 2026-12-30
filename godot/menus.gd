@@ -4,7 +4,7 @@ const Fish=preload("res://fish.gd")
 const Rod=preload("res://rod.gd")
 const Gauge=preload("res://gauge.gd")
 const Style=preload("res://ui_style.gd")
-const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
+const STEPS=["Gather 5 wood. Each bundle gives 1–2.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
 var game
 var data
 var rod
@@ -46,7 +46,7 @@ func setup(harbor):
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	bottom.position=Vector2(44,hud.size.y-82)
 	bottom.add_theme_constant_override("separation",10)
-	Style.button(bottom,"Home",func(): game.travel(data.area))
+	Style.button(bottom,"Home",game.home)
 	Style.button(bottom,"Build",build_menu)
 	Style.button(bottom,"Market",market)
 	Style.button(bottom,"Journal",journal)
@@ -107,7 +107,7 @@ func panel(title):
 
 func build_menu():
 	var b=panel("Home Island   •   %d wood"%data.wood)
-	var effects=["Bites arrive twice as fast","Collect twice as much wood","Double your fish sales"]
+	var effects=["Bites arrive twice as fast","Every bundle gives 2 wood","Double your fish sales"]
 	for i in 3:
 		Style.label(b,effects[i])
 		var txt="Built" if data.levels[i] else "%d wood"%game.COST[i]
@@ -131,7 +131,11 @@ func market():
 
 func destinations():
 	var b=panel("Travel   /   Free passage")
-	for i in 4:Style.button(b,Fish.PLACES[i],game.travel.bind(i),data.area==i)
+	for i in 4:
+		var here=data.area==i
+		var title=Fish.PLACES[i]+("    •    Here" if here else "")
+		Style.button(b,title,game.travel.bind(i),here).disabled=here
+	Style.label(b,"Wood returns 15 minutes after collection.",18)
 
 func journal():
 	var b=panel("Journal   /   %s   •   %d of %d"%[Fish.PLACES[data.area],Fish.known(data.journal),Fish.SPECIES.size()])
@@ -147,7 +151,7 @@ func journal():
 
 func settings():
 	var b=panel("Relax settings")
-	for pair in [["rate","Sale multiplier"],["boost","XP multiplier"],["yield","Wood per bundle"]]:
+	for pair in [["rate","Sale multiplier"],["boost","XP multiplier"]]:
 		Style.button(b,"%s    ×%d"%[pair[1],data[pair[0]]],game.change.bind(pair[0]))
 	Style.button(b,"Add 10,000 coins",func():data.coins+=10000;game.save();close())
 	Style.button(b,"Restart guide",func():data.stage=2 if data.levels[0] else 0; game.save();close())

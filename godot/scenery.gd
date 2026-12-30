@@ -81,9 +81,9 @@ func forest():
 			part(p,Vector3(.22,1.65,.22),"70492e","post")
 			part(p+Vector3.UP*.61,Vector3(.26,.16,.26),"d4b68a","post")
 	person(Vector3(-3,.92,5.6),"c69942")
-	for i in lake.BANK.size():
-		var a=lake.BANK[i]
-		var b=lake.BANK[i-1]
+	for i in lake.bank.size():
+		var a=lake.bank[i]
+		var b=lake.bank[i-1]
 		var inland=(b-a).normalized().rotated(PI*.5)
 		for j in ceili(a.distance_to(b)):
 			var q=a.move_toward(b,j)
@@ -124,7 +124,17 @@ func person(p,c):
 func populate(area,levels):
 	root=self
 	rng.seed=1234+area
-	forest()
+	lake=preload("res://forest_lake.gd").new(area)
+	if area==0:
+		forest()
+		buildings(levels)
+	else:
+		preload("res://wild_banks.gd").new().populate(self,area)
+	shallow_bed()
+	batch()
+	lake.terrain(self)
+
+func buildings(levels):
 	var lots=[Vector3(-3,.82,-5),Vector3(-7.3,.82,-5),Vector3(-11.5,.82,-5.7)]
 	for i in 3:
 		var p=lots[i]
@@ -139,7 +149,8 @@ func populate(area,levels):
 			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e8d4b8","985947"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
 			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"204d5e","cone")
-	shallow_bed()
+
+func batch():
 	# Group static objects by material and shape to keep mobile draw calls low.
 	var batches={}
 	for o in get_children():
@@ -157,8 +168,6 @@ func populate(area,levels):
 		b.multimesh=mm
 		b.material_override=key[1]
 		add_child(b)
-
-	lake.terrain(self)
 
 func boat(node):
 	root=node
@@ -178,11 +187,11 @@ func shallow_bed():
 	part(Vector3(0,-.84,10),Vector3(85,.12,65),"afaa88")
 	var dice=RandomNumberGenerator.new()
 	dice.seed=1831
-	for i in lake.BANK.size():
-		var edge=lake.BANK[i]-lake.BANK[i-1]
+	for i in lake.bank.size():
+		var edge=lake.bank[i]-lake.bank[i-1]
 		var inward=edge.normalized().rotated(PI*.5)
 		for j in ceili(edge.length()/2.6):
-			var q=lake.BANK[i-1]+edge.normalized()*(j*2.6+.5)
+			var q=lake.bank[i-1]+edge.normalized()*(j*2.6+.5)
 			q+=inward*dice.randf_range(.65,3.8)
 			if lake.blocked(q,.32):continue
 			var base=lake.xyz(q,-.74)
@@ -195,6 +204,7 @@ func shallow_bed():
 				water_grass(base+Vector3(.49,0,.24))
 	for item in [[-6.7,3.6,.68],[5.3,2.1,-.82],[12.4,3.8,1.24],[-14.,6.4,1.1],[22.,21.,-.5],[0.,31.,1.4],[-20.,18.,.65]]:
 		var center=Vector3(item[0],-.59,item[1])
+		if is_land(center,.65):continue
 		var axis=Vector3(sin(item[2]),0,cos(item[2]))
 		var rot=Vector3(PI*.5,item[2],0)
 		part(center,Vector3(.43,2.75,.43),"5d5543","post",rot)

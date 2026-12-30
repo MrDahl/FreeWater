@@ -28,7 +28,13 @@ func capture():
 	get_viewport().get_texture().get_image().save_png("/tmp/harbor.png")
 	data.levels=[1,1,1]
 	data.stage=5
-	game.travel(0)
+	game.world.rebuild(0,data.levels)
+	rod.land=game.world.land
+	menus.refresh()
+	for area in [1,2,3,0]:
+		game.travel(area)
+		await get_tree().create_timer(.35).timeout
+		await shot("water%d"%area)
 	await get_tree().create_timer(.6).timeout
 	await shot("village")
 	game.set_process(false)
@@ -225,17 +231,56 @@ func test_sailing(trips=25):
 	print("sailed %d trips, %d straight to the mark"%[trips,arrived])
 	game.travel(0)
 
+func test_waters():
+	var layouts=[]
+	for area in [1,2,3,0]:
+		game.travel(area)
+		var land=game.world.land
+		assert(not land.is_land(boat.position,.83))
+		assert(not layouts.has(land.lake.outline))
+		layouts.append(land.lake.outline)
+		assert(logs.size()==4)
+		for bundle in logs:assert(not land.is_land(bundle.position,.83))
+		var pos=rod.school[0].pos
+		game.travel(area)
+		assert(game.world.land==land and pos==rod.school[0].pos)
+	var economy=preload("res://water_state.gd").new()
+	var fixture=Save.DEFAULTS.duplicate(true)
+	economy.enter(fixture,0)
+	assert(economy.take(1,false,10)==1)
+	assert(economy.take(1,false,909)==0)
+	assert(economy.take(1,true,910)==2)
+	print("WATERS_OK")
+
 func run_tests():
-	test_sailing()
+	test_waters()
+	for area in [0,1,2,3]:
+		game.travel(area)
+		test_sailing()
+	# Reset only the synthetic pickups from random navigation before testing the tutorial.
+	for region in data.waters.values():region.wood.clear()
+	game.home()
+	game.world.restore_supplies(game.local_water.wood,0)
 	data.wood=0
 	data.stage=0
 	game.travel(0)
 	preload("res://lake_checks.gd").run(game.world.land)
 	assert(hud.get_rect().encloses(cast.get_rect()))
 	game.collect(logs[0])
+	game.collect(logs[0])
+	assert(data.wood==2)
+	game.home()
+	game.travel(0)
+	assert(not logs[0].visible)
+	game.travel(1)
+	assert(logs[0].visible)
+	game.travel(0)
+	assert(not logs[0].visible)
+	game.collect(logs[1])
+	game.collect(logs[2])
 	assert(data.stage==1 and data.wood==5)
 	game.construct(0)
-	assert(data.levels[0]==1 and data.wood==0)
+	assert(data.levels[0]==1 and data.wood==0 and not logs[0].visible)
 	test_fishing()
 	test_species()
 	rod.quarry=rod.school[0]
@@ -249,6 +294,10 @@ func run_tests():
 	assert(data.coins>10000 and data.stage==4)
 	game.travel(1)
 	assert(data.stage==5)
+	game.travel(0)
+	assert(not rod.school[0].node.visible)
+	assert(not logs[0].visible)
+	game.travel(1)
 	menus.journal()
 	menus.build_menu()
 	menus.settings()
