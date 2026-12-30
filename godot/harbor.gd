@@ -45,15 +45,15 @@ func _ready():
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("f1faff")
-	env.ambient_light_energy=.69
+	env.ambient_light_energy=.46
 	cam.environment=env
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.size=23
+	cam.size=24.5
 	cam.rotation_degrees=Vector3(-49,0,0)
 	add_child(cam)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-49,-35,0)
-	sun.light_energy=1.09
+	sun.light_energy=.59
 	sun.light_color=Color("fff3db")
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=72
@@ -93,7 +93,7 @@ func _ready():
 	if args.has("preview"): capture.call_deferred()
 
 func follow():
-	cam.position=boat.position+Vector3(-.8,34.51,25.3)
+	cam.position=boat.position+Vector3(-.8,34.51,23.35)
 
 func rebuild():
 	if land.get_parent():remove_child(land)
@@ -173,13 +173,13 @@ func setup_ui():
 	var right=VBoxContainer.new()
 	hud.add_child(right)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	right.position=Vector2(-203,17)
+	right.position=Vector2(hud.size.x-203,17)
 	button(right,"Settings",settings)
 	skip=button(right,"Skip guide",finish)
 	var bottom=HBoxContainer.new()
 	hud.add_child(bottom)
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom.position=Vector2(44,-82)
+	bottom.position=Vector2(44,hud.size.y-82)
 	bottom.add_theme_constant_override("separation",10)
 	button(bottom,"Home",func(): travel(data.area))
 	button(bottom,"Build",build_menu)
@@ -189,7 +189,7 @@ func setup_ui():
 	cast=button(hud,"Cast",fishing,true)
 	cast.custom_minimum_size=Vector2(168,76)
 	cast.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	cast.position=Vector2(-211,-99)
+	cast.position=hud.size-Vector2(211,99)
 	cast.add_theme_font_size_override("font_size",26)
 
 func refresh():
@@ -420,6 +420,7 @@ func capture():
 	get_tree().quit()
 
 func run_tests():
+	assert(hud.get_rect().encloses(cast.get_rect()))
 	collect(logs[0])
 	assert(data.stage==1 and data.wood==5)
 	construct(0)

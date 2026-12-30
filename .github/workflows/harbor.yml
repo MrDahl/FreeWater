@@ -26,7 +26,7 @@ jobs:
           curl -fsSL --retry 3 "$base"_export_templates.tpz -o /tmp/templates.zip
           templates="$HOME/.local/share/godot/export_templates/$version.stable"
           mkdir -p "$templates" ~/.config/godot
-          unzip -qj /tmp/templates.zip templates/android_debug.apk -d "$templates"
+          unzip -qj /tmp/templates.zip 'templates/android*' -d "$templates"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.5.tres
           /tmp/godot --headless --import
       - name: Test gameplay and render preview
@@ -42,7 +42,7 @@ jobs:
           path: /tmp/*.png
       - name: Export and sign a disposable debug APK
         run: |
-          /tmp/godot --headless --export-debug Android /tmp/unsigned.apk
+          /tmp/godot --headless --verbose --export-debug Android /tmp/unsigned.apk
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           keytool -genkeypair -keystore /tmp/debug.jks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FreeWater Debug"
           "$tools/zipalign" -f -P 16 4 /tmp/unsigned.apk /tmp/aligned.apk
