@@ -23,6 +23,7 @@ var people=preload("res://people_boats.gd").new()
 var visiting=-1 # Whose boat he is sailing to
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
+var finn=preload("res://finn.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
 var boat
@@ -53,6 +54,8 @@ func _ready():
 	world.setup()
 	boat=world.boat
 	boat.add_child(fittings)
+	fittings.hull=world.hull
+	add_child(finn)
 	add_child(rod)
 	rod.setup(world.cam,boat,world.land)
 	rod.angler=world.angler
@@ -237,6 +240,7 @@ func bump(weight):
 	if harm<=0:return
 	jolt=clampf(harm*9,.25,1)
 	data.hull=minf(1,data.hull+harm)
+	fittings.fit(data)
 	if sinking():
 		rod.lose("The boat is taking on water! You cut the line.",true)
 		save()
@@ -246,6 +250,7 @@ func patch():
 	var cost=mini(Progress.patch_cost(data),data.wood)
 	data.wood-=cost
 	data.hull=0.
+	fittings.fit(data)
 	save()
 
 # Something that is not a fish.
@@ -565,6 +570,7 @@ func _process(dt):
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)
 	people.animate(dt)
+	finn.animate(dt,data,boat.position)
 	if visiting>=0 and not menus.is_open() and rod.state==Rod.IDLE:
 		if people.spots[visiting].distance_to(boat.position)<3.4:
 			var who=visiting

@@ -1,41 +1,47 @@
 # Tasks
 
-One line per task. Change only your own lines, plus new tasks for the other owner. Status is `next`, `working`, `review` or `done`. Marc sets the order.
+One line per task. Status is `next`, `working`, `review` or `done`. Marc sets the order.
 
 **Goal now:** the whole story playable and pleasant from the first cast to the ending, in the shared [art direction](docs/art-direction/README.md).
 
-## ChatGPT
+## The world, begun by ChatGPT
 
 | Status | Task | Done when |
 | --- | --- | --- |
 | done | Review and merge PR 1, then the teamwork PR | `main` is green |
 | done | Forest lake: one hand-shaped shore with paths, hut, brook and bridge instead of round islands | The four shore functions in `scenery.gd` match what is drawn, and tests pass |
-| review | Clear shallows with stones, sunken logs and plants, fading to deep water | Float, line and fish are easy to see on a phone |
-| review | Four distinct maps and persistent supplies | Travel never resets pickups, each bundle gives 1–2 wood |
-| review | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
-| review | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
-| review | Preserve interrupted story milestones, boat cargo and a fully upgraded sea finale | Reloading a catch resumes once, and the final chart and gear are both required |
-| review | Open Sea: replace the simple coast in `sea_coast.gd` with a real one, with swell and weather | It feels large and a little dangerous, and all shore checks pass |
-| review | The boat changes with its four levels, `data.up.boat` | Each upgrade can be seen on the water |
-| review | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
-| review | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
-| next | Tyres, sonar and lantern on the boat, and visible damage from `data.hull`. A simple version is in `boat_fittings.gd` | You can see at a glance how the boat is doing |
-| review | Nicer boats and people in `people_boats.gd`: `build`, `figure` and the cargo functions. Keep names and places | You can tell all fifteen apart from the camera |
-| next | Finn on the shore, near the fire | He is there from chapter 1 |
+| done | Clear shallows with stones, sunken logs and plants, fading to deep water | Float, line and fish are easy to see on a phone |
+| done | Four distinct maps and persistent supplies | Travel never resets pickups, each bundle gives 1–2 wood |
+| done | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
+| done | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
+| done | Preserve interrupted story milestones, boat cargo and a fully upgraded sea finale | Reloading a catch resumes once, and the final chart and gear are both required |
+| done | Open Sea: replace the simple coast in `sea_coast.gd` with a real one, with swell and weather | It feels large and a little dangerous, and all shore checks pass |
+| done | The boat changes with its four levels, `data.up.boat` | Each upgrade can be seen on the water |
+| done | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
+| done | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
+| review | Tyres, sonar and lantern on the boat, and visible damage from `data.hull` | You can see at a glance how the boat is doing |
+| done | Nicer boats and people in `people_boats.gd`: `build`, `figure` and the cargo functions. Keep names and places | You can tell all fifteen apart from the camera |
+| review | Finn on the shore, near the fire | He is there from chapter 1 |
 
-## Claude
+## The game
 
 | Status | Task | Done when |
 | --- | --- | --- |
 | done | Teamwork rules, and `harbor.gd` split into focused files | Game behaves as before |
 | done | Freshwater species such as trout, perch, pike and catfish, with their own size and fight | Old catches in saved games are kept |
-| review | Fish book with a picture of all 32 species by water, best weights, and every catch shown on screen | Marc can see each fish he lands |
-| review | Fish while sitting on the pier, with the boat unlocked later | Casting works the same from both |
-| review | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
-| review | Story in five chapters, the hut as base, room for fish, upgrades for coins and wood, rod limits, map, and a playable Open Sea | The test plays from the first line to the ending |
-| review | Scrap from the bottom, what it becomes, a boat that can be hurt, and the sonar | Cthulhu cannot be landed without tyres, and nobody can get stuck |
-| review | Three people in boats in every water, thirty favours, and torn maps to lay as a puzzle | The test helps everyone, lays every piece and reaches the ending |
-| review | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
+| done | Fish book with a picture of all 32 species by water, best weights, and every catch shown on screen | Marc can see each fish he lands |
+| done | Fish while sitting on the pier, with the boat unlocked later | Casting works the same from both |
+| done | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
+| done | Story in five chapters, the hut as base, room for fish, upgrades for coins and wood, rod limits, map, and a playable Open Sea | The test plays from the first line to the ending |
+| done | Scrap from the bottom, what it becomes, a boat that can be hurt, and the sonar | Cthulhu cannot be landed without tyres, and nobody can get stuck |
+| done | Three people in boats in every water, thirty favours, and torn maps to lay as a puzzle | The test helps everyone, lays every piece and reaches the ending |
+| done | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
+
+## Next
+
+| Status | Task | Done when |
+| --- | --- | --- |
+| next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later
 

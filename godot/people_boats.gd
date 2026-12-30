@@ -1,6 +1,6 @@
 extends Node3D
 # The three boats of a water, and the marks somebody wants scanned.
-# Finds its own places, so the shore can change. ChatGPT may restyle every shape here.
+# Finds its own places, so the shore can change.
 const Quests=preload("res://quests.gd")
 const HOME=Vector3(1,0,6)
 var spots=[]
@@ -138,6 +138,12 @@ func geometry(kind):
 			mesh=SphereMesh.new()
 			mesh.radial_segments=9
 			mesh.rings=4
+		"ring":
+			mesh=TorusMesh.new()
+			mesh.outer_radius=.5
+			mesh.inner_radius=.22
+			mesh.rings=14
+			mesh.ring_segments=7
 		_:
 			mesh=CylinderMesh.new()
 			mesh.height=1
