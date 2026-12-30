@@ -24,7 +24,7 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 | Area | Owner | Files in `godot/` |
 | --- | --- | --- |
 | Land, water, light, camera, characters, props, look of the interface | ChatGPT | `world.gd`, `scenery.gd`, `forest_lake.gd`, `lake_checks.gd`, `sea.gdshader`, `ui_style.gd` |
-| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd` |
+| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd`, `book.gd`, `catch_card.gd`, `fish_art.gd`, `fish_picture.gd` |
 | Project settings, export, workflows, documentation | Shared | `project.godot`, `export_presets.cfg`, `.github/`, `*.md` |
 
 Need a change in the other's area? Keep it to a few lines and name it in the pull request, or add a task for the owner. Never reformat or reorganise files you do not own.

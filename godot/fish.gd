@@ -62,6 +62,14 @@ static func length(weight):
 static func grams(weight):
 	return "%d g" % roundi(weight * 1000) if weight < 1 else "%.2f kg" % weight
 
+static func rarity(id):
+	return ["Common", "Common", "Common", "Uncommon", "Uncommon", "Rare", "Rare", "Giant of the water"][id]
+
+static func known_in(area, journal):
+	var n = 0
+	for id in 8: n += int(journal.has(info(area, id).name))
+	return n
+
 static func known(journal):
 	var n = 0
 	for s in SPECIES: n += int(journal.has(s[0]))

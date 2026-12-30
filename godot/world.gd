@@ -86,7 +86,7 @@ func restore_supplies(wood,now):
 	for i in logs.size():
 		var p=land.lake.supplies[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
-		logs[i].visible=wood.get(i,0)<=now
+		logs[i].visible=preload("res://water_state.gd").wood_ready(wood,i,now)
 	for w in wake:w.visible=false
 
 func sea_point(screen):

@@ -75,9 +75,16 @@ func capture():
 	run_for(.35)
 	await shot("landing")
 	run_for(.6)
+	await get_tree().create_timer(.5).timeout
 	await shot("caught")
+	for entry in [[0,.42,3],[1,1.31,5],[3,3.2,1],[4,2.05,2]]:
+		var title=Fish.info(0,entry[0]).name
+		data.best[title]=entry[1]
+		data.journal[title]=entry[2]
 	menus.journal()
 	await shot("journal")
+	menus.open_book(0,6)
+	await shot("portrait")
 	menus.hide()
 	# Portraits exercise both poses without changing the saved game or the playable mode.
 	rod.reset()
@@ -277,8 +284,59 @@ func test_waters():
 	assert(economy.take(1,false,10)==1)
 	assert(economy.take(1,false,909)==0)
 	assert(economy.take(1,true,910)==2)
+	assert(economy.take(1,false,1)==1)
+	economy.next_check=86401.
+	economy.wood[0]=86400.
+	logs[0].hide()
+	economy.refresh(logs,boat,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	economy.wood[0]=86400.
+	game.world.restore_supplies(economy.wood,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	rod.school[0].returns=86400.
+	economy.store_school(rod.school)
+	economy.restore_school(rod,boat.position,1.)
+	assert(rod.school[0].returns==0. and rod.school[0].node.visible)
+	assert(economy.waiting(121.,1.,economy.FISH_DELAY))
+	print("CLOCK_OK")
 	print("WATERS_OK")
 
+# A catch is shown large, a held finger cannot dismiss it, and the book remembers the best one.
+func test_book():
+	assert(menus.is_open() and menu.get_script()==menus.Catch)
+	var title=Fish.info(menu.area,menu.id).name
+	assert(data.best[title]==menu.weight and data.bag.size()==1)
+	touch(Vector2(500,300),true)
+	assert(menus.is_open())
+	touch(Vector2(500,300),false)
+	menu.age=1.
+	touch(Vector2(500,300),true)
+	touch(Vector2(500,300),false)
+	assert(not menus.is_open() and rod.state==Rod.IDLE)
+	var kept=[data.journal.duplicate(),data.best.duplicate(),data.bag.duplicate(),data.xp,data.totals.duplicate(),data.stage]
+	data.journal={}
+	data.best={}
+	game.landed(1,.8)
+	assert(menu.news=="New species!")
+	game.landed(1,.5)
+	assert(menu.news=="" and data.best["Perch"]==.8)
+	game.landed(1,1.2)
+	assert(menu.news.begins_with("New record!") and data.best["Perch"]==1.2 and data.journal["Perch"]==3)
+	menus.journal()
+	assert(menu.NOTES.size()==32 and menus.Book.Picture.Art.SHAPES.size()==32)
+	assert(Fish.known_in(0,data.journal)==1 and Fish.known_in(1,data.journal)==0)
+	menu.turned.emit(0,1)
+	assert(menu.id==1)
+	menu.turned.emit(2,-1)
+	assert(menu.area==2)
+	menu.closed.emit()
+	assert(not menus.is_open())
+	data.journal=kept[0]
+	data.best=kept[1]
+	data.bag=kept[2]
+	data.xp=kept[3]
+	data.totals=kept[4]
+	data.stage=kept[5]
 func test_angler():
 	var actor = game.world.angler
 	rod.begin_aim()
@@ -330,6 +388,7 @@ func run_tests():
 	run_for(1.)
 	assert(rod.state==Rod.IDLE)
 	assert(data.bag.size()==1 and data.stage==3)
+	test_book()
 	menus.market()
 	menu.get_child(0).get_child(2).pressed.emit()
 	assert(data.coins>10000 and data.stage==4)

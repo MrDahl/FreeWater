@@ -1,0 +1,70 @@
+extends Control
+# The fish you just landed, shown large. A tap anywhere puts it in the hold.
+signal closed
+const Fish=preload("res://fish.gd")
+const Picture=preload("res://fish_picture.gd")
+const Style=preload("res://ui_style.gd")
+const Book=preload("res://book.gd")
+var area
+var id
+var weight
+var news
+var price
+var age=0.
+var card=Control.new()
+
+func set_catch(where,which,kg,headline,coins):
+	area=where
+	id=which
+	weight=kg
+	news=headline
+	price=coins
+
+func _ready():
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter=Control.MOUSE_FILTER_STOP
+	var kind=Fish.info(area,id)
+	var veil=ColorRect.new()
+	veil.color=Color("16261fa8")
+	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(card)
+	card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	card.size=Vector2(760,556)
+	card.position=(size-card.size)/2
+	card.pivot_offset=card.size/2
+	Book.paper(card,Rect2(Vector2.ZERO,card.size),24)
+	var top="You caught a fish!" if news=="" else news
+	Book.text(card,top,Rect2(0,22,760,38),25,Color("b4552e") if news!="" else Color("7b7357"))
+	var share=clampf(weight/kind.max,0,1)
+	var picture=Picture.new()
+	picture.area=area
+	picture.id=id
+	picture.stretch_to=lerpf(.74,1.,sqrt(share))
+	card.add_child(picture)
+	picture.position=Vector2(70,62)
+	picture.size=Vector2(620,320)
+	Book.text(card,kind.name,Rect2(0,382,760,52),40,Color("33402f"))
+	Book.text(card,Fish.grams(weight),Rect2(0,432,760,44),32,Color("8a5a24"))
+	Book.text(card,"%s   •   %s   •   worth %d coins"%[Fish.PLACES[area],Fish.rarity(id),price],Rect2(0,478,760,30),20,Color("6b6750"))
+	Book.text(card,"Tap to put it in the hold",Rect2(0,512,760,28),17,Color("948d70"))
+	card.scale=Vector2.ONE*.82
+	card.modulate.a=0
+	var tween=create_tween().set_parallel()
+	tween.tween_property(card,"scale",Vector2.ONE,.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(card,"modulate:a",1.,.16)
+
+func _process(dt):
+	age+=dt
+
+# The finger is often still pulling when the fish lands, so ignore early taps.
+func _gui_input(event):
+	if age>.55 and event is InputEventMouseButton and event.pressed:
+		accept_event()
+		closed.emit()
+
+func _unhandled_key_input(event):
+	if age>.55 and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		closed.emit()
