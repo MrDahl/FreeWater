@@ -76,6 +76,24 @@ func capture():
 	await shot("journal")
 	menus.open_book(0,6)
 	await shot("portrait")
+	menus.hide()
+	# Portraits exercise both poses without changing the saved game or the playable mode.
+	rod.reset()
+	rod.begin_aim()
+	rod.aim = Vector3(3,0,4)
+	rod.lift = .58
+	cam.size = 5.3
+	cam.rotation_degrees = Vector3(-21,-29,0)
+	for sitting in [false,true]:
+		if sitting:boat.position = Vector3(-3,.14,7.23)
+		boat.visible = not sitting
+		game.world.angler.set_seated(sitting)
+		rod.draw(0.)
+		rod.target_ring.hide()
+		rod.reach_ring.hide()
+		for dot in rod.dots:dot.hide()
+		cam.position = boat.position + Vector3(.35,1.9,.45) + cam.basis.z*46.
+		await shot("seated" if sitting else "standing")
 	get_tree().quit()
 
 func run_for(seconds):
@@ -257,6 +275,21 @@ func test_waters():
 	assert(economy.take(1,false,10)==1)
 	assert(economy.take(1,false,909)==0)
 	assert(economy.take(1,true,910)==2)
+	assert(economy.take(1,false,1)==1)
+	economy.next_check=86401.
+	economy.wood[0]=86400.
+	logs[0].hide()
+	economy.refresh(logs,boat,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	economy.wood[0]=86400.
+	game.world.restore_supplies(economy.wood,1.)
+	assert(logs[0].visible and not economy.wood.has(0))
+	rod.school[0].returns=86400.
+	economy.store_school(rod.school)
+	economy.restore_school(rod,boat.position,1.)
+	assert(rod.school[0].returns==0. and rod.school[0].node.visible)
+	assert(economy.waiting(121.,1.,economy.FISH_DELAY))
+	print("CLOCK_OK")
 	print("WATERS_OK")
 
 # A catch is shown large, a held finger cannot dismiss it, and the book remembers the best one.
@@ -295,8 +328,21 @@ func test_book():
 	data.xp=kept[3]
 	data.totals=kept[4]
 	data.stage=kept[5]
+func test_angler():
+	var actor = game.world.angler
+	rod.begin_aim()
+	for sitting in [true,false]:
+		actor.set_seated(sitting)
+		for heading in 8:
+			rod.aim = Vector3.BACK.rotated(Vector3.UP,heading*PI/4)*4
+			rod.draw(0.)
+			assert(actor.grip.global_position.is_equal_approx(rod.rod_point(0.)))
+			assert(actor.basis.z.dot(rod.rod_dir()) > .999)
+	rod.reset()
+	print("ANGLER_OK")
 
 func run_tests():
+	test_angler()
 	test_waters()
 	for area in [0,1,2,3]:
 		game.travel(area)

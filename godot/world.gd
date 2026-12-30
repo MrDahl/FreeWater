@@ -6,6 +6,7 @@ const HOME=Vector3(1,0,6)
 var cam=Camera3D.new()
 var land=Landscape.new()
 var boat=Node3D.new()
+var angler=preload("res://angler.gd").new()
 var surface=ShaderMaterial.new()
 var logs=[]
 var wake=[]
@@ -41,6 +42,8 @@ func setup():
 	add_child(sea)
 	add_child(boat)
 	land.boat(boat)
+	add_child(angler)
+	angler.setup(land)
 	land.root=self
 	goal=land.part(Vector3.ZERO,Vector3(.83,.04,.83),"fff7a4","post")
 	for i in 12:
@@ -83,7 +86,7 @@ func restore_supplies(wood,now):
 	for i in logs.size():
 		var p=land.lake.supplies[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
-		logs[i].visible=wood.get(i,0)<=now
+		logs[i].visible=preload("res://water_state.gd").wood_ready(wood,i,now)
 	for w in wake:w.visible=false
 
 func sea_point(screen):
