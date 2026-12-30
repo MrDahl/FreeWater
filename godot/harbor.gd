@@ -55,6 +55,7 @@ func travel(area):
 	world.restore_supplies()
 	world.rebuild(area,data.levels)
 	rod.land=world.land
+	rod.water=area
 	rod.restock(boat.position)
 	if data.stage==4 and area!=0: data.stage=5
 	save()
@@ -101,14 +102,16 @@ func change(key):
 	menus.settings()
 
 func landed(id,weight):
-	var species=Fish.STOCK[data.area*8+id]
+	var species=Fish.info(data.area,id).name
 	var fresh=not data.journal.has(species)
 	data.bag.append({"name":species,"price":roundi(6+weight*4)})
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
 	data.totals[data.area]+=1
+	var record=not fresh and weight>data.best.get(species,INF)
+	data.best[species]=maxf(weight,data.best.get(species,0.))
 	if data.stage==2:data.stage=3
-	menus.say("%s%s   •   %.2f kg"%["New!   " if fresh else "",species,weight])
+	menus.say("%s%s   •   %s"%["New!   " if fresh else ("Record!   " if record else ""),species,Fish.grams(weight)])
 	save()
 
 func start_aim():

@@ -1,6 +1,8 @@
 extends Node
 # Automated play used by the build: "-- test" checks the rules, "-- preview" takes pictures.
 const Rod=preload("res://rod.gd")
+const Fish=preload("res://fish.gd")
+const Save=preload("res://save.gd")
 var game
 var data:
 	get:return game.data
@@ -40,9 +42,10 @@ func capture():
 	await shot("cast")
 	while rod.state!=Rod.NIBBLE:run_for(.05)
 	await shot("nibble")
-	rod.quarry.weight=16.
 	rod.quarry.id=6
-	rod.quarry.node.scale=Vector3.ONE*2.4
+	rod.quarry.kind=Fish.info(0,6)
+	rod.quarry.weight=11.
+	rod.dress(rod.quarry)
 	while rod.state!=Rod.BITE:run_for(.05)
 	run_for(.3)
 	await shot("bite")
@@ -58,6 +61,8 @@ func capture():
 	await shot("landing")
 	run_for(.6)
 	await shot("caught")
+	menus.journal()
+	await shot("journal")
 	get_tree().quit()
 
 func run_for(seconds):
@@ -81,9 +86,10 @@ func slide(pos):
 	get_viewport().push_input(e,true)
 
 # Fights one fish. skill 0 only holds; 1 reacts late; 2 reads the fish well.
-func duel(weight,skill):
+func duel(weight,skill,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true)):
 	rod.reset()
 	rod.quarry=rod.school[0]
+	rod.quarry.kind=kind
 	rod.quarry.weight=weight
 	rod.spot=boat.position+Vector3(5,0,5)
 	rod.quarry.pos=rod.spot
@@ -102,11 +108,11 @@ func duel(weight,skill):
 	rod.reset()
 	return [won,t]
 
-func odds(weight,skill,n=40):
+func odds(weight,skill,n=40,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true)):
 	var wins=0
 	var total=0.
 	for i in n:
-		var r=duel(weight,skill)
+		var r=duel(weight,skill,kind)
 		wins+=int(r[0])
 		if r[0]:total+=r[1]
 	return [wins/float(n),total/maxf(1,wins)]
@@ -169,14 +175,33 @@ func test_fishing():
 		rod.reset()
 	print("weight   hold only      late player    good player  (win rate, seconds)")
 	var table={}
-	for w in [.5,2.,5.,10.,19.2]:
+	for w in [.5,2.,5.,12.,30.]:
 		table[w]=[odds(w,0),odds(w,1),odds(w,2)]
 		print("%5.1f kg  "%w,"   ".join(table[w].map(func(o):return "%3d%% %5.1fs"%[o[0]*100,o[1]])))
 	assert(table[.5][0][0]>.95)
-	assert(table[19.2][0][0]<.05)
-	assert(table[19.2][2][0]>.8)
-	assert(table[19.2][1][0]<table[2.][1][0])
-	assert(table[19.2][2][1]>table[.5][2][1]*3)
+	assert(table[30.][0][0]<.05)
+	assert(table[30.][2][0]>.8)
+	assert(table[30.][1][0]<table[2.][1][0])
+	assert(table[30.][2][1]>table[.5][2][1]*3)
+
+func test_species():
+	assert(Fish.SPECIES.size()==32)
+	var names={}
+	for area in 4:
+		for id in 8:
+			var kind=Fish.info(area,id)
+			names[kind.name]=true
+			assert(kind.min>0 and kind.max>kind.min)
+			# Even the heaviest of each kind can be landed.
+			var late=odds(kind.max,1,12,kind)
+			var good=odds(kind.max,2,12,kind)
+			print("%-16s %5.1f kg   late %3d%%   good %3d%% %5.1fs"%[kind.name,kind.max,late[0]*100,good[0]*100,good[1]])
+			assert(good[0]>.8)
+	assert(names.size()==32)
+	# Old saves keep their catches, and new keys are filled in.
+	var old=Save.DEFAULTS.duplicate(true)
+	old.merge({"journal":{"Damselfish":3,"Pike":2}},true)
+	assert(Fish.known(old.journal)==1 and Fish.older(old.journal)==3 and old.best=={})
 
 # Sails between random places: no leaps, no land, and the boat always comes to rest.
 func test_sailing(trips=25):
@@ -212,6 +237,7 @@ func run_tests():
 	game.construct(0)
 	assert(data.levels[0]==1 and data.wood==0)
 	test_fishing()
+	test_species()
 	rod.quarry=rod.school[0]
 	rod.state=Rod.LAND
 	rod.clock=0.

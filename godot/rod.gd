@@ -36,6 +36,7 @@ var slack = 0.0
 var drift = Vector3.ZERO
 var lift = 1.1
 var time = 0.0
+var water = 0 # Which of the places in fish.gd
 var school = []
 var rings = []
 var drops = []
@@ -80,7 +81,7 @@ func setup(camera, vessel, scenery):
 	alert.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	alert.no_depth_test = true
 	add_child(alert)
-	for i in 26: school.append(shadow())
+	for i in 20: school.append(shadow())
 
 func flat(color):
 	var m = StandardMaterial3D.new()
@@ -129,15 +130,20 @@ func shadow():
 	tail.scale = Vector3(.34, .3, .02)
 	tail.position = Vector3(0, 0, .56)
 	n.add_child(tail)
-	return {"node": n, "tail": tail, "id": 0, "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
-
-static func strength(weight):
-	return clampf(pow(weight / 19.2, .6), .05, 1.0)
+	return {"node": n, "tail": tail, "id": 0, "kind": Fish.info(0, 0), "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
 
 func roll(f):
 	f.id = rng.rand_weighted(Fish.CHANCE)
-	f.weight = rng.randf_range(.4, 2.4) * (f.id + 1)
-	f.node.scale = Vector3.ONE * lerpf(.75, 2.7, strength(f.weight))
+	f.kind = Fish.info(water, f.id)
+	f.weight = Fish.weigh(f.kind, rng.randf())
+	dress(f)
+
+func dress(f):
+	var size = Fish.length(f.weight)
+	f.node.scale = Vector3(size * f.kind.width, size, size)
+
+func power(f):
+	return Fish.strength(f.weight, f.kind.pull)
 
 func place(f, centre, near, far):
 	for i in 30:
@@ -286,7 +292,7 @@ func tick_wait(dt):
 			reset()
 			return
 	if quarry:
-		if quarry.pos.distance_to(spot) < .3 + quarry.node.scale.x * .55:
+		if quarry.pos.distance_to(spot) < .3 + quarry.node.scale.z * .55:
 			state = NIBBLE
 			nibbles = rng.randi_range(1, 3)
 			wait = rng.randf_range(.3, .7)
@@ -324,7 +330,7 @@ func tick_nibble(dt):
 	else:
 		state = BITE
 		clock = 0.0
-		wait = lerpf(1.7, 1.15, strength(quarry.weight))
+		wait = lerpf(1.7, 1.15, power(quarry))
 		drift = away().rotated(Vector3.UP, rng.randf_range(-.8, .8)) * 1.5
 		splash(spot, 10)
 		buzz(130)
@@ -334,18 +340,19 @@ func away():
 	return flat_dir(spot - boat.position)
 
 func tick_fight(dt):
-	var p = strength(quarry.weight)
+	var p = power(quarry)
+	var temper = quarry.kind.temper
 	var fresh = .3 + .7 * stamina
 	phase -= dt
 	if phase <= 0:
 		running = not running
 		if running:
-			phase = lerpf(.35, 1.5, p) * fresh * rng.randf_range(.8, 1.2)
+			phase = lerpf(.35, 1.5, p) * fresh * rng.randf_range(.8, 1.2) / sqrt(temper)
 			drift = away().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
 			splash(spot, 5 + int(7 * p))
 			if p > .3: buzz(45)
 		else:
-			phase = rng.randf_range(.9, 1.9) + (1 - stamina) * 1.3
+			phase = rng.randf_range(.9, 1.9) / temper + (1 - stamina) * 1.3
 	if held:
 		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p))
 	else:
@@ -484,11 +491,14 @@ func draw(dt):
 			ribbon(last, p, .035, .035, tone)
 			last = p
 		if state == LAND:
-			var big = quarry.node.scale.x
+			var big = quarry.node.scale.z
+			var wide = .19 * quarry.node.scale.x
 			var nose = Vector3(sin(clock * 11), .45, cos(clock * 11)).normalized() * .5 * big
-			ribbon(end - nose, end, .03, .2 * big, Color("be8342"))
-			ribbon(end, end + nose, .2 * big, .02, Color("d8a156"))
-			ribbon(end - nose * 1.45, end - nose * .9, .2 * big, .03, Color("b35b37"))
+			var back = quarry.kind.back
+			var flank = quarry.kind.side
+			ribbon(end - nose, end, .03, wide, back.lerp(flank, .5))
+			ribbon(end, end + nose, wide, .02, flank)
+			ribbon(end - nose * 1.45, end - nose * .9, wide, .03, back)
 	strand.surface_end()
 	draw_aim()
 	for r in rings:

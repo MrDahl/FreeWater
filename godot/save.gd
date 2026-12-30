@@ -1,7 +1,7 @@
 extends RefCounted
 # Progress on disk. Add new keys to DEFAULTS; never rename or remove one that has shipped.
 const FILE="user://harbor.save"
-const DEFAULTS={"coins":10000,"wood":0,"xp":0,"stage":0,"area":0,"levels":[0,0,0],"bag":[],"journal":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0],"totals":[0,0,0,0]}
+const DEFAULTS={"coins":10000,"wood":0,"xp":0,"stage":0,"area":0,"levels":[0,0,0],"bag":[],"journal":{},"best":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0],"totals":[0,0,0,0]}
 
 static func read():
 	var data=DEFAULTS.duplicate(true)

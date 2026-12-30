@@ -4,7 +4,7 @@ const Fish=preload("res://fish.gd")
 const Rod=preload("res://rod.gd")
 const Gauge=preload("res://gauge.gd")
 const Style=preload("res://ui_style.gd")
-const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another coast via Travel."]
+const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
 var game
 var data
 var rod
@@ -134,10 +134,16 @@ func destinations():
 	for i in 4:Style.button(b,Fish.PLACES[i],game.travel.bind(i),data.area==i)
 
 func journal():
-	var b=panel("Journal   /   %s   •   %d of 32"%[Fish.PLACES[data.area],data.journal.size()])
+	var b=panel("Journal   /   %s   •   %d of %d"%[Fish.PLACES[data.area],Fish.known(data.journal),Fish.SPECIES.size()])
 	for i in 8:
-		var species=Fish.STOCK[data.area*8+i]
-		Style.label(b,species+"     •     "+str(data.journal.get(species,0))+" caught")
+		var kind=Fish.info(data.area,i)
+		var row="Not caught yet     •     up to "+Fish.grams(kind.max)
+		if data.journal.has(kind.name):
+			row="%s     •     %d caught"%[kind.name,data.journal[kind.name]]
+			if data.best.has(kind.name):row+="     •     best "+Fish.grams(data.best[kind.name])
+		Style.label(b,row)
+	var older=Fish.older(data.journal)
+	if older:Style.label(b,"From earlier waters     •     %d caught"%older)
 
 func settings():
 	var b=panel("Relax settings")
