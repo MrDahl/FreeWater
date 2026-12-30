@@ -5,6 +5,8 @@ const Rod=preload("res://rod.gd")
 const Gauge=preload("res://gauge.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
+const Shop=preload("res://shop.gd")
+const Gear=preload("res://gear.gd")
 const Catch=preload("res://catch_card.gd")
 const STEPS=["Gather 5 wood. Each bundle gives 1–2.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
 var game
@@ -52,6 +54,7 @@ func setup(harbor):
 	Style.button(bottom,"Home",game.home)
 	Style.button(bottom,"Build",build_menu)
 	Style.button(bottom,"Market",market)
+	Style.button(bottom,"Tackle",shop)
 	Style.button(bottom,"Fish book",journal)
 	Style.button(bottom,"Travel",destinations)
 	hud.add_child(gauge)
@@ -75,6 +78,7 @@ func swap_seat():
 
 func refresh():
 	info.text="%s    •    %d coins     %d wood     %d XP     %d fish" % [Fish.PLACES[data.area],data.coins,data.wood,data.xp,data.bag.size()]
+	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
 	skip.visible=data.stage<5
 	hint.visible=skip.visible
 	if not data.boat:hint.text="Finn   /   Slide from Cast to the water and let go.   %d of %d fish"%[mini(data.totals[0],game.PIER_FISH),game.PIER_FISH]
@@ -169,6 +173,16 @@ func open_book(area,id=-1):
 	menu.id=id
 	menu.closed.connect(close)
 	menu.turned.connect(open_book)
+	add_child(menu)
+
+func shop():
+	close()
+	rod.reset()
+	hud.hide()
+	menu=Shop.new()
+	menu.game=game
+	menu.data=data
+	menu.closed.connect(close)
 	add_child(menu)
 
 # Shows the fish that was just landed. The game waits until it is put away.
