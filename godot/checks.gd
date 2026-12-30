@@ -6,6 +6,7 @@ const Save=preload("res://save.gd")
 const Progress=preload("res://progress.gd")
 const Scrap=preload("res://scrap.gd")
 const Quests=preload("res://quests.gd")
+const Daytime=preload("res://daytime.gd")
 const Story=preload("res://story.gd")
 var game
 var duel_rod=4 # Tests of the fight itself use the rod without a limit
@@ -163,6 +164,25 @@ func capture():
 		game.target=boat.position
 		run_for(.1)
 		await shot("people%d"%area)
+	for look in [[3,22.5,"night3"],[0,5.6,"dawn"],[0,18.8,"dusk"],[0,23.,"night0"]]:
+		game.travel(look[0])
+		data.hour=look[1]
+		game.daylight.shown=look[1]
+		run_for(.1)
+		menus.refresh()
+		await shot(look[2])
+	rod.rng.seed=7
+	game.start_aim()
+	rod.aim_at(rod.stand+Vector3(6,0,2))
+	rod.throw()
+	run_for(1.5)
+	await shot("night_cast")
+	rod.reset()
+	game.campfire()
+	await shot("campfire")
+	menus.close()
+	data.hour=12.
+	game.daylight.shown=12.
 	menus.show_story("legends")
 	menu.page=1
 	menu.show_page()
@@ -930,6 +950,7 @@ func test_pace(times=15):
 								clock+=9
 								if dice.randf()<Scrap.CHANCE:d.scrap[Scrap.find(d,area,dice,Progress.wanted(d))]+=1
 						shop_like_a_person(d,area)
+					d.hour=fmod(9+clock/Daytime.HOUR,24)
 					var odd=Progress.odds(d,area)
 					var id=dice.rand_weighted(odd)
 					var kind=Fish.info(area,id)
@@ -1160,6 +1181,83 @@ func test_upgrades():
 	cabin.free()
 	print("VISIBLE_UPGRADES_OK")
 
+# The day goes round, every hour can be reached by the fire, and no fish is ever out of reach.
+func test_daytime():
+	var kept=[data.chapter,data.hour,data.boat,data.journal.duplicate()]
+	data.chapter=1
+	data.boat=true
+	assert([4.9,5.,8.,18.,21.,23.9].map(Daytime.part)==[3,0,1,2,3,3])
+	assert(Daytime.dark(12.)==0 and Daytime.dark(0.)==1 and Daytime.dark(23.9)==1)
+	assert(Daytime.tint(12.)==Color.WHITE and Daytime.tint(0.).is_equal_approx(Daytime.tint(24.)))
+	# Every water has something for every part of the day.
+	for area in 5:
+		var parts=[]
+		for id in 8:
+			if Fish.when(area,id)>=0 and not parts.has(Fish.when(area,id)):parts.append(Fish.when(area,id))
+		assert(parts.size()==4)
+	data.hour=12.
+	var noon=Progress.odds(data,0)
+	data.hour=23.
+	var late=Progress.odds(data,0)
+	for id in 8:
+		assert(noon[id]>0 and late[id]>0)
+	assert(late[7]>noon[7] and noon[1]>late[1])
+	# A menu stops the clock, and so does the setting.
+	game.travel(0)
+	menus.close()
+	data.hour=20.99
+	menus.hut()
+	run_for(1.)
+	assert(data.hour==20.99)
+	menus.close()
+	data.passing=false
+	run_for(1.)
+	assert(data.hour==20.99)
+	data.passing=true
+	run_for(1.)
+	assert(Daytime.part(data.hour)==3)
+	data.hour=23.999
+	run_for(1.)
+	assert(data.hour<.1)
+	# From another water, by the button in the hut.
+	data.open=true
+	game.travel(2)
+	menus.hut()
+	menu.find_child("Fire",true,false).pressed.emit()
+	assert(data.area==0 and menu.get_script()==menus.Campfire)
+	assert(menu.find_child("Night",true,false).disabled)
+	for part in [0,1,2,3]:
+		if not menus.is_open():game.campfire()
+		assert(menus.Campfire.words(data).length()<190)
+		menu.find_child(menus.Campfire.ORDER[part],true,false).pressed.emit()
+		assert(Daytime.part(data.hour)==part and not menus.is_open())
+	# By touching the fire itself.
+	run_for(1.)
+	var spot=cam.unproject_position(game.Lakeside.FIRE+Vector3.UP*.4)
+	touch(spot,true)
+	assert(menu.get_script()==menus.Campfire)
+	touch(spot,false)
+	menus.close()
+	for area in 5:
+		for fires in 8:
+			data.fires=fires
+			data.chapter=area+1
+			assert(menus.Campfire.words(data).length()<190)
+	game.daylight.shown=23.
+	data.hour=5.6
+	for i in 400:game.daylight.tick(game,1/60.)
+	assert(game.daylight.shown==5.6)
+	data.fires=0
+	data.open=false
+	data.chapter=kept[0]
+	data.hour=kept[1]
+	data.boat=kept[2]
+	data.journal=kept[3]
+	menus.close()
+	game.travel(0)
+	game.apply_gear()
+	print("DAYTIME_OK")
+
 func run_tests():
 	test_upgrades()
 	test_pier()
@@ -1225,6 +1323,7 @@ func run_tests():
 		assert(menus.is_open())
 	menus.close()
 	test_people()
+	test_daytime()
 	test_story()
 	test_scrap()
 	test_pace()

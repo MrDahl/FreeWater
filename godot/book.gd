@@ -4,6 +4,7 @@ signal closed
 signal turned(area,id)
 const Fish=preload("res://fish.gd")
 const Picture=preload("res://fish_picture.gd")
+const Daytime=preload("res://daytime.gd")
 const Style=preload("res://ui_style.gd")
 const INK=Color("33402f")
 const FAINT=Color("7b7357")
@@ -117,7 +118,7 @@ func spread(page):
 	var wide=1040./tabs
 	for i in tabs:
 		var words="%s   %d/8"%[Fish.PLACES[i],Fish.known_in(i,data.journal)]
-		button(page,words,Rect2(22+i*wide,80,wide-8,54),func():turned.emit(i,-1),i==area)
+		button(page,words,Rect2(22+i*wide,80,wide-8,54),func():turned.emit(i,-1),i==area).add_theme_font_size_override("font_size",18 if tabs==5 else 21)
 	for i in 8:
 		slot(page,i,Rect2(22+(i%4)*260,146+(i/4)*230,252,220))
 
@@ -150,7 +151,9 @@ func slot(page,i,rect):
 	if caught:
 		text(card,record(kind),Rect2(4,156,244,30),20,RUST)
 		text(card,"%d caught"%data.journal[kind.name],Rect2(4,184,244,26),16,FAINT)
-	else:text(card,Fish.rarity(i,area),Rect2(4,156,244,28),16,FAINT)
+	else:
+		text(card,Fish.rarity(i,area),Rect2(4,156,244,28),16,FAINT)
+		if Fish.when(area,i)>=0:text(card,"Bites best "+Daytime.PARTS[Fish.when(area,i)],Rect2(4,182,244,28),16,RUST)
 
 func record(kind):
 	return "Record "+Fish.grams(data.best[kind.name]) if data.best.has(kind.name) else "No record yet"
@@ -171,7 +174,8 @@ func portrait(page):
 	text(page,record(kind),Rect2(672,204,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,"%d caught"%data.journal.get(kind.name,0),Rect2(672,252,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,"Can reach "+Fish.grams(kind.max),Rect2(672,286,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	var note=text(page,NOTES[area*8+id],Rect2(672,346,378,150),22,Color("56543f"),HORIZONTAL_ALIGNMENT_LEFT)
+	if Fish.when(area,id)>=0:text(page,"Bites best "+Daytime.PARTS[Fish.when(area,id)],Rect2(672,320,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
+	var note=text(page,NOTES[area*8+id],Rect2(672,370,378,150),22,Color("56543f"),HORIZONTAL_ALIGNMENT_LEFT)
 	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	note.custom_minimum_size=Vector2(378,150)
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

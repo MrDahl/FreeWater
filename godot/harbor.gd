@@ -11,6 +11,8 @@ const Scrap=preload("res://scrap.gd")
 const PING_FISH=4 # Catches it takes to charge the sonar
 const GARDEN_FISH=10
 const Quests=preload("res://quests.gd")
+const Daytime=preload("res://daytime.gd")
+const Lakeside=preload("res://lakeside.gd")
 const Story=preload("res://story.gd")
 const Checks=preload("res://checks.gd")
 const DRIFTWOOD=.4 # Chance of wood with each catch
@@ -20,6 +22,7 @@ var world=World.new()
 var people=preload("res://people_boats.gd").new()
 var visiting=-1 # Whose boat he is sailing to
 var rod=Rod.new()
+var daylight=preload("res://daylight.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
 var boat
@@ -59,6 +62,7 @@ func _ready():
 	rod.bait_taken.connect(use_bait)
 	rod.bumped.connect(bump)
 	rod.snagged.connect(haul)
+	add_child(daylight)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.area)
@@ -277,6 +281,38 @@ func go_home():
 	home()
 	menus.hut()
 
+# The hours only pass outside, with no screen open.
+func pass_time(dt):
+	if not data.passing:return
+	var before=Daytime.part(data.hour)
+	data.hour=fposmod(data.hour+dt/Daytime.HOUR,24.)
+	var now=Daytime.part(data.hour)
+	if now==before:return
+	new_hours()
+	if rod.state<=Rod.WAIT and menus.notice<=0:menus.say(Daytime.ARRIVE[now])
+	menus.refresh()
+
+# Other fish are about. Those in sight stay where they are.
+func new_hours(everywhere=false):
+	apply_gear()
+	for area in data.waters:
+		if int(area)!=data.area:data.waters[area].fish.clear()
+	for f in rod.school:
+		if everywhere or (f!=rod.quarry and f.pos.distance_to(rod.stand)>19):rod.roll(f)
+
+func campfire():
+	if data.chapter<1 or rod.state!=Rod.IDLE:return
+	if data.area!=0:travel(0)
+	menus.campfire()
+
+func rest(part):
+	data.hour=Daytime.WAKE[part]
+	data.fires+=1
+	new_hours(true)
+	menus.indoors=false
+	home()
+	menus.say(Daytime.ARRIVE[part])
+
 func begin_chapter():
 	if not Progress.ready(data):return
 	data.chapter+=1
@@ -491,6 +527,11 @@ func _unhandled_input(event):
 				if not board():return
 				target=obj.position*Vector3(1,0,1)
 				return
+		# A generous circle, because fingers are wide.
+		var fire=Lakeside.FIRE
+		if data.area==0 and data.chapter>0 and p.distance_to(Vector3(fire.x,0,fire.z-.8))<1.9:
+			campfire()
+			return
 		if world.is_home(p):
 			go_home()
 			return
@@ -536,6 +577,9 @@ func _process(dt):
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)
 	var close_up=0. if rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)
 	world.follow(dt,close_up,(rod.spot-rod.stand)*.5,rod.stand)
-	if not menus.is_open():rod.tick(dt)
+	if not menus.is_open():
+		rod.tick(dt)
+		pass_time(dt)
 	rod.draw(dt)
+	daylight.tick(self,dt)
 	menus.tick(dt)

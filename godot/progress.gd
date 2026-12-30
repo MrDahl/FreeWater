@@ -4,6 +4,7 @@ extends RefCounted
 const Fish=preload("res://fish.gd")
 const Gear=preload("res://gear.gd")
 const Scrap=preload("res://scrap.gd")
+const Daytime=preload("res://daytime.gd")
 const Quests=preload("res://quests.gd")
 const SEA=4 # The last place in fish.gd
 const DONE=6 # data.chapter after the ending
@@ -172,6 +173,7 @@ static func odds(data,area):
 		var chance=Fish.CHANCE[id]
 		var caught=data.journal.has(Fish.info(area,id).name)
 		if not caught:chance*=1.+.15*data.dry[area]
+		if Fish.when(area,id)==Daytime.part(data.hour):chance*=Daytime.KEEN
 		if id in Quests.fish_wanted(data,area):chance*=2.6
 		if area==SEA and id>=5 and not may_meet(data,id):chance=0.
 		list.append(chance)

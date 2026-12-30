@@ -62,6 +62,8 @@ func fill():
 	button(page,"Quests",Rect2(204,y+132,172,58),func():game.menus.quests(true),false,data.chapter<1).name="Quests"
 	button(page,"Fish book",Rect2(24,y+198,172,58),func():game.menus.journal(true)).name="Book"
 	button(page,"Go fishing",Rect2(204,y+198,172,58),func():closed.emit(),total==0).name="Out"
+	var fire=button(self,"Sit by the fire",Rect2(size.x-400-226,size.y-86,198,58),game.campfire,false,data.chapter<1)
+	fire.name="Fire"
 	var rank=Style.label(self,"In Freewater they call you:   "+preload("res://quests.gd").RANKS[c],17)
 	rank.position=Vector2(28,22)
 	if message!="":

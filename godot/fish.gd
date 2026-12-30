@@ -51,8 +51,19 @@ const SPECIES = [
 	["Kraken", 90000.0, 90000.0, 1.0, 1.0, 1.6, "6d2f33", "b5584a"],
 	["Cthulhu", 999000.0, 999000.0, 1.0, .8, 1.7, "2f4a3f", "6f9a78"],
 ]
+# When each fish bites best: 0 dawn, 1 day, 2 dusk, 3 night. The legends keep no hours.
+const WHEN = [
+	0, 1, 1, 3, 2, 2, 0, 3,
+	1, 1, 2, 1, 0, 3, 2, 0,
+	2, 3, 0, 1, 3, 1, 0, 2,
+	3, 1, 1, 2, 0, 2, 1, 3,
+	0, 1, 2, 3, 0, -1, -1, -1,
+]
 # The legends of the sea tire far more slowly than any fish.
 const GRIT = {"Moby Dick": 3.0, "Kraken": 4.0, "Cthulhu": 5.0}
+
+static func when(area, id):
+	return WHEN[area * 8 + id]
 
 static func info(area, id):
 	var s = SPECIES[area * 8 + id]
