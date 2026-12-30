@@ -220,12 +220,16 @@ func capture():
 	data.hull=0.
 	data.levels[1]=0
 	var kept=data.up.duplicate()
-	data.up={"bag":2,"boat":3,"hut":2}
+	data.up={"bag":6,"boat":3,"hut":2}
 	data.rods=[0,1,2,3]
 	for area in 2:
 		for id in 8:data.journal[Fish.info(area,id).name]=2
 	menus.hut()
 	await shot("hut_late")
+	menus.settings()
+	await shot("settings")
+	menus.upgrades()
+	await shot("bench")
 	data.up=kept
 	menus.show_story("finn")
 	menu.page=1
@@ -639,7 +643,7 @@ func test_gear():
 	menu.find_child("Buy1",true,false).pressed.emit()
 	assert(data.coins==29850 and data.baits[1]==5 and data.bait==1 and rod.bait==1)
 	menu.find_child("Rod2",true,false).pressed.emit()
-	assert(data.coins==25850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
+	assert(data.coins==24650 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
 	menu.closed.emit()
 	# Casting and winding in costs nothing, a bite takes one. The last one leaves bread.
 	data.baits[1]=1
@@ -729,15 +733,22 @@ func interrupt_card(expected):
 func test_story():
 	var storage=Save.DEFAULTS.duplicate(true)
 	storage.boat=true
-	for bag in 3:
+	for bag in 7:
 		storage.up.bag=bag
 		for hull in 4:
 			storage.up.boat=hull
-			var capacity=[10,20,40][bag]+[0,2,4,8][hull]
+			var capacity=[5,8,11,15,19,24,29][bag]+[2,4,6,8][hull]
 			storage.bag.resize(capacity-1)
 			assert(not Progress.is_full(storage))
 			storage.bag.append({})
 			assert(Progress.is_full(storage))
+	# On the pier with nothing but his hands there is room for five.
+	storage.boat=false
+	storage.up.bag=0
+	assert(Progress.room(storage)==5)
+	for old in [[0,3],[1,5],[2,6]]:
+		assert(Save.upgrade({"chapter":2,"up":{"bag":old[0]}}).up.bag==old[1])
+	assert(Save.upgrade({"chapter":2,"packs":true,"up":{"bag":2}}).up.bag==2)
 	print("CARGO_OK")
 	game.new_story()
 	assert(data.chapter==0 and data.coins==200 and not data.boat and menu.id=="prologue")
@@ -750,7 +761,7 @@ func test_story():
 	interrupt_card("finn")
 	assert(data.chapter==1 and data.totals[0]==3)
 	# A full backpack stops the next cast and points home.
-	while data.bag.size()<10:
+	while data.bag.size()<7:
 		game.landed(0,.3)
 		menus.close()
 	game.start_aim()
@@ -854,6 +865,16 @@ func test_story():
 	# Every picture named in the story exists.
 	for id in Story.SCENES:
 		for page in Story.pages(id):assert(load("res://story_art.gd").new().has_method(page[0]))
+	# Anyone who loses a save can start at a later chapter with what it takes to get there.
+	for chapter in [1,2,3,4,5]:
+		game.start_at(chapter)
+		menus.close()
+		assert(data.chapter==chapter and data.area==chapter-1 and data.boat and not Progress.ready(data))
+		assert(Progress.is_open(data,chapter-1) and (chapter==5 or not Progress.is_open(data,chapter)))
+		if chapter>1:
+			data.chapter-=1
+			assert(Progress.ready(data))
+			data.chapter+=1
 	print("STORY_OK")
 
 # Does all six favours in a water through the real screens, then lays the map.
@@ -1374,10 +1395,10 @@ func run_tests():
 	game.collect(logs[2])
 	assert(data.wood==5)
 	# Upgrades cost what they say, and nothing happens without the wood.
-	data.coins=900
+	data.coins=1200
 	game.upgrade("work")
-	assert(data.levels[1]==0 and data.coins==900)
-	data.wood=8
+	assert(data.levels[1]==0 and data.coins==1200)
+	data.wood=10
 	game.upgrade("work")
 	assert(data.levels[1]==1 and data.wood==0 and data.coins==0 and not logs[0].visible)
 	data.levels[1]=0

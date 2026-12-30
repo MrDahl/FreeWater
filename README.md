@@ -11,13 +11,13 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - You start on the pier. Slide from **Cast** to open water and let go. Small dips are only nibbles. When the float goes under and the line runs, press and hold to pull. Let go while the fish is running.
 - After three fish, Finn lends you his boat. **Sit on pier** and **Take the boat** switch between them.
 - **Hut** is the base. Sell the catch, upgrade, buy tackle, choose a water on the map, and see what the next chapter asks for.
-- The backpack holds 10 fish. Upgrades give room for 20 and 40.
+- With nothing but his hands there is room for 5 fish. A plastic bag, cooler bag, backpack, picnic basket, duffel bag and old chest give room for 8, 11, 15, 19, 24 and 29.
 - Three people wait in their boats in every water, marked with **!**. Tap one to sail over. They ask for fish, scrap, wood or, from chapter 3, a scan of marked spots with the sonar. Every favour gives a piece of the torn map to the next water. Lay the pieces yourself under **Quests**. At sea, complete the chart and fully upgrade your gear to meet the legends.
 - A chapter is done when you have caught all eight species there, the map is whole and you have the upgrades it asks for. Species you miss grow more likely the longer you look.
 - A day lasts 16 minutes and only passes while you are outside. Every fish bites at every hour, but each has one part of the day when it bites more. The fish book and Finn know when. **Sit by the fire**, in the hut or by tapping it, to wait for dawn, midday, dusk or night. Time can be stopped in **Settings**.
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
-- The backpack, duffel bag and chest hold 10, 20 and 40 fish. The patched hull, cruiser and cutter provide 2, 4 and 8 additional slots.
+- Finn's boat adds room for 2 fish, and every new hull adds 2 more.
 - The three legends of the sea come one at a time, in order.
 - From chapter 2, winding in an empty line sometimes finds scrap on the bottom. With a workshop it becomes tyre fenders, a homemade sonar, a bottle lantern, tin lures and a boot garden.
 - Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for a little wood or for free. The pier is always safe.
