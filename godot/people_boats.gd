@@ -109,6 +109,18 @@ func give_way(p):
 	return p
 
 # ---- Shapes ----
+# Bake the coloured parts once per visitor. Moving the parent still rocks the
+# entire craft, but a crate or a lock of hair costs no extra draw call.
+const OAK="966542"
+const ROPE="e5c592"
+const MILK="f6ecd2"
+const INK="29373a"
+const RUST="c25335"
+const GOLD="f2b842"
+var models={}
+var shapes={}
+var batches=[]
+var frame=Transform3D.IDENTITY
 
 func paint(tint,bright=false):
 	var m=StandardMaterial3D.new()
@@ -117,130 +129,270 @@ func paint(tint,bright=false):
 	if bright:m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
-func part(node,kind,pos,size,tint,turn=Vector3.ZERO,bright=false):
-	var o=MeshInstance3D.new()
+func geometry(kind):
+	if shapes.has(kind):return shapes[kind]
+	var mesh
 	match kind:
-		"box":o.mesh=BoxMesh.new()
+		"box":mesh=BoxMesh.new()
 		"ball":
-			o.mesh=SphereMesh.new()
-			o.mesh.radial_segments=9
-			o.mesh.rings=5
+			mesh=SphereMesh.new()
+			mesh.radial_segments=9
+			mesh.rings=4
 		_:
-			o.mesh=CylinderMesh.new()
-			o.mesh.height=1
-			o.mesh.bottom_radius=.5
-			o.mesh.top_radius={"post":.5,"cone":.02,"hull":.66}[kind]
-			o.mesh.radial_segments=10
-	o.material_override=paint(tint,bright)
-	node.add_child(o)
-	o.position=pos
-	o.scale=size
-	o.rotation=turn
-	return o
+			mesh=CylinderMesh.new()
+			mesh.height=1
+			mesh.bottom_radius=.5
+			mesh.top_radius={"post":.5,"cone":.02,"hull":.64,"coat":.36}[kind]
+			mesh.radial_segments=10
+	shapes[kind]=mesh.get_mesh_arrays()
+	return shapes[kind]
+
+func part(_node,kind,pos,size,tint,turn=Vector3.ZERO,bright=false):
+	var arrays=geometry(kind)
+	var basis=frame.basis*Basis.from_euler(turn).scaled_local(size)
+	var normal=basis.inverse().transposed()
+	var batch=batches[int(bright)]
+	var color=Color(tint)
+	var first=batch[0].size()
+	for v in arrays[Mesh.ARRAY_VERTEX]:batch[0].append(frame*pos+basis*v)
+	for v in arrays[Mesh.ARRAY_NORMAL]:batch[1].append((normal*v).normalized())
+	for i in arrays[Mesh.ARRAY_VERTEX].size():batch[2].append(color)
+	for i in arrays[Mesh.ARRAY_INDEX]:batch[3].append(first+i)
+
+func bake():
+	var mesh=ArrayMesh.new()
+	for i in batches.size():
+		var b=batches[i]
+		if b[0].is_empty():continue
+		var arrays=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=PackedVector3Array(b[0])
+		arrays[Mesh.ARRAY_NORMAL]=PackedVector3Array(b[1])
+		arrays[Mesh.ARRAY_COLOR]=PackedColorArray(b[2])
+		arrays[Mesh.ARRAY_INDEX]=PackedInt32Array(b[3])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var m=paint("ffffff",i==1)
+		m.vertex_color_use_as_albedo=true
+		m.vertex_color_is_srgb=true
+		mesh.surface_set_material(mesh.get_surface_count()-1,m)
+	batches.clear()
+	return mesh
 
 func build(node,person):
+	var model=MeshInstance3D.new()
+	node.add_child(model)
+	if models.has(person.name):
+		model.mesh=models[person.name]
+		return
+	batches=[[[],[],[],[]],[[],[],[],[]]]
 	var hull=person.boat[0]
 	var tint=person.boat[1]
-	var deck=.55
-	match hull:
-		"row":
-			part(node,"hull",Vector3(0,.25,0),Vector3(1.25,.65,2.7),tint)
-			part(node,"hull",Vector3(0,.56,0),Vector3(1.36,.1,2.85),"d4b68a")
-			part(node,"post",Vector3(0,.6,0),Vector3(1.36,.06,2.9),"8a6a4a")
-			for s in [-1,1]:part(node,"post",Vector3(s*1.2,.6,.2),Vector3(.09,1.6,.09),"a87f54",Vector3(.2,0,s*1.25))
-		"punt":
-			part(node,"box",Vector3(0,.25,0),Vector3(1.4,.45,3.6),tint)
-			part(node,"box",Vector3(0,.5,0),Vector3(1.25,.06,3.4),"b8925f")
-			part(node,"post",Vector3(.85,1.5,-1.1),Vector3(.08,3.,.08),"8a6a4a",Vector3(.15,0,-.12))
-		"raft":
-			for i in 5:part(node,"post",Vector3((i-2)*.42,.25,0),Vector3(.42,2.9,.42),["946c49","a57a52"][i%2],Vector3(PI/2,0,0))
-			for z in [-1.,1.]:part(node,"box",Vector3(0,.48,z),Vector3(2.1,.09,.2),"d9b27a")
-			part(node,"post",Vector3(.8,1.6,1.),Vector3(.09,2.3,.09),"8a6a4a")
-			part(node,"box",Vector3(.42,2.45,1.),Vector3(.75,.5,.04),tint)
-			deck=.5
-		"steel":
-			part(node,"hull",Vector3(0,.3,0),Vector3(1.5,.8,3.1),tint)
-			part(node,"hull",Vector3(0,.68,0),Vector3(1.6,.1,3.25),"c3c9c4")
-			part(node,"box",Vector3(0,1.15,.75),Vector3(1.05,.95,.9),"e6e4dc")
-			part(node,"box",Vector3(0,1.3,.28),Vector3(.8,.36,.05),"2a889f")
-			deck=.72
-		"trawler":
-			part(node,"hull",Vector3(0,.4,0),Vector3(1.8,1.,3.9),tint)
-			part(node,"hull",Vector3(0,.88,0),Vector3(1.92,.14,4.1),"e6dfc8")
-			part(node,"box",Vector3(0,1.55,.95),Vector3(1.2,1.25,1.1),"e9f0ea")
-			part(node,"box",Vector3(0,1.8,.38),Vector3(.95,.4,.05),"2a889f")
-			part(node,"post",Vector3(0,2.7,.95),Vector3(.12,1.4,.12),"5a3c28")
-			part(node,"post",Vector3(0,2.6,.2),Vector3(.07,2.,.07),"5a3c28",Vector3(1.1,0,0))
-			deck=.95
-	figure(node,person.face,deck)
-	call(person.boat[2],node,deck)
+	var loadout=person.boat[2]
+	var deck={"row":.58,"punt":.53,"raft":.48,"steel":.72,"trawler":.84}[hull]
+	var length={"row":3.05,"punt":3.6,"raft":3.1,"steel":3.45,"trawler":3.97}[hull]
+	var width={"row":1.55,"punt":1.52,"raft":2.1,"steel":1.78,"trawler":1.96}[hull]
+	if hull=="raft":
+		for i in 5:
+			part(node,"post",Vector3((i-2)*.42,.22,0),Vector3(.43,length,.43),[OAK,"b98556"][i%2],Vector3(PI/2,0,0))
+		for z in [-1.17,1.17]:
+			part(node,"box",Vector3(0,.43,z),Vector3(2.12,.1,.18),ROPE)
+		var flag={"duck":RUST,"hives":GOLD,"goat":"638f88"}[loadout]
+		part(node,"post",Vector3(.88,1.46,1.1),Vector3(.075,2.1,.075),OAK)
+		part(node,"box",Vector3(.49,2.22,1.1),Vector3(.8,.52,.06),flag)
+		part(node,"box",Vector3(.23,2.22,1.1),Vector3(.12,.54,.07),MILK)
+	else:
+		var form="box" if hull=="punt" else "hull"
+		part(node,form,Vector3(0,deck*.35,0),Vector3(width*.79,deck,length*.79) if form=="hull" else Vector3(width,deck,length),tint)
+		part(node,form,Vector3(0,deck-.09,0),Vector3(width*.8,.18,length*.8) if form=="hull" else Vector3(width,.18,length),MILK)
+		part(node,"box" if hull=="punt" else "post",Vector3(0,deck,0),Vector3(width*.9,.09,length*.93),OAK)
+		for side in [-1,1]:
+			part(node,"box",Vector3(side*width*.43,deck+.1,0),Vector3(.12,.2,length*.96 if hull=="punt" else length*.49),tint)
+			if hull=="row":
+				part(node,"box",Vector3(0,deck+.12,side*.57),Vector3(1.34,.1,.22),ROPE)
+				part(node,"post",Vector3(side*.93,deck,.16),Vector3(.077,1.22,.077),OAK,Vector3(.0,0,side*1.23))
+				part(node,"box",Vector3(side*1.61,.34,.16),Vector3(.59,.09,.26),ROPE,Vector3(0,0,-side*.33))
+		if hull=="punt":
+			part(node,"post",Vector3(.68,1.32,-.69),Vector3(.08,2.62,.08),OAK,Vector3(.23,0,-.12))
+		if hull in ["trawler","steel"]:
+			var height=1.07 if hull=="trawler" else .76
+			part(node,"box",Vector3(0,deck+height*.5,.92),Vector3(1.14,height,.87),MILK)
+			part(node,"box",Vector3(0,deck+height-.25,.92),Vector3(1.16,.33,.89),"386272")
+			part(node,"box",Vector3(0,deck+height,.92),Vector3(1.34,.13,1.08),tint)
+			if hull=="trawler":
+				part(node,"post",Vector3(.51,deck+1.48,1.15),Vector3(.15,1.,.15),INK)
+				part(node,"post",Vector3(.51,deck+1.9,1.15),Vector3(.21,.17,.21),RUST)
+	# Face the near bank, independent of which way the bow points.
+	frame=Transform3D(Basis(Vector3.UP,-node.rotation.y-.32),Vector3(0,deck+.04,-.23 if hull in ["steel","trawler"] else 0.))
+	figure(node,person.face,0.)
+	frame=Transform3D.IDENTITY
+	call(loadout,node,deck)
+	model.mesh=bake()
+	models[person.name]=model.mesh
 
 func figure(node,face,y):
-	var z=-.15
-	part(node,"post",Vector3(0,y+.42,z),Vector3(.5,.75,.42),face[2])
-	part(node,"ball",Vector3(0,y+1.05,z),Vector3(.46,.5,.46),face[0])
-	var extras=face[3].split(" ")
-	if extras.has("beard"):part(node,"ball",Vector3(0,y+.93,z-.13),Vector3(.38,.34,.28),face[1])
-	if extras.has("hat"):
-		part(node,"post",Vector3(0,y+1.24,z),Vector3(.8,.06,.8),"8b733b")
-		part(node,"post",Vector3(0,y+1.38,z),Vector3(.44,.26,.44),"a58a4a")
-	elif extras.has("captain") or extras.has("cap") or extras.has("chef"):
-		part(node,"post",Vector3(0,y+1.32,z),Vector3(.5,.22 if not extras.has("chef") else .42,.5),"f3efe2" if not extras.has("cap") else Color(face[2]).lightened(.1).to_html(false))
-	else:part(node,"ball",Vector3(0,y+1.15,z+.05),Vector3(.52,.44,.5),face[1] if not extras.has("hood") else face[2])
+	var skin=face[0]
+	var hair=face[1]
+	var coat=face[2]
+	var flags=face[3].split(" ")
+	if "braids" in flags:frame.basis=frame.basis.scaled_local(Vector3(.9,.83,.9))
+	var head=Vector3(0,y+1.22,0)
+	for s in [-1,1]:
+		part(node,"post",Vector3(s*.14,y+.2,0),Vector3(.22,.4,.26),INK)
+		part(node,"post",Vector3(s*.36,y+.68,.05),Vector3(.19,.57,.21),coat,Vector3(-.25,0,s*.2))
+		part(node,"ball",Vector3(s*.41,y+.43,.13),Vector3.ONE*.2,skin)
+	part(node,"coat",Vector3(0,y+.65,0),Vector3(.76,.79,.64),coat)
+	part(node,"post",Vector3(0,y+.99,0),Vector3(.66,.13,.61),GOLD if "captain" in flags else ROPE)
+	part(node,"ball",head,Vector3(.61,.65,.59),skin)
+	part(node,"ball",head+Vector3(0,.13,-.09),Vector3(.68,.55,.57),hair)
+	for s in [-1,1]:
+		var eye=head+Vector3(s*.119,.03,.267)
+		if "glasses" in flags:part(node,"ball",eye,Vector3(.247,.222,.08),INK)
+		part(node,"ball",eye+Vector3.BACK*.041,Vector3.ONE*.071,MILK if "glasses" in flags else INK)
+		if "braids" in flags:
+			for j in 4:part(node,"ball",head+Vector3(s*(.29+j*.046),.08-j*.15,0),Vector3.ONE*.21,hair if j<3 else RUST)
+		if "moustache" in flags:part(node,"ball",head+Vector3(s*.1,-.073,.28),Vector3(.27,.115,.106),hair,Vector3(0,0,s*-.28))
+	if "beard" in flags:part(node,"coat",head+Vector3(0,-.21,.14),Vector3(.48,.37,.45),hair,Vector3(PI,0,0))
+	if "bun" in flags:part(node,"ball",head+Vector3(0,.41,-.17),Vector3.ONE*.38,hair)
+	if "curls" in flags:
+		for i in 8:part(node,"ball",head+Vector3(.28*cos(i*PI/4),.25,.25*sin(i*PI/4)),Vector3.ONE*.32,hair)
+	if "hat" in flags:
+		part(node,"post",head+Vector3.UP*.26,Vector3(1.06,.08,1.06),ROPE)
+		part(node,"coat",head+Vector3.UP*.42,Vector3(.66,.28,.66),GOLD if coat=="c98a2e" else OAK)
+	elif "chef" in flags:
+		part(node,"post",head+Vector3.UP*.39,Vector3(.61,.4,.61),MILK)
+		for i in 5:part(node,"ball",head+Vector3(.22*cos(i*TAU/5),.63,.22*sin(i*TAU/5)),Vector3.ONE*.41,"fff9eb")
+	elif "beret" in flags:
+		part(node,"ball",head+Vector3(.08,.33,0),Vector3(.9,.34,.83),"852e32",Vector3(0,0,.25))
+		part(node,"post",head+Vector3.UP*.51,Vector3(.1,.14,.1),INK)
+	elif "hood" in flags or "shawl" in flags:
+		part(node,"ball",head+Vector3(0,.02,-.16),Vector3(.89,.98,.79),coat)
+		part(node,"coat",head-Vector3.UP*.29,Vector3(.98,.31,.8),hair if "shawl" in flags else ROPE)
+	elif "captain" in flags or "cap" in flags:
+		part(node,"post",head+Vector3(0,.23,.17),Vector3(.7,.08,.56),INK)
+		part(node,"hull",head+Vector3.UP*.35,Vector3(.63,.22,.59),MILK if "captain" in flags else coat)
 
 func parcels(n,y):
 	for q in [[-.2,.9,.5],[.25,1.,.38],[.05,1.05,.3]]:part(n,"box",Vector3(q[0],y+.2+(.35 if q[2]<.35 else 0.),q[1]),Vector3.ONE*q[2],"c49a63")
 	part(n,"box",Vector3(-.2,y+.2,.9),Vector3(.08,.52,.52),"b4552e")
+	for i in 3:
+		part(n,"box",Vector3(.06,y+.82+i*.085,.92),Vector3(.74,.08,.56),MILK,Vector3(0,i*.16,0))
+	part(n,"box",Vector3(.06,y+.9,.92),Vector3(.1,.34,.62),RUST)
+
 func hives(n,y):
 	for q in [[-.5,-.9],[.5,-.9],[-.5,.6]]:
 		for k in 3:part(n,"post",Vector3(q[0],y+.14+k*.24,q[1]),Vector3(.62-k*.13,.22,.62-k*.13),["e0a636","f0c25a"][k%2])
+	for x in [-.5,.5]:
+		part(n,"box",Vector3(x,y+.27,-.63),Vector3(.26,.12,.08),INK)
+		part(n,"cone",Vector3(x,y+.81,-.9),Vector3(.82,.31,.82),OAK)
+
 func duck(n,y):
 	part(n,"ball",Vector3(-.5,y+.22,-.95),Vector3(.42,.32,.56),"f6e9b0")
-	part(n,"ball",Vector3(-.5,y+.48,-1.15),Vector3(.26,.26,.26),"3f6e4a")
-	part(n,"cone",Vector3(-.5,y+.46,-1.34),Vector3(.1,.18,.12),"ef893b",Vector3(-PI/2,0,0))
+	part(n,"ball",Vector3(-.5,y+.65,-1.15),Vector3(.39,.39,.39),"3f6e4a")
+	part(n,"cone",Vector3(-.5,y+.64,-1.39),Vector3(.1,.18,.12),"ef893b",Vector3(-PI/2,0,0))
+	part(n,"ball",Vector3(-.5,y+.38,-.99),Vector3(.63,.5,.75),MILK)
+	for s in [-1,1]:
+		part(n,"ball",Vector3(-.5+s*.28,y+.4,-.92),Vector3(.19,.28,.49),"ce9a54")
+	part(n,"post",Vector3(-.5,y+.77,-1.15),Vector3(.54,.075,.54),INK)
+	part(n,"post",Vector3(-.5,y+.85,-1.15),Vector3(.43,.14,.43),MILK)
+
 func sacks(n,y):
 	for q in [[-.3,.9],[.3,1.],[0,1.35],[0,.95]]:part(n,"ball",Vector3(q[0],y+.22+(.36 if q==[0,.95] else 0.),q[1]),Vector3(.62,.46,.52),"e6dfc8")
+	for x in [-.36,.36]:
+		part(n,"coat",Vector3(x,y+.37,1.08),Vector3(.69,.75,.73),"e6d3ac")
+		part(n,"post",Vector3(x,y+.69,1.08),Vector3(.47,.1,.49),OAK)
+		part(n,"hull",Vector3(x,y+.81,1.08),Vector3(.4,.17,.4),MILK)
+
 func easel(n,y):
 	for s in [-1,1]:part(n,"post",Vector3(s*.3,y+.65,-1.1),Vector3(.06,1.4,.06),"8a6a4a",Vector3(.1,0,s*-.15))
-	part(n,"box",Vector3(0,y+.95,-1.05),Vector3(.85,.65,.06),"f6eedb")
+	part(n,"box",Vector3(0,y+.95,-1.05),Vector3(1.18,.92,.06),"f6eedb")
 	part(n,"box",Vector3(-.05,y+.9,-1.0),Vector3(.5,.2,.05),"85626f")
+	for side in [-1,1]:
+		part(n,"box",Vector3(0,y+.87,-1.05+side*.046),Vector3(.9,.28,.025),"57999c")
+		part(n,"ball",Vector3(.22,y+1.17,-1.05+side*.052),Vector3(.26,.26,.04),GOLD)
+	part(n,"box",Vector3(0,y+.49,-1.05),Vector3(1.29,.1,.27),OAK)
+
 func teapot(n,y):
 	part(n,"ball",Vector3(0,y+.4,.95),Vector3(.75,.65,.75),"b8452f")
 	part(n,"cone",Vector3(.45,y+.5,.95),Vector3(.16,.5,.16),"b8452f",Vector3(0,0,-.9))
 	part(n,"ball",Vector3(0,y+.78,.95),Vector3(.16,.16,.16),"ffd369")
 	for i in 3:part(n,"ball",Vector3(.62+i*.06,y+.95+i*.28,.95),Vector3.ONE*(.18+.06*i),"f4f7f5")
+	part(n,"post",Vector3(0,y+.76,.95),Vector3(.61,.1,.61),GOLD)
+	for i in 6:
+		var a=PI*i/5
+		part(n,"ball",Vector3(-.34-.28*sin(a),y+.45+.24*cos(a),.95),Vector3.ONE*.2,RUST)
+
 func shovel(n,y):
 	part(n,"post",Vector3(-.5,y+.5,-1.),Vector3(.07,1.5,.07),"8a6a4a",Vector3(.5,0,.2))
 	for q in [[-.2,-1.2],[.35,-1.05]]:part(n,"box",Vector3(q[0],y+.15,q[1]),Vector3(.4,.35,.4),"dff0f4",Vector3(0,q[0],0))
+	part(n,"box",Vector3(-.34,y+1.27,-1.18),Vector3(.58,.65,.14),"7dabbc",Vector3(-.3,0,-.17))
+	part(n,"box",Vector3(-.28,y+1.6,-1.27),Vector3(.66,.09,.16),MILK)
+	part(n,"post",Vector3(.54,y+.38,-.93),Vector3(.52,.75,.52),"b0dce2")
+
 func instruments(n,y):
 	part(n,"post",Vector3(0,y+1.5,.8),Vector3(.07,1.6,.07),"4b575e")
-	part(n,"cone",Vector3(0,y+2.2,.8),Vector3(.7,.3,.7),"d3cbb2",Vector3(PI,0,0))
+	part(n,"cone",Vector3(0,y+2.2,.8),Vector3(1.24,.5,1.24),"d3cbb2",Vector3(PI,0,0))
 	part(n,"box",Vector3(.35,y+.35,-1.),Vector3(.45,.4,.35),"d9a34a")
+	part(n,"box",Vector3(0,y+.67,-1.04),Vector3(.85,.55,.31),INK)
+	part(n,"box",Vector3(0,y+.67,-1.21),Vector3(.66,.36,.04),"82c9ad")
+	part(n,"post",Vector3(0,y+2.31,.8),Vector3(.07,.53,.07),INK)
+	part(n,"ball",Vector3(0,y+2.58,.8),Vector3.ONE*.23,RUST)
+
 func goat(n,y):
 	part(n,"box",Vector3(.1,y+.55,.75),Vector3(.42,.45,.85),"f3efe2")
-	part(n,"box",Vector3(.1,y+.9,.28),Vector3(.3,.32,.36),"f3efe2")
+	part(n,"box",Vector3(.1,y+.9,.51),Vector3(.3,.32,.36),"f3efe2")
 	for s in [-1,1]:
-		part(n,"cone",Vector3(.1+s*.09,y+1.2,.36),Vector3(.09,.34,.09),"8d866f",Vector3(.4,0,0))
+		part(n,"cone",Vector3(.1+s*.09,y+1.2,.55),Vector3(.09,.34,.09),"8d866f",Vector3(.4,0,0))
 		for z in [.45,1.05]:part(n,"box",Vector3(.1+s*.14,y+.17,z),Vector3(.1,.36,.1),"d8d2bd")
+	for s in [-1,1]:
+		part(n,"ball",Vector3(.1+s*.27,y+1.,.51),Vector3(.38,.16,.17),OAK)
+	part(n,"post",Vector3(.1,y+.75,.54),Vector3(.49,.12,.43),RUST)
+	part(n,"ball",Vector3(.1,y+.63,.33),Vector3.ONE*.21,GOLD)
+
 func lanterns(n,y):
 	for i in 4:
 		var q=Vector3([-.55,.55,-.55,.55][i],y,[-1.4,-1.4,1.4,1.4][i])
 		part(n,"post",q+Vector3.UP*.55,Vector3(.06,1.1,.06),"4a3a2c")
-		part(n,"ball",q+Vector3.UP*1.2,Vector3(.3,.38,.3),"ffdb86",Vector3.ZERO,true)
+		part(n,"ball",q+Vector3.UP*1.2,Vector3(.42,.52,.42),"ffdb86",Vector3.ZERO,true)
+		for h in [.93,1.46]:part(n,"post",q+Vector3.UP*h,Vector3(.48,.11,.48),OAK)
+	for s in [-1,1]:part(n,"box",Vector3(0,y+1.57,s*1.4),Vector3(1.34,.08,.09),GOLD)
+
 func frogs(n,y):
 	for q in [[-.3,.8],[.3,.95],[0,1.2]]:
-		part(n,"ball",Vector3(q[0],y+.18,q[1]),Vector3(.34,.26,.36),"7fae4a")
+		part(n,"ball",Vector3(q[0],y+.18,q[1]),Vector3(.5,.46,.54),"7fae4a")
 		for s in [-1,1]:part(n,"ball",Vector3(q[0]+s*.08,y+.33,q[1]-.08),Vector3.ONE*.1,"f3efe2")
+		for s in [-1,1]:
+			part(n,"ball",Vector3(q[0]+s*.14,y+.51,q[1]-.08),Vector3.ONE*.16,MILK)
+			part(n,"ball",Vector3(q[0]+s*.14,y+.55,q[1]-.145),Vector3.ONE*.097,INK)
+	part(n,"post",Vector3(0,y+.2,-.95),Vector3(1.05,.14,.83),"71915a")
+	part(n,"ball",Vector3(0,y+.38,-.95),Vector3(.51,.32,.49),"f3aba3")
+
 func nets(n,y):
 	for s in [-1,1]:part(n,"ball",Vector3(s*.45,y+.2,-1.2),Vector3(.7,.4,.8),"6d7a5f")
 	for i in 3:part(n,"ball",Vector3(-.5+i*.5,y+.42,-1.3),Vector3.ONE*.2,"c9703a")
+	for i in 5:
+		part(n,"post",Vector3(0,y+.47,-1.47+.16*i),Vector3(.084,1.34,.084),ROPE,Vector3(0,0,PI/2))
+	part(n,"post",Vector3(.44,y+1.08,-1.16),Vector3(.09,1.93,.09),OAK)
+	part(n,"box",Vector3(.09,y+1.85,-1.16),Vector3(.76,.38,.07),GOLD)
+
 func pots(n,y):
 	for q in [[-.4,-1.2,0],[.4,-1.2,0],[0,-1.2,.45]]:part(n,"box",Vector3(q[0],y+.22+q[2],q[1]),Vector3(.62,.42,.62),"a87f54")
+	for x in [-.4,.4]:
+		for z in [-1.52,-.88]:
+			for i in range(-1,2):part(n,"box",Vector3(x+i*.17,y+.23,z),Vector3(.06,.43,.045),INK)
+	for i in 3:part(n,"ball",Vector3((i-1)*.27,y+1.,-1.2),Vector3.ONE*.34,RUST if i!=1 else MILK)
+
 func crates(n,y):
 	part(n,"box",Vector3(-.2,y+.25,.95),Vector3(.6,.5,.6),"c49a63")
 	part(n,"post",Vector3(.35,y+.22,.9),Vector3(.45,.42,.45),"8a9296")
 	part(n,"ball",Vector3(.35,y+.45,.9),Vector3(.4,.16,.4),"d9643c")
+	part(n,"post",Vector3(0,y+.43,-.93),Vector3(.85,.7,.85),INK)
+	part(n,"post",Vector3(0,y+.82,-.93),Vector3(.94,.11,.94),"b5c5b7")
+	part(n,"ball",Vector3(0,y+.95,-.93),Vector3.ONE*.24,RUST)
+
 func beacon(n,y):
 	part(n,"post",Vector3(0,y+1.25,.75),Vector3(.5,.5,.5),"b8452f")
 	part(n,"ball",Vector3(0,y+1.65,.75),Vector3(.46,.5,.46),"ffe08a",Vector3.ZERO,true)
 	part(n,"cone",Vector3(0,y+2.,.75),Vector3(.7,.35,.7),"33424c")
+	for i in 4:
+		part(n,"coat",Vector3(0,y+.15+i*.26,-1.),Vector3(.78-i*.075,.3,.78-i*.075),RUST if i%2 else MILK)
+	part(n,"cone",Vector3(0,y+1.2,-1.),Vector3(.84,.34,.84),INK)
