@@ -11,11 +11,19 @@ const REACH = 10.0
 const MAX_LINE = 15.0
 const SNAP_GRACE = .4
 const SLACK_LIMIT = 3.2
+const SEAT = Vector3(-3, 0, 7.42) # At the end of the pier in Forest Lake
 
 var land
 var cam: Camera3D
 var boat: Node3D
 var angler
+var seated = false # On the pier instead of in the boat
+var stand: Vector3: # Where the angler is, on the plane of the water
+	get: return SEAT if seated else boat.position
+var deck: float:
+	get: return .92 if seated else .78
+var facing: float:
+	get: return PI if seated else boat.rotation.y
 var state = IDLE
 var held = false
 var quick = 1.0 # Fishing hut multiplier
@@ -166,22 +174,27 @@ func restock(home):
 
 # ---- Input ----
 
+func sit(value):
+	reset()
+	seated = value
+	angler.set_seated(value)
+
 func begin_aim():
 	if state != IDLE: return
 	state = AIM
 	held = false
-	aim = flat_dir(Vector3(0, 0, 1).rotated(Vector3.UP, boat.rotation.y + PI)) * 5.0
+	aim = flat_dir(Vector3(0, 0, 1).rotated(Vector3.UP, facing + PI)) * 5.0
 	check_aim()
 	changed.emit()
 
 func aim_at(world):
-	var d = world - boat.position
+	var d = world - stand
 	d.y = 0
 	aim = flat_dir(d) * clampf(d.length(), 2.2, REACH)
 	check_aim()
 
 func check_aim():
-	aim_ok = land.open_water(boat.position, boat.position + aim)
+	aim_ok = land.open_water(stand, stand + aim)
 
 func flat_dir(d):
 	d.y = 0
@@ -194,7 +207,7 @@ func throw():
 		message.emit("That's land. Aim at open water.")
 		return
 	from = rod_tip()
-	spot = boat.position + aim
+	spot = stand + aim
 	state = FLY
 	clock = 0.0
 	held = false
@@ -237,7 +250,7 @@ func lose(text, line_in):
 	message.emit(text)
 	if quarry:
 		quarry.shy = 6.0
-		quarry.anchor = quarry.pos + flat_dir(quarry.pos - boat.position) * 4
+		quarry.anchor = quarry.pos + flat_dir(quarry.pos - stand) * 4
 		if land.is_land(quarry.anchor, 1.4): quarry.anchor = quarry.pos
 	quarry = null
 	if line_in: reset()
@@ -289,9 +302,9 @@ func tick(dt):
 func tick_wait(dt):
 	if held:
 		# Winding in an empty line also moves the float to a better place.
-		spot = spot.move_toward(boat.position, dt * 4.5)
+		spot = spot.move_toward(stand, dt * 4.5)
 		if fmod(time, .25) < dt: ripple(spot, .6)
-		if spot.distance_to(boat.position) < 1.7:
+		if spot.distance_to(stand) < 1.7:
 			reset()
 			return
 	if quarry:
@@ -315,7 +328,7 @@ func tick_wait(dt):
 		# Nothing in sight: something rises from the deep.
 		var far = null
 		for f in school:
-			if f.get("returns",0.)==0 and (far==null or f.pos.distance_to(boat.position)>far.pos.distance_to(boat.position)):far=f
+			if f.get("returns",0.)==0 and (far==null or f.pos.distance_to(stand)>far.pos.distance_to(stand)):far=f
 		if far!=null and far.pos.distance_to(spot)>12:
 			roll(far)
 			if place(far, spot, 3.0, 4.5):
@@ -341,7 +354,7 @@ func tick_nibble(dt):
 		changed.emit()
 
 func away():
-	return flat_dir(spot - boat.position)
+	return flat_dir(spot - stand)
 
 func tick_fight(dt):
 	var p = power(quarry)
@@ -367,7 +380,7 @@ func tick_fight(dt):
 	else: move += away().cross(Vector3.UP) * sin(time * 2.3) * .8
 	if held: move -= away() * lerpf(4.4, 2.3, p) * lerpf(1, 1.15 - .85 * stamina, p) * (.35 if running else 1.0)
 	var next = spot + move * dt
-	if next.distance_to(boat.position) < MAX_LINE and land.open_water(boat.position, next): spot = next
+	if next.distance_to(stand) < MAX_LINE and land.open_water(stand, next): spot = next
 	elif held: spot -= away() * dt
 	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p))
 	if fmod(time, .28 if running else .6) < dt: ripple(spot, 1.0 + p)
@@ -379,7 +392,7 @@ func tick_fight(dt):
 		lose("Snap! Let go while the fish is running.", true)
 	elif slack > SLACK_LIMIT:
 		lose("The line went slack and it slipped the hook.", true)
-	elif spot.distance_to(boat.position) < 1.9:
+	elif spot.distance_to(stand) < 1.9:
 		state = LAND
 		clock = 0.0
 		from = spot
@@ -390,7 +403,7 @@ func tick_fight(dt):
 func tick_school(dt):
 	for f in school:
 		if f.get("returns",0.)>0:
-			if now<f.returns or not place(f,boat.position,6.,21.):
+			if now<f.returns or not place(f,stand,6.,21.):
 				f.node.hide()
 				continue
 			roll(f)
@@ -443,13 +456,13 @@ func splash(pos, count):
 
 func rod_dir():
 	if state == AIM: return flat_dir(aim)
-	if state == IDLE: return flat_dir(Vector3(0, 0, -1).rotated(Vector3.UP, boat.rotation.y))
+	if state == IDLE: return flat_dir(Vector3(0, 0, -1).rotated(Vector3.UP, facing))
 	return away()
 
 func rod_point(t):
 	var d = rod_dir()
 	var bend = tension * .75 if state == FIGHT else (.35 if state == BITE else 0.0)
-	var p = angler.handle(boat.position + Vector3.UP * .78, d) + (d * cos(lift) + Vector3.UP * sin(lift)) * 2.9 * t
+	var p = angler.handle(stand + Vector3.UP * deck, d) + (d * cos(lift) + Vector3.UP * sin(lift)) * 2.9 * t
 	return p + (d * .9 - Vector3.UP * 1.3) * bend * t * t
 
 func rod_tip():
@@ -462,7 +475,7 @@ func ribbon(a, b, w1, w2, color):
 		strand.surface_add_vertex(v)
 
 func draw(dt):
-	angler.pose(boat.position + Vector3.UP * .78, rod_dir(), tension if state == FIGHT else 0.)
+	angler.pose(stand + Vector3.UP * deck, rod_dir(), tension if state == FIGHT else 0.)
 	lift = lerpf(lift, {AIM: 2.2, FLY: .55, WAIT: .75, NIBBLE: .75, BITE: .7, FIGHT: 1.15, LAND: 1.5}.get(state, 1.1), minf(1, dt * 11))
 	var active = state >= FLY
 	float_node.visible = active and state != LAND
@@ -473,7 +486,7 @@ func draw(dt):
 		float_node.rotation.x = t * 9
 	elif state == LAND:
 		var t = clampf(clock / .75, 0, 1)
-		end = from.lerp(boat.position + Vector3.UP * .8, t) + Vector3.UP * sin(t * PI) * 2.6
+		end = from.lerp(stand + Vector3.UP * .8, t) + Vector3.UP * sin(t * PI) * 2.6
 	else:
 		var bob = .05 * sin(time * 2.6)
 		if state == NIBBLE: bob -= nibble_pulse * .33
@@ -532,15 +545,15 @@ func draw_aim():
 	for d in dots: d.visible = on
 	if not on: return
 	var tone = Color("fff6b8") if aim_ok else Color("ff5236")
-	var goal = boat.position + aim
+	var goal = stand + aim
 	target_ring.position = goal + Vector3.UP * .07
 	var k = .85 + .1 * sin(time * 6)
 	target_ring.scale = Vector3(k, .3, k)
 	target_ring.material_override.albedo_color = tone
-	reach_ring.position = boat.position + Vector3.UP * .05
+	reach_ring.position = stand + Vector3.UP * .05
 	reach_ring.scale = Vector3(REACH, .3, REACH)
 	reach_ring.material_override.albedo_color.a = .45
-	var tip = boat.position + Vector3.UP * 1.6
+	var tip = stand + Vector3.UP * 1.6
 	for i in dots.size():
 		var t = (i + 1.0) / (dots.size() + 1)
 		dots[i].position = tip.lerp(goal, t) + Vector3.UP * sin(t * PI) * 2.2

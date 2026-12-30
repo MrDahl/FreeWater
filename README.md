@@ -4,7 +4,7 @@ A landscape, offline fishing adventure for Android. The active project lives in 
 
 ## Your first morning
 
-Tap a bundle with a gold marker to sail to it. Five pieces of wood repair the fishing hut under **Build**. Slide from **Cast** (or from the boat) to any open water and let go to throw there. Small dips are only nibbles. When the float goes under and the line starts to run, press and hold to pull. Let go while the fish is running, or the line snaps. Bigger shadows are heavier fish and fight harder. Sell fish and claim orders at the Market. **Home** brings you back to the landing in your current water. Choosing the current destination does nothing.
+You start on the pier. Catch three fish there, and Finn lends you his boat. **Sit on pier** and **Take the boat** switch between them. Tap a bundle with a gold marker to sail to it. Five pieces of wood repair the fishing hut under **Build**. Slide from **Cast** (or from the boat) to any open water and let go to throw there. Small dips are only nibbles. When the float goes under and the line starts to run, press and hold to pull. Let go while the fish is running, or the line snaps. Bigger shadows are heavier fish and fight harder. Sell fish and claim orders at the Market. **Home** brings you back to the landing in your current water. Choosing the current destination does nothing.
 
 
 - Each of four bundles per water gives 1–2 wood, always 2 with the workshop. Each returns after 15 minutes away from the pickup spot. The lighthouse doubles the market payout.
