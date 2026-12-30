@@ -11,7 +11,7 @@ var signs=[]
 var area=0
 var clock=0.
 
-func arrive(where,land,data):
+func arrive(where,shape,data):
 	area=where
 	for old in get_children():
 		remove_child(old)
@@ -19,7 +19,12 @@ func arrive(where,land,data):
 	boats=[]
 	signs=[]
 	rings=[]
-	find_places(land)
+	find_places(shape)
+	land=shape
+	drift=[Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+	spin=[0.,0.,0.]
+	sore=[0.,0.,0.]
+	rock=[0.,0.,0.]
 	for who in 3:
 		var node=Node3D.new()
 		add_child(node)
@@ -50,7 +55,7 @@ func arrive(where,land,data):
 	refresh(data)
 
 # Open water that can be reached from the landing in a few straight legs.
-func find_places(land):
+func find_places(shape):
 	var dice=RandomNumberGenerator.new()
 	dice.seed=4100+area
 	var known=[HOME]
@@ -60,13 +65,13 @@ func find_places(land):
 		if found.size()==6:break
 		if tries%1000==999:room*=.8
 		var p=Vector3(dice.randf_range(-30,30),0,dice.randf_range(-6,32))
-		if p.distance_to(HOME)<room or p.length()>38 or land.is_land(p,2.3):continue
+		if p.distance_to(HOME)<room or p.length()>38 or shape.is_land(p,2.3):continue
 		var fits=true
-		for q in found+land.lake.supplies.map(func(s):return Vector3(s.x,0,s.y)):
+		for q in found+shape.lake.supplies.map(func(s):return Vector3(s.x,0,s.y)):
 			if p.distance_to(q)<(room if q in found else 3.6):fits=false
 		if not fits:continue
 		for q in known:
-			if p.distance_to(q)<24 and land.open_water(q,p):
+			if p.distance_to(q)<24 and shape.open_water(q,p):
 				found.append(p)
 				known.append(p)
 				break
@@ -85,9 +90,10 @@ func refresh(data):
 
 func animate(dt):
 	clock+=dt
+	glide(dt)
 	for i in boats.size():
 		boats[i].position.y=sin(clock*1.7+i*2.)*.05
-		boats[i].rotation.z=sin(clock*1.3+i)*.035
+		boats[i].rotation.z=sin(clock*1.3+i)*.035+sin(clock*9.)*.2*rock[i]
 		signs[i].position=boats[i].position+Vector3.UP*(3.5+.15*sin(clock*3+i))
 	for i in rings.size():
 		var k=1.1+fmod(clock*.7+i*.3,1.)*1.1
@@ -104,7 +110,73 @@ func mark_near(p,data,reach=3.2):
 		if marks[i].distance_to(p)<reach and not Quests.scanned(data,area,i):return i
 	return -1
 
-# Boats keep a polite distance.
+# ---- Bumping ----
+# He can shove the others about, just because. They float off a little, turn, and say what they think.
+const WORDS=["Oi!","Mind the paint!","Hello to you too.","That was my coffee.","Is this how they park in the city?","I was here first.","The sea is large, you know."]
+const SHAPE={"row":[1.52,.95],"punt":[1.8,.76],"raft":[1.55,1.05],"steel":[1.72,.89],"trawler":[1.98,.98]}
+var land
+var drift=[] # How each boat is moving, and how fast it turns
+var spin=[]
+var sore=[] # Seconds until the same boat can be hit again
+var rock=[]
+
+# Half the size of a boat, seen from the side that dir points at.
+static func girth(size,turn,dir):
+	var ahead=absf(dir.dot(Vector3(sin(turn),0,cos(turn))))
+	return size[0]*ahead+size[1]*sqrt(maxf(0.,1.-ahead*ahead))
+
+# Moves a boat if there is water for it, and whoever is in its way.
+func shift(i,to,deep=0):
+	if land.is_land(to,1.3) or not land.lake.roams(to):return false
+	for j in spots.size():
+		var gap=spots[j]-to
+		if j==i or gap.length()>=3.4:continue
+		if deep>1 or not shift(j,to+gap.normalized()*3.4,deep+1):return false
+		drift[j]=drift[i]*.6
+	spots[i]=to
+	return true
+
+# The boat wants to be at p. Returns where it can be, and who was hit just now.
+func meet(p,turn,size,speed,sailing):
+	var hit=-1
+	for i in spots.size():
+		var gap=spots[i]-p
+		gap.y=0
+		if gap.length()<.01:gap=Vector3(0,0,.01)
+		var dir=gap.normalized()
+		var room=girth(size,turn,dir)+girth(SHAPE[Quests.PEOPLE[area][i].boat[0]],boats[i].rotation.y,dir)+.25
+		var deep=room-gap.length()
+		if deep<=0:continue
+		if sailing:
+			if sore[i]<=0:
+				hit=i
+				rock[i]=1.
+			sore[i]=1.2
+			drift[i]=dir*speed*.5
+			# Hit off the middle, she turns.
+			var side=Vector3(sin(turn),0,cos(turn)).cross(dir).y
+			spin[i]=clampf(side*1.6,-1.,1.)
+		var free=false
+		for bend in [0.,.6,-.6,1.2,-1.2]:
+			if shift(i,spots[i]+dir.rotated(Vector3.UP,bend)*deep):
+				free=true
+				break
+		if not free:
+			drift[i]=Vector3.ZERO
+			p-=dir*deep
+	return [p,hit]
+
+func glide(dt):
+	for i in spots.size():
+		sore[i]=maxf(0,sore[i]-dt)
+		rock[i]=move_toward(rock[i],0,dt*.7)
+		if drift[i].length()>.05 and not shift(i,spots[i]+drift[i]*dt):drift[i]=Vector3.ZERO
+		drift[i]*=exp(-1.5*dt)
+		spin[i]*=exp(-1.3*dt)
+		boats[i].rotation.y+=spin[i]*dt
+		boats[i].position=spots[i]
+
+# On an errand he sails round the others instead.
 func give_way(p):
 	for q in spots:
 		if p.distance_to(q)<2.8 and p!=q:return q+(p-q).normalized()*2.8

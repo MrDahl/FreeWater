@@ -188,7 +188,7 @@ func place(f, centre, near, far):
 	for i in 30:
 		var a = rng.randf() * TAU
 		var p = centre + Vector3(sin(a), 0, cos(a)) * rng.randf_range(near, far)
-		if p.length() < 42 and not land.is_land(p, 1.4):
+		if land.lake.roams(p) and not land.is_land(p, 1.4):
 			f.anchor = p
 			f.pos = p
 			return true
@@ -495,6 +495,8 @@ func tick_school(dt):
 		# A second shadow of a landed legend may still be in the saved school.
 		if water==4 and f.id>=5 and odds[f.id]==0 and f!=quarry:roll(f)
 		f.shy = maxf(0, f.shy - dt)
+		# Out on the open sea he leaves them behind. They turn up again just out of sight, ahead or around him.
+		if water==4 and f!=quarry and f.pos.distance_to(stand)>46.:place(f,stand,29.,42.)
 		var goal = f.anchor + Vector3(cos(time * .33 + f.seed) * 2.2, 0, sin(time * .47 + f.seed) * 1.5)
 		var speed = .9
 		if f == quarry:

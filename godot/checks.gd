@@ -997,9 +997,80 @@ func test_people():
 	print("PEOPLE_OK")
 
 # Plays the whole game on paper with the real prices and odds. Prints hours and catches.
+func test_bumping():
+	data.open=true
+	data.coins=0
+	var rammed=0
+	for area in 5:
+		game.travel(0 if area else 1)
+		game.travel(area)
+		for up in [0,3]:
+			for who in 3:
+				data.up.boat=up
+				data.hull=0.
+				game.apply_gear()
+				var was=game.people.spots[who]
+				# From a free side, straight at the middle of the boat and on.
+				var from=null
+				for a in 16:
+					var way=Vector3(sin(a*TAU/16),0,cos(a*TAU/16))
+					if game.world.land.open_water(was-way*6,was+way*4) and not game.world.land.is_land(was-way*6,1.) and not game.world.land.is_land(was+way*4,1.6):from=way
+				if from==null:continue
+				rammed+=1
+				game.people.sore.fill(0.)
+				boat.position=was-from*6
+				game.careful=false
+				game.target=was+from*2.5
+				run_for(2.4)
+				var now=game.people.spots[who]
+				assert(now.distance_to(was)>1. and not game.world.land.is_land(now,1.2))
+				# One run is one collision, whatever boat he has. Now and then a second boat is in the way.
+				assert(data.hull>.019 and data.hull<.061)
+				for i in 3:
+					assert(boat.position.distance_to(game.people.spots[i])>1.5)
+					for j in i:assert(game.people.spots[i].distance_to(game.people.spots[j])>3.2)
+	# Someone he is on his way to is never hit.
+	data.hull=0.
+	game.travel(0)
+	boat.position=game.World.HOME
+	game.visit(0)
+	run_for(8)
+	assert(data.hull==0. and menus.is_open())
+	menus.close()
+	# From the hut he goes back to where he was.
+	for area in [3,0,4]:
+		game.travel(area)
+		game.go_home()
+		assert(data.area==0 and data.away==area)
+		menus.map()
+		menu.closed.emit()
+		menu.closed.emit()
+		assert(not menus.is_open() and data.area==area and data.away==0)
+	game.go_home()
+	game.travel(0)
+	assert(data.area==0 and data.away==0)
+	# Far out at sea there is nobody, and always a way back.
+	game.travel(4)
+	game.target=game.world.land.sail_target(Vector3(60,0,400))
+	assert(game.target.z>150)
+	run_for(18)
+	assert(boat.position.z>150 and game.far_out() and seat_button().visible)
+	for q in game.people.spots:assert(q.distance_to(boat.position)>90)
+	var close=rod.school.filter(func(f):return f.pos.distance_to(boat.position)<47)
+	assert(close.size()==20)
+	seat_button().pressed.emit()
+	run_for(18)
+	assert(boat.position.distance_to(game.World.HOME)<1.5 and not game.far_out())
+	data.hull=0.
+	data.up.boat=0
+	game.travel(0)
+	assert(rammed>20)
+	print("BUMPING_OK")
+
 func test_pace(times=15):
 	for skill in [.65,.9]:
 		var hours=[]
+		var patches=[]
 		var each=[[],[],[],[],[]]
 		for n in times:
 			var dice=RandomNumberGenerator.new()
@@ -1008,6 +1079,7 @@ func test_pace(times=15):
 			d.boat=true
 			d.chapter=1
 			var clock=0.
+			var spent=0
 			for area in 5:
 				var catches=0
 				while not (Progress.ready(d) if area<4 else Fish.known_in(4,d.journal)==8):
@@ -1017,6 +1089,11 @@ func test_pace(times=15):
 						clock+=35
 						for f in d.bag:d.coins+=int(f*d.rate*Progress.value(d,"light"))
 						d.bag.clear()
+						var mend=Progress.patch(d)
+						d.coins-=mend[1]
+						d.wood-=mend[2]
+						d.hull=maxf(0,d.hull-mend[0]/100.)
+						spent+=mend[1]
 						# Some empty lines along the bottom while parts are missing.
 						if area>0 and not Progress.wanted(d).is_empty():
 							for q in 12:
@@ -1035,12 +1112,16 @@ func test_pace(times=15):
 					d.dry[area]=d.dry[area]+1 if d.journal.has(kind.name) else 0
 					d.journal[kind.name]=1
 					Quests.caught(d,area,id,kg)
+					d.hull=minf(1,d.hull+Progress.bump(d,kg)*1.6)
 					if not Fish.is_legend(kg):d.bag.append(roundi(6+kg*4))
 					if dice.randf()<game.DRIFTWOOD:d.wood+=1+d.levels[1]
 				each[area].append(catches)
 				d.chapter=area+2
 			hours.append(clock/3600)
+			patches.append(spent)
 		hours.sort()
+		patches.sort()
+		print("patching costs %d coins in a whole game"%patches[times/2])
 		print("pace, skill %d%%: %.1f hours (%.1f to %.1f), catches per chapter %s"%[skill*100,hours[times/2],hours[0],hours[-1],each.map(func(l):l.sort();return l[times/2])])
 		assert(hours[times/2]>3 and hours[times/2]<12)
 
@@ -1115,13 +1196,15 @@ func test_scrap():
 	game.start_aim()
 	assert(rod.state==Rod.IDLE)
 	data.wood=1
+	data.coins=9000
 	game.go_home()
 	menu.find_child("Patch",true,false).pressed.emit()
-	assert(data.hull==0 and data.wood==0)
+	assert(data.hull==0 and data.wood==0 and data.coins==0)
 	menus.close()
 	# The sonar calls up something heavier than usual, and needs fish to charge.
 	data.scrap.fill(99)
 	data.wood=99
+	data.coins=9000
 	game.upgrade("sonar")
 	assert(game.can_ping())
 	var saved_returns=[]
@@ -1273,8 +1356,16 @@ func test_upgrades():
 		fittings.fit(data)
 		sizes.append(fittings.model.mesh.surface_get_array_len(0))
 		assert(sizes[-1]>sizes[-2] and game.world.hull.position.y<0)
+	# Ninety coins for each percent, and only as far as the money goes.
 	data.wood=9
+	data.coins=90*30+50
 	game.patch()
+	assert(is_equal_approx(data.hull,.6) and data.coins==50 and data.wood==7)
+	game.patch()
+	assert(is_equal_approx(data.hull,.6))
+	data.coins=90*60
+	game.patch()
+	assert(data.coins==0 and data.wood==4)
 	assert(data.hull==0 and game.world.hull.position.y==0 and fittings.model.mesh.surface_get_array_len(0)==sizes[5])
 	# Finn sits on land by the fire, but only once they have met.
 	game.travel(0)
@@ -1517,6 +1608,7 @@ func run_tests():
 		assert(menus.is_open())
 	menus.close()
 	test_people()
+	test_bumping()
 	test_daytime()
 	test_story()
 	test_scrap()

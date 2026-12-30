@@ -46,7 +46,8 @@ vec3 offshore(vec2 pos, float depth, vec3 base, float detail) {
 }
 
 void vertex() {
-	p=VERTEX.xz;
+	// The sheet follows the boat, but the waves stay where they are on the map.
+	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
 	warp=.18*vec2(noise(p*.31),noise(p*.31+7.));
 	cloud=.13*smoothstep(.52,.78,noise(p*.055+vec2(.021,.013)*TIME));
 	front=open_sea?noise(p*.084+vec2(.08,.02)*sea_time):0.;

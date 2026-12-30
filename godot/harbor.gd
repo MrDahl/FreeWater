@@ -22,6 +22,8 @@ var data=Save.DEFAULTS.duplicate(true)
 var world=World.new()
 var people=preload("res://people_boats.gd").new()
 var visiting=-1 # Whose boat he is sailing to
+var careful=false # On an errand he keeps clear of the others. Otherwise he may run into them
+var steering=-1. # Seconds the finger has been held on the water, or -1
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
 var life=preload("res://life.gd").new()
@@ -75,7 +77,7 @@ func _ready():
 	add_child(daylight)
 	add_child(menus)
 	menus.setup(self)
-	travel(data.area)
+	travel(data.away if data.away>0 else data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
 	if not test:resume_story()
 	if test:
@@ -98,6 +100,7 @@ func set_quality(level):
 
 func travel(area):
 	menus.close()
+	data.away=0
 	if area==loaded_area or (loaded_area>=0 and area!=0 and not (data.boat and Progress.is_open(data,area))):return
 	if loaded_area>=0:local_water.store_school(rod.school)
 	loaded_area=area
@@ -265,11 +268,22 @@ func bump(weight):
 		rod.lose("The boat is taking on water! You cut the line.",true)
 		save()
 
-# Costs a little wood. Without enough, Finn finds the rest and sighs.
+# He ran into somebody.
+func knock(who):
+	jolt=.7
+	data.hull=minf(1,data.hull+Progress.KNOCK)
+	fittings.fit(data)
+	rod.ripple((boat.position+people.spots[who])*.5,2.2)
+	menus.say("The boat is taking on water. Patch her at the hut." if sinking() else "%s: \"%s\""%[Quests.PEOPLE[data.area][who].name,people.WORDS.pick_random()])
+	save()
+
+# Costs money and a little wood. Without enough wood, Finn finds the rest and sighs.
 func patch():
-	var cost=mini(Progress.patch_cost(data),data.wood)
-	data.wood-=cost
-	data.hull=0.
+	var cost=Progress.patch(data)
+	if cost[0]==0:return
+	data.coins-=cost[1]
+	data.wood-=cost[2]
+	data.hull=0. if cost[0]==cost[3] else data.hull-cost[0]/100.
 	fittings.fit(data)
 	save()
 
@@ -302,9 +316,24 @@ func ping():
 # The way home from any water: straight into the hut.
 func go_home():
 	if rod.state!=Rod.IDLE:return
-	if data.area!=0:travel(0)
+	var from=data.area
+	if from!=0:travel(0)
+	data.away=from
 	home()
 	menus.hut()
+
+# Out of the hut again, to the water he came from.
+func set_out():
+	if data.away>0:travel(data.away)
+
+# So far out that the harbour cannot be seen.
+func far_out():
+	return data.area==Progress.SEA and boat.position.distance_to(World.HOME)>45
+
+func sail_home():
+	visiting=-1
+	careful=true
+	target=world.land.sail_target(World.HOME)
 
 # The hours only pass outside, with no screen open.
 func pass_time(dt):
@@ -336,6 +365,7 @@ func rest(part):
 	new_hours(true)
 	menus.indoors=false
 	home()
+	set_out()
 	menus.say(Daytime.ARRIVE[part])
 
 func begin_chapter():
@@ -448,8 +478,13 @@ func visit(who):
 		menus.talk(who)
 		return
 	visiting=who
+	careful=true
 	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*3.1
 	target=world.land.sail_target(side)
+
+# Half the length and half the width of his own boat.
+func hull_size():
+	return [1.35+.1*data.up.boat,.75+.05*data.up.boat]
 
 func scan():
 	var mark=people.mark_near(boat.position,data)
@@ -591,6 +626,7 @@ func _unhandled_input(event):
 		for obj in world.logs:
 			if obj.visible and obj.position.distance_to(p)<2.3:
 				if not board():return
+				careful=true
 				target=obj.position*Vector3(1,0,1)
 				return
 		# A generous circle, because fingers are wide.
@@ -601,7 +637,10 @@ func _unhandled_input(event):
 		if world.is_home(p):
 			go_home()
 			return
-		if board():target=world.land.sail_target(p)
+		if board():
+			careful=false
+			steering=0.
+			target=world.land.sail_target(p)
 
 func _process(dt):
 	elapsed+=dt
@@ -609,6 +648,12 @@ func _process(dt):
 	var hidden=menus.covers()
 	if get_viewport().disable_3d!=hidden:get_viewport().disable_3d=hidden
 	Engine.max_fps=30 if hidden else 60
+	# A finger held on the water keeps him going that way.
+	if steering>=0:
+		steering=steering+dt if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not menus.is_open() and rod.state==Rod.IDLE else -1.
+		if steering>.3:
+			var there=world.sea_point(get_viewport().get_mouse_position())
+			if there!=null and there.distance_to(boat.position)>1.5:target=world.land.sail_target(there)
 	if heading!=target:
 		heading=target
 		nearest=INF
@@ -616,11 +661,15 @@ func _process(dt):
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menus.is_open()
 	if moving:
-		var speed=Progress.value(data,"boat")*(.5 if sinking() else 1.)
+		var speed=Progress.value(data,"boat")*(.5 if sinking() else 1.)*(.6 if not careful and people.sore.max()>1.1 else 1.) # Shoving is heavy
 		var next=world.land.steer(boat.position.move_toward(target,dt*speed))
 		# The nearest free spot can be across a cove. Never leap to it.
 		if next.distance_to(boat.position)>dt*speed+.06:next=boat.position
-		var kept=people.give_way(next)
+		var kept=people.give_way(next) if careful else next
+		if not careful:
+			var met=people.meet(next,angle,hull_size(),speed,true)
+			kept=met[0]
+			if met[1]>=0:knock(met[1])
 		if kept!=next:next=kept if not world.land.is_land(kept,.5) and kept.distance_to(boat.position)<dt*speed*2+.1 else boat.position
 		# Held against the bank without getting closer: this is as near as it goes.
 		var left=next.distance_to(target)
@@ -631,6 +680,7 @@ func _process(dt):
 		if stalled>.6:target=next
 		boat.position=next
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
+	else:people.meet(boat.position,angle,hull_size(),0.,false)
 	jolt=move_toward(jolt,0,dt*1.6)
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)

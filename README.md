@@ -22,7 +22,10 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - Finn's boat adds room for 2 fish, and every new hull adds 2 more.
 - The three legends of the sea come one at a time, in order.
 - From chapter 2, winding in an empty line sometimes finds scrap on the bottom. With a workshop it becomes tyre fenders, a homemade sonar, a bottle lantern, tin lures and a boot garden.
-- Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for a little wood or for free. The pier is always safe.
+- Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for 90 coins per percent and a little wood. The pier is always safe.
+- Other boats can be shoved about, just because. Each bump costs 2% of the hull, whatever boat you have. On the way to talk to someone he keeps clear.
+- Hold a finger on the water to keep sailing. The open sea goes on until neither land nor boats are in sight, and a button leads back to the harbour.
+- Go fishing in the hut leads back to the water you came from.
 - The sonar charges with every catch and calls a big fish up beside the boat.
 - **Settings** has a sale multiplier, extra coins, and a switch that opens all waters. **Start a new story** erases progress.
 

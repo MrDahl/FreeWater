@@ -94,13 +94,14 @@ func setup(harbor):
 	seat.position=hud.size-Vector2(211,163)
 
 func swap_seat():
-	if rod.seated:game.board()
+	if game.far_out():game.sail_home()
+	elif rod.seated:game.board()
 	else:game.sit_down()
 
 func refresh():
 	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
-	if data.hull>=.25 and not rod.seated:info.text+="     Hull %d%%"%roundi(100-data.hull*100)
+	if data.hull>=.01 and not rod.seated:info.text+="     Hull %d%%"%floori(100-data.hull*100+.01)
 	hint.text=Progress.hint(data)
 	hours.text=["Dawn","Day","Dusk","Night"][Daytime.part(data.hour)]
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
@@ -121,8 +122,8 @@ func show_sonar():
 	sonar.text="Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
 
 func show_seat():
-	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit())
-	seat.text="Take the boat" if rod.seated else "Sit on pier"
+	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit() or game.far_out())
+	seat.text="To harbour" if game.far_out() else ("Take the boat" if rod.seated else "Sit on pier")
 
 # A small slip of paper for scrap, so it never stops the fishing.
 func show_scrap(id,count):
@@ -172,7 +173,7 @@ func hut(message=""):
 	menu.game=game
 	menu.data=data
 	menu.message=message
-	menu.closed.connect(func():indoors=false;close())
+	menu.closed.connect(func():indoors=false;close();game.set_out())
 	add_child(menu)
 
 func upgrades(scrap=false):
