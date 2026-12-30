@@ -11,12 +11,13 @@ void vertex(){p=VERTEX.xz;}
 void fragment(){
  vec2 uv=p+vec2(TIME*.21,TIME*.11);
  float n=noise(uv*.82)+noise(uv*1.95)*.37;
- float d=5.;
  float reef=noise(p*.38)*2.+noise(p*.11)*4.;
- float depth=smoothstep(-1.,15.,d+reef-2.4+n*.85);
- vec3 c=mix(vec3(.62,.69,.59),vec3(.45,.58,.57),smoothstep(-.8,3.8,d+n*.94));
+ float depth=smoothstep(-1.,15.,reef+2.6+n*.85);
+ vec3 c=vec3(.45,.58,.57);
  c=mix(c,deep_color,depth);
  c+=vec3(.04,.064,.055)*(n-.5+floor(reef*2.)*.065);
  c+=vec3(.16,.18,.16)*smoothstep(.90,.99,noise(uv*vec2(1.7,6.1))*.76+.24*sin(TIME*1.7+p.x+p.y));
- ALBEDO=c;
+ vec2 tile=p*1.14;
+ float face=step(1.,fract(tile.x)+fract(tile.y));
+ ALBEDO=c+.034*(hash(floor(tile)+face)-.5);
 }

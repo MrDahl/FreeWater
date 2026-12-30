@@ -17,7 +17,7 @@ func part(pos, size, tint, kind="box", rot=Vector3.ZERO):
 			g=BoxMesh.new()
 		else:
 			g=CylinderMesh.new()
-			g.radial_segments=7 if kind=="rock" else 16
+			g.radial_segments=7 if kind in ["rock","cone"] else 12
 			g.height=1
 			g.bottom_radius=.5
 			g.top_radius={"cone":.01,"rock":.31,"sand":.43,"post":.5,"hull":.64}[kind]
@@ -58,10 +58,11 @@ func path(points):
 	for i in range(1,points.size()):
 		var d=points[i]-points[i-1]
 		var mid=points[i-1]+d*.5
-		part(lake.xyz(mid,.825),Vector3(1.15,.025,d.length()+.42),"cbb48b","box",Vector3(0,atan2(d.x,d.y),0))
-		part(lake.xyz(points[i],.83),Vector3(1.26,.025,1.26),"cbb48b","post")
+		part(lake.xyz(mid,.825),Vector3(1.15,.025,d.length()+.42),"b69c76","box",Vector3(0,atan2(d.x,d.y),0))
+		part(lake.xyz(points[i],.83),Vector3(1.26,.025,1.26),"b69c76","post")
 
 func forest():
+	# Shoreline clumps vary in height and bearing, leaving the pier clear.
 	path([Vector2(-13,-1),Vector2(-8,-2),Vector2(-4,-1.6),Vector2(-1,-2),Vector2(1.8,-3.3)])
 	path([Vector2(-3,1.4),Vector2(-3,-1.6),Vector2(-3,-3.4)])
 	path([Vector2(6,-3.3),Vector2(8,-2.5),Vector2(10,-1),Vector2(15,-3)])
@@ -94,8 +95,8 @@ func forest():
 				part(pos+Vector3.UP*.27,Vector3(.67,.19,.61),"788347","rock")
 			for k in 3:
 				part(pos+Vector3(.11*k,.18,.38),Vector3(.1,.57,.13),"65783d","cone",Vector3(.12*k,0,.42-.36*k))
-			if j%2==0:
-				var reed=lake.xyz(q-inland*.43,.36)
+			if rng.randf()<.4:
+				var reed=lake.xyz(q-inland*rng.randf_range(.27,.69),rng.randf_range(.26,.41))
 				part(reed,Vector3(.07,.88,.08),"708046","post")
 				part(reed+Vector3.UP*.53,Vector3(.134,.34,.134),"845436","post")
 	for i in 700:
@@ -103,11 +104,13 @@ func forest():
 		if abs(q.x)<14 and q.y>-8 and q.y<7:continue
 		if not lake.blocked(q,0) or (q.y<-1 and abs(q.x-4)<3):continue
 		if q.distance_to(lake.xz(sail_target(lake.xyz(q))))<2.1:continue
+		if q.x>-16 and q.x<17 and q.y<0 and q.y>-10:continue
 		pine(lake.xyz(q,.82),rng.randf_range(.66,1.44))
-	for q in [Vector2(-12,-1),Vector2(-10,-5),Vector2(-8,-7),Vector2(-5,-8),Vector2(-2,-7),Vector2(.6,-7),Vector2(7,-6),Vector2(10,-4),Vector2(12,-2)]:
+	for q in [Vector2(-14,-3),Vector2(-10,-8),Vector2(-8,-7),Vector2(-5,-8),Vector2(-2,-7),Vector2(.6,-7),Vector2(7,-6),Vector2(10,-4),Vector2(14,-5)]:
 		pine(lake.xyz(q,.82),rng.randf_range(.81,1.16))
 
 func pine(p,h):
+	part(p+Vector3.UP*.027,Vector3(2.45*h,.03,1.96*h),"75854e","post")
 	part(p+Vector3.UP*h,Vector3(.41,2.1,.41)*h,"634731","post")
 	for j in 4:
 		part(p+Vector3.UP*(1.85+j*.93)*h,Vector3(3.12-j*.54,2.82-j*.17,3.12-j*.54)*h,["365341","466341","537445","758c4b"][j],"cone")
@@ -133,7 +136,7 @@ func populate(area,levels):
 		elif i<2:
 			house(p,["806c60","597069"][i],"b88a5b")
 		else:
-			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["ffedce","c04429"][k%2],"post")
+			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e8d4b8","985947"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
 			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"204d5e","cone")
 	# Group static objects by material and shape to keep mobile draw calls low.

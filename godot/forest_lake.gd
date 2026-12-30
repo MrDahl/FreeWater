@@ -75,11 +75,19 @@ func project(q):
 		var b: Vector2=BANK[i]
 		var foot=Geometry2D.get_closest_point_to_segment(q,a,b)
 		if foot.distance_squared_to(q)>best:continue
-		var candidate=foot+(b-a).normalized().rotated(PI*.5)*(CLEARANCE+.02)
-		if candidate.y<BRIDGE.end.y+CLEARANCE:continue
-		if candidate.distance_squared_to(q)<best and not blocked(candidate,CLEARANCE):
-			best=candidate.distance_squared_to(q)
-			closest=candidate
+		var normal=(b-a).normalized().rotated(PI*.5)
+		# A projecting headland needs a rounded offset, an inlet a mitred one.
+		var gap=CLEARANCE+.01
+		var candidates=[foot+normal*gap]
+		if foot==a or foot==b:
+			candidates.append(foot+foot.direction_to(q)*gap)
+		if b.distance_squared_to(q)<best:
+			candidates.append(b+normals[i]*gap/maxf(.1,normal.dot(normals[i])))
+		for candidate in candidates:
+			if candidate.y<BRIDGE.end.y+CLEARANCE:continue
+			if candidate.distance_squared_to(q)<best and not blocked(candidate,CLEARANCE):
+				best=candidate.distance_squared_to(q)
+				closest=candidate
 	for deck in DECKS:
 		var bounds=deck.grow(CLEARANCE+.02)
 		var clamp_point=q.clamp(bounds.position,bounds.end)
@@ -93,7 +101,16 @@ func sail_target(p):
 	return project(xz(p))
 
 func steer(step):
-	return project(xz(step))
+	var q=xz(step)
+	var safe=project(q)
+	if safe.distance_to(step)<=.2:return safe
+	# At the junction of two banks the closest face can be across the cove.
+	# Prefer a local slide when a normal sailing step still has room.
+	for i in 16:
+		var local=q+Vector2.RIGHT.rotated(i*TAU/16)*.14
+		if local.y>=BRIDGE.end.y+CLEARANCE and not blocked(local,CLEARANCE):
+			return xyz(local)
+	return safe
 
 func terrain(scene):
 	var mesh=SurfaceTool.new()

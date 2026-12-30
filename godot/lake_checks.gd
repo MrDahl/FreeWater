@@ -15,4 +15,7 @@ static func run(land):
 		var target=land.sail_target(land.lake.xyz(p))
 		assert(not land.is_land(target,.82))
 		assert(land.steer(target).is_equal_approx(target))
+	var step=Vector3(-8.11,0,3)
+	assert(land.steer(step).distance_to(step)<.2)
+	assert(land.sail_target(Vector3(4,0,-8)).z>-1.64)
 	print("LAKE_TEST_OK")

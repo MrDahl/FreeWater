@@ -73,16 +73,16 @@ func _ready():
 	for i in 12:
 		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6f9ee","post"))
 	for i in 15:
-		fish.append(land.part(Vector3.ZERO,Vector3(.21,.02,.72),"126581","rock"))
+		fish.append(land.part(Vector3.ZERO,Vector3(.21,.02,.72),"405f65","rock"))
 	for i in 12:
 		var obj=Node3D.new()
 		add_child(obj)
 		land.root=obj
 		for j in 3:
-			land.part(Vector3(0,0,.33*(j-1)),Vector3(.37,1.98,.37),"bc6a34","post",Vector3(0,0,PI/2))
+			land.part(Vector3(0,0,.33*(j-1)),Vector3(.37,1.98,.37),"946c49","post",Vector3(0,0,PI/2))
 		for side in [-1,1]:
 			land.part(Vector3(side*.53,0,0),Vector3(.15,.43,1.12),"ffe89a")
-		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"ffd25c","cone",Vector3(PI,0,0))
+		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"e8bb6b","cone",Vector3(PI,0,0))
 		logs.append(obj)
 	add_child(ui)
 	setup_ui()
