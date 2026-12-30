@@ -63,6 +63,8 @@ var time = 0.0
 var now=0.0
 var water = 0 # Which of the places in fish.gd
 var school = []
+var known = {} # Species he has caught before
+var looks = preload("res://fish_look.gd").new()
 var silhouettes = preload("res://legend_water.gd").new()
 var rings = []
 var drops = []
@@ -174,6 +176,7 @@ func roll_rare(f):
 	dress(f)
 
 func dress(f):
+	looks.dress(f, known.has(f.kind.name) and not (water == 4 and f.id >= 5))
 	silhouettes.dress(f, water == 4)
 	var size = Fish.length(f.weight)
 	f.node.scale = Vector3(size * f.kind.width, size, size)

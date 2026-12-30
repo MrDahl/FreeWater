@@ -43,7 +43,7 @@ func house(p,roof,wall,warm=false,chimney=true):
 		part(p+Vector3(side*.86,2.18,0),Vector3(2.16,.22,3.13),roof,"box",Vector3(0,0,-side*.52))
 		for j in 6:
 			part(p+Vector3(side*.86,2.30,-1.47+j*.57),Vector3(2.14,.055,.065),"baa082","box",Vector3(0,0,-side*.52))
-		part(p+Vector3(side*.99,1.05,1.24),Vector3(.63,.78,.08),"ffca72" if warm else "185366")
+		part(p+Vector3(side*.99,1.05,1.24),Vector3(.63,.78,.08),"ffd58a" if warm else "35525c")
 		part(p+Vector3(side*.99,1.05,1.3),Vector3(.064,.8,.08),"fff1c8")
 		part(p+Vector3(side*1.48,.93,1.24),Vector3(.16,1.88,.16),"774733")
 	part(p+Vector3(0,2.02,0),Vector3(2.3,.55,2.41),wall)
@@ -55,18 +55,8 @@ func house(p,roof,wall,warm=false,chimney=true):
 	for i in 3:
 		part(p+Vector3(0,.1+i*.11,1.8-i*.22),Vector3(1.25,.17,.4),"99734d")
 
-func path(points):
-	for i in range(1,points.size()):
-		var d=points[i]-points[i-1]
-		var mid=points[i-1]+d*.5
-		part(lake.xyz(mid,.825),Vector3(1.15,.025,d.length()+.42),"b69c76","box",Vector3(0,atan2(d.x,d.y),0))
-		part(lake.xyz(points[i],.83),Vector3(1.26,.025,1.26),"b69c76","post")
-
 func forest():
-	# Shoreline clumps vary in height and bearing, leaving the pier clear.
-	path([Vector2(-13,-1),Vector2(-8,-2),Vector2(-4,-1.6),Vector2(-1,-2),Vector2(1.8,-3.3)])
-	path([Vector2(-3,1.4),Vector2(-3,-1.6),Vector2(-3,-3.4)])
-	path([Vector2(6,-3.3),Vector2(8,-2.5),Vector2(10,-1),Vector2(15,-3)])
+	# The bridge and the pier. Everything that grows is planted by flora.gd.
 	for i in 13:
 		var x=1.8+i*.38
 		var h=.94+.4*sin(PI*i/12.)
@@ -81,39 +71,6 @@ func forest():
 			var p=Vector3(-3+side*1.08,.54,.35+i*1.69)
 			part(p,Vector3(.22,1.65,.22),"70492e","post")
 			part(p+Vector3.UP*.61,Vector3(.26,.16,.26),"d4b68a","post")
-	for i in lake.bank.size():
-		var a=lake.bank[i]
-		var b=lake.bank[i-1]
-		var inland=(b-a).normalized().rotated(PI*.5)
-		for j in ceili(a.distance_to(b)):
-			var q=a.move_toward(b,j)
-			var pos=lake.xyz(q+inland*1.05,.82)
-			if abs(pos.x+3)<1.45 and pos.z>0:continue
-			if abs(pos.z+3.3)<1.1 and pos.x>0 and pos.x<8:continue
-			if j%3==0:
-				part(pos,Vector3(.87,.64,.74),"808177","rock",Vector3(.15,i,.16))
-				part(pos+Vector3.UP*.27,Vector3(.67,.19,.61),"788347","rock")
-			for k in 3:
-				part(pos+Vector3(.11*k,.18,.38),Vector3(.1,.57,.13),"65783d","cone",Vector3(.12*k,0,.42-.36*k))
-			if rng.randf()<.4:
-				var reed=lake.xyz(q-inland*rng.randf_range(.27,.69),rng.randf_range(.26,.41))
-				part(reed,Vector3(.07,.88,.08),"708046","post")
-				part(reed+Vector3.UP*.53,Vector3(.134,.34,.134),"845436","post")
-	for i in 700:
-		var q=Vector2(rng.randf_range(-48,47),rng.randf_range(-26,49))
-		if abs(q.x)<14 and q.y>-8 and q.y<7:continue
-		if not lake.blocked(q,0) or (q.y<-1 and abs(q.x-4)<3):continue
-		if q.distance_to(lake.xz(sail_target(lake.xyz(q))))<2.1:continue
-		if q.x>-16 and q.x<17 and q.y<0 and q.y>-10:continue
-		pine(lake.xyz(q,.82),rng.randf_range(.66,1.44))
-	for q in [Vector2(-14,-3),Vector2(-10,-8),Vector2(-8,-7),Vector2(-5,-8),Vector2(-2,-7),Vector2(.6,-7),Vector2(7,-6),Vector2(10,-4),Vector2(14,-5)]:
-		pine(lake.xyz(q,.82),rng.randf_range(.81,1.16))
-
-func pine(p,h):
-	part(p+Vector3.UP*.027,Vector3(2.45*h,.03,1.96*h),"75854e","post")
-	part(p+Vector3.UP*h,Vector3(.41,2.1,.41)*h,"634731","post")
-	for j in 4:
-		part(p+Vector3.UP*(1.85+j*.93)*h,Vector3(3.12-j*.54,2.82-j*.17,3.12-j*.54)*h,["365341","466341","537445","758c4b"][j],"cone")
 
 func populate(area,levels,hut_level=0):
 	root=self
@@ -127,9 +84,11 @@ func populate(area,levels,hut_level=0):
 	else:
 		if area==4:preload("res://sea_coast.gd").new().populate(self)
 		else:preload("res://wild_banks.gd").new().populate(self,area)
-	shallow_bed()
+	sunken_logs()
 	batch()
-	lake.terrain(self)
+	var shore=preload("res://shore.gd").new(lake)
+	shore.build(self)
+	preload("res://flora.gd").new().populate(self,area,shore)
 	if camp:camp.light(self)
 
 func buildings(levels,hut_level):
@@ -170,7 +129,7 @@ func batch():
 		add_child(b)
 
 func cabin(p,level):
-	house(p,["796c5c","99543b","395e58"][level],["8e7861","ae764d","c0925e"][level],level>0,level>0)
+	house(p,["857b6c","9c6047","4d6f66"][level],["927b61","a97d57","bb9464"][level],level>0,level>0)
 	if level==0:
 		# Scrap tin over the leak and crossed boards over a cracked pane.
 		for j in 3:
@@ -231,25 +190,7 @@ func boat(node,level):
 	part(Vector3(.56,2.13,1.2),Vector3(.05,.29,.48),"efab43")
 
 # Everything here stays below y=0. These shapes have no collision or pickups.
-func shallow_bed():
-	part(Vector3(0,-.84,10),Vector3(85,.12,65),"afaa88")
-	var dice=RandomNumberGenerator.new()
-	dice.seed=1831
-	for i in lake.bank.size():
-		var edge=lake.bank[i]-lake.bank[i-1]
-		var inward=edge.normalized().rotated(PI*.5)
-		for j in ceili(edge.length()/2.6):
-			var q=lake.bank[i-1]+edge.normalized()*(j*2.6+.5)
-			q+=inward*dice.randf_range(.65,3.8)
-			if lake.blocked(q,.32):continue
-			var base=lake.xyz(q,-.74)
-			for k in dice.randi_range(2,5):
-				var a=dice.randf_range(0,TAU)
-				var pos=base+Vector3(cos(a),0,sin(a))*.24*k
-				var r=dice.randf_range(.22,.57)/(1+.25*k)
-				part(pos,Vector3(2*r,1.28*r,1.47*r),["737465","999279","59635b"][k%3],"rock",Vector3(.1,a,.08))
-			if i%2==0:
-				water_grass(base+Vector3(.49,0,.24))
+func sunken_logs():
 	for item in [[-6.7,3.6,.68],[5.3,2.1,-.82],[12.4,3.8,1.24],[-14.,6.4,1.1],[22.,21.,-.5],[0.,31.,1.4],[-20.,18.,.65]]:
 		var center=Vector3(item[0],-.59,item[1])
 		if is_land(center,.65):continue
@@ -258,10 +199,3 @@ func shallow_bed():
 		part(center,Vector3(.43,2.75,.43),"5d5543","post",rot)
 		part(center+axis*1.38,Vector3(.33,.04,.33),"ab8c5c","post",rot)
 		part(center-axis*.45,Vector3(.18,1.14,.18),"625442","post",Vector3(1.2,item[2]+.88,0))
-		water_grass(center-axis*1.17)
-
-func water_grass(base):
-	for i in 7:
-		var a=i*2.4
-		var blade=Vector3(sin(a),0,cos(a))
-		part(base+blade*.17+Vector3.UP*.27,Vector3(.14,.66,.08),"526d46","cone",Vector3(.34+i*.074,a,0))

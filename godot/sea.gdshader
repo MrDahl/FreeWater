@@ -43,17 +43,24 @@ void vertex() {
 }
 void fragment() {
 	float depth=texture(bank_depth,(p-depth_rect.xy)/depth_rect.zw).r;
-	vec2 tile=p*1.1;
+	// Broad, quiet facets like folded paper, lit from one side.
+	vec2 slow=p+vec2(.10,.06)*TIME;
+	vec2 tile=vec2(p.x+.5*p.y,p.y*.87)*.46+.18*vec2(noise(p*.31),noise(p*.31+7.));
 	float face=step(1.,fract(tile.x)+fract(tile.y));
-	float facets=hash(floor(tile)+face)-.5;
+	float facets=(hash(floor(tile)+face*.37)-.5)*(.75+.25*sin(TIME*.5+hash(floor(tile))*6.3));
 	vec2 drift=p+vec2(.13,.08)*TIME;
-	float waves=noise(drift*vec2(.85,1.9))-.5;
-	float slope=smoothstep(.03,.94,depth+.045*waves+.035*facets);
-	vec3 water=mix(vec3(.48,.65,.62),deep_color,slope);
-	float ripple=depth+.012*waves+.009*sin(TIME*1.4+p.x*1.8+p.y);
-	float foam=(1.-smoothstep(.001,.012,abs(ripple-.036)))*smoothstep(-.33,.25,waves);
-	float glint=smoothstep(.87,.99,noise(drift*vec2(1.7,6.1))+.045*sin(TIME*1.7+p.x+p.y));
-	ALBEDO=water+.034*facets+.043*waves+.21*foam+.12*glint;
+	float waves=noise(drift*vec2(.55,1.3))-.5;
+	float slope=smoothstep(.05,.95,depth+.05*waves+.02*facets);
+	vec3 shallow=mix(vec3(.62,.70,.60),deep_color*1.2+vec3(.06,.10,.06),smoothstep(.0,.5,depth+.03*waves));
+	vec3 water=mix(shallow,deep_color,slope);
+	float cloud=smoothstep(.52,.78,noise(p*.055+vec2(.021,.013)*TIME));
+	float ripple=depth+.012*waves+.010*sin(TIME*1.1+p.x*1.1+p.y*.7);
+	float foam=(1.-smoothstep(.001,.011,abs(ripple-.022)))*smoothstep(-.38,.2,waves);
+	foam+=.45*(1.-smoothstep(.001,.009,abs(ripple-.085)))*smoothstep(-.05,.35,waves);
+	// Long soft streaks, and here and there a wink of sun.
+	float glint=smoothstep(.80,.98,noise(slow*vec2(.9,4.6))+.04*sin(TIME*1.3+p.x+p.y));
+	float wink=smoothstep(.955,.99,noise(slow*vec2(5.3,9.1)+TIME*.35))*smoothstep(.1,.4,depth);
+	ALBEDO=(water+.065*facets+.035*waves)*(1.-.13*cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
 	if (open_sea) { ALBEDO=offshore(p,depth,ALBEDO,waves); }
-	ALPHA=mix(.43,1.,smoothstep(.04,.77,depth+.04*waves));
+	ALPHA=mix(.1,1.,smoothstep(.0,.72,depth+.03*waves))+.6*foam;
 }

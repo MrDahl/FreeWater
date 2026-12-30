@@ -41,6 +41,8 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 
 | Status | Task | Done when |
 | --- | --- | --- |
+| review | Seven bags, dearer upgrades and a longer chapter 1 | Chapter 1 takes about a quarter more fishing |
+| review | Softer, living graphics after Marc's three pictures, and a lived-in Alder Brook | It looks like the pictures and costs less than before |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later
