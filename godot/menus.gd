@@ -18,6 +18,7 @@ const QuestLog=preload("res://quest_log.gd")
 const Talk=preload("res://talk.gd")
 const Campfire=preload("res://campfire.gd")
 const Daytime=preload("res://daytime.gd")
+const Quality=preload("res://quality.gd")
 const StoryCard=preload("res://story_card.gd")
 var game
 var data
@@ -26,6 +27,10 @@ var gauge=Gauge.new()
 var hud
 var info
 var hint
+var speed
+var count=0
+var since=0.
+var worst=0.
 var hours
 var note
 var cast
@@ -60,6 +65,8 @@ func setup(harbor):
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.position=Vector2(hud.size.x-203,17)
 	Style.button(right,"Settings",settings)
+	speed=Style.label(self,"",17)
+	speed.position=Vector2(hud.size.x/2-90,hud.size.y-40)
 	hours=Style.label(right,"",19)
 	hours.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	bottom=HBoxContainer.new()
@@ -256,6 +263,12 @@ func show_catch(area,id,weight,news,price,wood=0):
 func settings(sure=false):
 	indoors=false
 	var b=panel("Relax settings")
+	var pair=HBoxContainer.new()
+	pair.add_theme_constant_override("separation",8)
+	b.add_child(pair)
+	Style.button(pair,"Graphics   /   "+Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings(),true).name="Graphics"
+	Style.button(pair,"Show speed   /   "+("On" if Quality.meter else "Off"),func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
+	for half in pair.get_children():half.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	Style.button(b,"Sale multiplier    ×%d"%data.rate,game.change.bind("rate"))
 	Style.button(b,"Add 10,000 coins",func():data.coins+=10000;game.save();close())
 	Style.button(b,"All waters open   /   "+("On" if data.open else "Off"),func():data.open=not data.open;game.save();settings())
@@ -271,6 +284,10 @@ func later():
 	for chapter in range(1,6):Style.button(b,"Chapter %d   •   %s"%[chapter,preload("res://progress.gd").CHAPTERS[chapter]],game.start_at.bind(chapter))
 	Style.button(b,"Back",settings,true)
 
+# Screens that hide the whole lake.
+func covers():
+	return is_open() and not menu.is_queued_for_deletion() and menu.get_script() in [Hut,Upgrades,Map,StoryCard,Campfire]
+
 func is_open():
 	return is_instance_valid(menu)
 
@@ -281,6 +298,16 @@ func on_hud(pos):
 	return bottom.get_global_rect().has_point(pos) or right.get_global_rect().has_point(pos) or (seat.visible and seat.get_global_rect().has_point(pos))
 
 func tick(dt):
+	speed.visible=Quality.meter
+	if Quality.meter:
+		count+=1
+		since+=dt
+		worst=maxf(worst,dt)
+		if since>=.5:
+			speed.text="%d fps    slowest %d ms"%[roundi(count/since),roundi(worst*1000)]
+			count=0
+			since=0.
+			worst=0.
 	notice-=dt
 	if notice<0:note.visible=false
 	find_time-=dt

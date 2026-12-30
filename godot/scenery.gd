@@ -85,7 +85,7 @@ func populate(area,levels,hut_level=0):
 		if area==4:preload("res://sea_coast.gd").new().populate(self)
 		else:preload("res://wild_banks.gd").new().populate(self,area)
 	sunken_logs()
-	batch()
+	preload("res://weld.gd").join(self)
 	var shore=preload("res://shore.gd").new(lake)
 	shore.build(self)
 	preload("res://flora.gd").new().populate(self,area,shore)
@@ -108,25 +108,6 @@ func buildings(levels,hut_level):
 			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e8d4b8","985947"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
 			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"204d5e","cone")
-
-func batch():
-	# Group static objects by material and shape to keep mobile draw calls low.
-	var batches={}
-	for o in get_children():
-		var key=[o.mesh,o.material_override]
-		if not batches.has(key): batches[key]=[]
-		batches[key].append(o.transform)
-		o.free()
-	for key in batches:
-		var b=MultiMeshInstance3D.new()
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=key[0]
-		mm.instance_count=batches[key].size()
-		for j in mm.instance_count: mm.set_instance_transform(j,batches[key][j])
-		b.multimesh=mm
-		b.material_override=key[1]
-		add_child(b)
 
 func cabin(p,level):
 	house(p,["857b6c","9c6047","4d6f66"][level],["927b61","a97d57","bb9464"][level],level>0,level>0)

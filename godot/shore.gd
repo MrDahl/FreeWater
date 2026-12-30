@@ -79,9 +79,38 @@ func build(scene):
 	if skin==null:
 		skin=ShaderMaterial.new()
 		skin.shader=preload("res://land.gdshader")
+		skin.set_shader_parameter("grain",preload("res://quality.gd").grain())
 	o.material_override=skin
 	o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	scene.add_child(o)
+
+# Where the sun throws things: this far to the side for each metre up.
+const SLANT=Vector2(.499,-.712)
+# How high the crown sits, and how wide it is.
+const CROWNS={"pine":[1.9,1.15],"spruce":[2.1,1.],"fir":[1.9,1.05],"birch":[3.1,1.25],"willow":[2.6,1.75],"green_oak":[2.9,1.6],"oak":[2.9,1.6],"alder":[2.9,1.6],"maple":[2.9,1.6],"bush":[.4,.95],"gold_bush":[.4,.95],"rock":[.3,1.1],"ice_rock":[.35,1.1],"boulder":[.9,1.9],"log":[.2,1.]}
+const HOUSES=[[Vector2(-3,-5)],[Vector2(-4,-1.7),Vector2(4,-12)],[Vector2(4,-8.5)],[Vector2(10,-11)],[]]
+
+# Soft shadows in the corners of the ground itself, kept in the alpha of its colours.
+func shade(points,colours,nx):
+	var stains=[]
+	var beds=preload("res://flora.gd").plant(lake.area,self)
+	for bed in beds:
+		if not CROWNS.has(bed[0]):continue
+		var crown=CROWNS[bed[0]]
+		for place in beds[bed]:
+			var k=place.basis.x.length()
+			stains.append([Vector2(place.origin.x,place.origin.z)+SLANT*crown[0]*k,crown[1]*k])
+	for q in HOUSES[lake.area]:
+		for x in [-1.,1.]:stains.append([q+Vector2(x,0)+SLANT*1.3,2.5])
+	for i in points.size():colours[i].a=1.
+	for s in stains:
+		var lo=Vector2i(((s[0]-Vector2.ONE*s[1]*1.5-FIELD.position)/CELL).floor())
+		var hi=Vector2i(((s[0]+Vector2.ONE*s[1]*1.5-FIELD.position)/CELL).ceil())
+		for z in range(maxi(0,lo.y),mini(points.size()/nx,hi.y+1)):
+			for x in range(maxi(0,lo.x),mini(nx,hi.x+1)):
+				var i=z*nx+x
+				var d=Vector2(points[i].x,points[i].z).distance_to(s[0])/s[1]
+				colours[i].a=minf(colours[i].a,lerpf(.52,1.,smoothstep(.45,1.45,d)))
 
 func ground():
 	var nx=int(FIELD.size.x/CELL)+1
@@ -148,6 +177,7 @@ func ground():
 		if x==0 or z==0 or x==nx-1 or z==nz-1:normals.append(Vector3.UP)
 		else:normals.append((points[k+nx]-points[k-nx]).cross(points[k+1]-points[k-1]).normalized())
 	lake.gaps[lake.area]=away
+	shade(points,colours,nx)
 	var order=PackedInt32Array()
 	for z in nz-1:
 		for x in nx-1:

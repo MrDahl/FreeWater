@@ -11,6 +11,7 @@ const Scrap=preload("res://scrap.gd")
 const PING_FISH=4 # Catches it takes to charge the sonar
 const GARDEN_FISH=10
 const Quests=preload("res://quests.gd")
+const Quality=preload("res://quality.gd")
 const Daytime=preload("res://daytime.gd")
 const Lakeside=preload("res://lakeside.gd")
 const Story=preload("res://story.gd")
@@ -48,11 +49,14 @@ var loaded_area=-1
 func _ready():
 	var args=OS.get_cmdline_user_args()
 	test=args.has("test") or args.has("preview")
-	if not test:data=Save.read()
+	if not test:
+		data=Save.read()
+		Quality.load_choice()
 	Engine.max_fps=60
 	add_child(world)
 	add_child(people)
 	world.setup()
+	world.set_quality()
 	boat=world.boat
 	boat.add_child(fittings)
 	fittings.hull=world.hull
@@ -80,6 +84,17 @@ func _ready():
 		add_child(checks)
 		if args.has("test"):checks.run_tests.call_deferred()
 		else:checks.capture.call_deferred()
+
+# From Settings. Plants are made again, because there are fewer or simpler ones.
+func set_quality(level):
+	Quality.level=level
+	if not test:Quality.save_choice()
+	world.set_quality()
+	preload("res://greenery.gd").meshes.clear()
+	world.rebuild(data.area,data.levels,data.up.get("hut",0))
+	life.arrive(data.area,world.land)
+	rod.land=world.land
+	local_water.refresh(world.logs,boat,Time.get_unix_time_from_system())
 
 func travel(area):
 	menus.close()
@@ -590,6 +605,10 @@ func _unhandled_input(event):
 
 func _process(dt):
 	elapsed+=dt
+	# Behind a screen that covers everything the world need not be drawn, and reading needs no hurry.
+	var hidden=menus.covers()
+	if get_viewport().disable_3d!=hidden:get_viewport().disable_3d=hidden
+	Engine.max_fps=30 if hidden else 60
 	if heading!=target:
 		heading=target
 		nearest=INF

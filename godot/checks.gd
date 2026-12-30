@@ -1236,8 +1236,11 @@ func test_upgrades():
 		game.world.fit_boat(level)
 		var hull=game.world.hull
 		assert(game.fittings.get_parent()==boat and hull.get_parent()==boat)
-		assert(not looks.has(hull.get_child_count()))
-		looks.append(hull.get_child_count())
+		# One mesh, and a different one for each hull.
+		assert(hull.get_child_count()==1)
+		var size=hull.get_child(0).mesh.surface_get_array_len(0)
+		assert(not looks.has(size))
+		looks.append(size)
 		var first=hull.get_child(0)
 		game.world.fit_boat(level)
 		assert(first==hull.get_child(0))
@@ -1316,6 +1319,28 @@ func test_upgrades():
 	game.loaded_area=-1
 	game.travel(0)
 	print("LIVING_WORLD_OK")
+	# Every quality keeps the trees, the outline and the game itself. Only the drawing changes.
+	var Quality=preload("res://quality.gd")
+	for level in [0,1,2]:
+		game.set_quality(level)
+		var trees=0
+		for o in game.world.land.get_children():
+			if o is MultiMeshInstance3D and o.multimesh.instance_count>0:trees+=1
+		assert(trees>10 and is_equal_approx(get_viewport().scaling_3d_scale,Quality.LEVELS[level].scale))
+		assert(rod.land==game.world.land and game.world.land.is_land(Vector3(-3,0,-5)) and not game.world.land.is_land(game.World.HOME))
+	menus.settings()
+	menu.find_child("Graphics",true,false).pressed.emit()
+	assert(Quality.level==1)
+	game.set_quality(2)
+	# The lake is not drawn behind a screen that hides it.
+	menus.hut()
+	game._process(.02)
+	assert(get_viewport().disable_3d and Engine.max_fps==30)
+	menus.settings()
+	game._process(.02)
+	assert(not get_viewport().disable_3d and Engine.max_fps==60)
+	menus.close()
+	print("QUALITY_OK")
 	print("VISIBLE_UPGRADES_OK")
 
 # The day goes round, every hour can be reached by the fire, and no fish is ever out of reach.

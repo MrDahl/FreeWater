@@ -51,6 +51,8 @@ func setup(parts):
 	parts.part(Vector3(0,1.178,0),Vector3(.626,.222,.59),"dcb15d","sand")
 	parts.part(Vector3(0,1.114,0),Vector3(.635,.076,.61),"64603b","post")
 	parts.root = previous
+	# One mesh for each limb that moves on its own.
+	for limb in [torso,grip]+legs+shins:preload("res://weld.gd").join(limb)
 	set_seated(false)
 
 func set_seated(value):

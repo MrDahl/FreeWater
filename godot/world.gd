@@ -2,6 +2,8 @@ extends Node3D
 # Everything you see: light, camera, water, land, boat and floating supplies.
 # Game rules live in harbor.gd. Keep the functions below when the scenery changes.
 const Landscape=preload("res://scenery.gd")
+const Quality=preload("res://quality.gd")
+const Weld=preload("res://weld.gd")
 const HOME=Vector3(1,0,6)
 var cam=Camera3D.new()
 var land=Landscape.new()
@@ -20,7 +22,7 @@ func setup():
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("f1faff")
-	env.ambient_light_energy=.48
+	env.ambient_light_energy=.86
 	cam.environment=env
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=24.5
@@ -28,17 +30,19 @@ func setup():
 	add_child(cam)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-49,-35,0)
-	sun.light_energy=.46
+	sun.light_energy=1.35
 	sun.light_color=Color("fff3db")
-	sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=72
-	sun.shadow_opacity=.42
-	sun.shadow_blur=1.6
+	# No shadow map. With one, the phone draws the whole world twice. Soft shadows are painted
+	# on the ground by shore.gd instead, and on the water by float_shadow.
 	add_child(sun)
 	var sea=MeshInstance3D.new()
 	sea.mesh=PlaneMesh.new()
 	sea.mesh.size=Vector2(210,210)
+	sea.mesh.subdivide_width=69
+	sea.mesh.subdivide_depth=69
+	sea.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.shader=preload("res://sea.gdshader")
+	surface.set_shader_parameter("grain",Quality.grain())
 	# Draw the tinted surface before the transparent fish shadows and ripples.
 	surface.render_priority=-10
 	sea.material_override=surface
@@ -46,6 +50,7 @@ func setup():
 	add_child(boat)
 	boat.add_child(hull)
 	fit_boat(0)
+	float_shadow(boat,Vector2(3.,5.2)).position=Vector3(0,.03,0)
 	add_child(angler)
 	angler.setup(land)
 	land.root=self
@@ -61,6 +66,8 @@ func setup():
 		for side in [-1,1]:
 			land.part(Vector3(side*.53,0,0),Vector3(.15,.43,1.12),"ffe89a")
 		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"e8bb6b","cone",Vector3(PI,0,0))
+		Weld.join(obj)
+		float_shadow(obj,Vector2(3.,2.2)).position=Vector3(.25,-.2,-.35)
 		logs.append(obj)
 
 # Lean in on the float while the line is out, ease back when it is home.
@@ -69,7 +76,27 @@ func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position):
 	zoom=lerpf(zoom,close_up,minf(1,dt*2.6))
 	if close_up>0:focus=focus.lerp(middle,minf(1,dt*3))
 	cam.size=lerpf(24.5,16.5,zoom)
-	cam.position=about+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*46.0
+	cam.position=about+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*36.0
+
+# A soft dark patch on the water under a boat or a log.
+static var smudge
+func float_shadow(node,size):
+	if smudge==null:
+		smudge=ShaderMaterial.new()
+		smudge.shader=Shader.new()
+		smudge.shader.code="shader_type spatial;render_mode unshaded,depth_draw_never;void fragment(){float d=length(UV-.5)*2.;ALBEDO=vec3(.03,.1,.13);ALPHA=.34*(1.-smoothstep(.45,1.,d));}"
+	var o=MeshInstance3D.new()
+	o.mesh=PlaneMesh.new()
+	o.mesh.size=size
+	o.material_override=smudge
+	o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(o)
+	return o
+
+# Called at the start, and whenever the choice in Settings changes.
+func set_quality():
+	Quality.apply(get_viewport())
+	surface.set_shader_parameter("sparkle",Quality.now().detail)
 
 var depth_maps={}
 
@@ -80,6 +107,7 @@ func fit_boat(level):
 	for piece in hull.get_children():piece.free()
 	var previous=land.root
 	land.boat(hull,level)
+	Weld.join(hull)
 	land.root=previous
 
 func rebuild(area,levels,hut_level=0):

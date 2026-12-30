@@ -1,5 +1,6 @@
 extends RefCounted
 # Trees, bushes, rocks and flowers. Every kind is one baked mesh, drawn many times.
+const Quality=preload("res://quality.gd")
 static var meshes={}
 static var leaf_skin
 var points=PackedVector3Array()
@@ -14,27 +15,33 @@ var beds={}
 const PLOT=30.
 const FLAT=["grass","dry_grass","flowers","leaves","pads","lily","weed","pebbles","fern","snow_grass","cattail"]
 
+# Too low for anyone to miss their shadow.
+const LOW=["bush","gold_bush","rock","ice_rock","stump","log"]
+
 func put(kind,p,size=1.,turn=0.,lean=0.):
 	var bed=[kind,Vector2i(floori(p.x/PLOT),floori(p.z/PLOT))]
 	if not beds.has(bed):beds[bed]=[]
 	beds[bed].append(Transform3D(Basis.from_euler(Vector3(lean,turn,0)).scaled(Vector3.ONE*size),p))
 
 func grow(scene):
+	var plenty=Quality.now().plants
 	if leaf_skin==null:
 		leaf_skin=ShaderMaterial.new()
 		leaf_skin.shader=preload("res://foliage.gdshader")
 	for bed in beds:
 		var kind=bed[0]
+		# On a slower phone there is less grass, but every tree still stands.
+		var few=beds[bed].size() if not kind in FLAT else ceili(beds[bed].size()*plenty)
 		if not meshes.has(kind):meshes[kind]=bake(kind)
 		var many=MultiMesh.new()
 		many.transform_format=MultiMesh.TRANSFORM_3D
 		many.mesh=meshes[kind]
-		many.instance_count=beds[bed].size()
+		many.instance_count=few
 		for i in many.instance_count:many.set_instance_transform(i,beds[bed][i])
 		var o=MultiMeshInstance3D.new()
 		o.multimesh=many
 		o.material_override=leaf_skin
-		if kind in FLAT:o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind in FLAT or kind in LOW:o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		scene.add_child(o)
 
 func bake(kind):
@@ -59,15 +66,22 @@ static func rnd(n):
 	var v=sin(n*91.73+4.7)*4375.85
 	return v-floorf(v)
 
-func tri(a,b,c,tint,swing=[0.,0.,0.],middle=null,round=0.):
+# Closed shapes give a middle, and get one side facing out. Leaves and blades get two.
+# The camera always looks down, so what faces the ground is left out.
+func tri(a,b,c,tint,swing=[0.,0.,0.],middle=null,round=0.,thin=false):
 	var n=(c-a).cross(b-a).normalized()
-	if middle!=null and n.dot((a+b+c)/3.-middle)<0:n=-n
-	for i in 3:
-		var v=[a,b,c][i]
-		points.append(v)
-		normals.append(n if middle==null else n.lerp((v-middle).normalized(),round).normalized())
-		colours.append((tint[i] if tint is Array else tint))
-		swings.append(Vector2(swing[i],0))
+	var turned=middle!=null and n.dot((a+b+c)/3.-middle)<0
+	if turned:n=-n
+	if not thin and n.y<-.78:return
+	var corners=[0,2,1] if turned else [0,1,2]
+	for side in 2 if thin else 1:
+		for i in corners:
+			var v=[a,b,c][i]
+			points.append(v)
+			normals.append(n if middle==null else n.lerp((v-middle).normalized(),round).normalized())
+			colours.append(tint[i] if tint is Array else tint)
+			swings.append(Vector2(swing[i],0))
+		corners=[corners[0],corners[2],corners[1]]
 
 # A tapered log between two points.
 func limb(a,b,ra,rb,tint,sides=6,swing=0.):
@@ -80,9 +94,10 @@ func limb(a,b,ra,rb,tint,sides=6,swing=0.):
 		var du=side*cos(u)+other*sin(u)
 		var dv=side*cos(v)+other*sin(v)
 		var c=Color(tint).darkened(.1*rnd(i+ra*7.))
-		tri(a+du*ra,b+du*rb,b+dv*rb,c,[0.,swing,swing])
-		tri(a+du*ra,b+dv*rb,a+dv*ra,c,[0.,swing,0.])
-		if rb>.03:tri(b,b+dv*rb,b+du*rb,Color(tint).lightened(.18),[swing,swing,swing])
+		var axis=(a+b)/2.
+		tri(a+du*ra,b+du*rb,b+dv*rb,c,[0.,swing,swing],axis)
+		tri(a+du*ra,b+dv*rb,a+dv*ra,c,[0.,swing,0.],axis)
+		if rb>.03:tri(b,b+dv*rb,b+du*rb,Color(tint).lightened(.18),[swing,swing,swing],axis)
 
 const PHI=1.618034
 const ICO=[[-1,PHI,0],[1,PHI,0],[-1,-PHI,0],[1,-PHI,0],[0,-1,PHI],[0,1,PHI],[0,-1,-PHI],[0,1,-PHI],[PHI,0,-1],[PHI,0,1],[-PHI,0,-1],[-PHI,0,1]]
@@ -97,7 +112,7 @@ func lump(middle,size,low,high,fine=true,rough=.16,swing=0.,round=.55,key=0.):
 		var b=ends[f[1]]
 		var c=ends[f[2]]
 		var list=[[a,b,c]]
-		if fine:
+		if fine and Quality.now().detail:
 			var ab=(a+b).normalized()
 			var bc=(b+c).normalized()
 			var ca=(c+a).normalized()
@@ -127,8 +142,6 @@ func skirt(y,high,wide,low,top,swing,key):
 		var hem=Color(low).lightened(.05*rnd(i+key))
 		tri(tip,p[1],p[0],[Color(top),hem,Color(low)],[swing,swing*.8,swing*.8],Vector3(0,y,0),.3)
 		tri(tip,p[2],p[1],[Color(top),Color(low),hem],[swing,swing*.8,swing*.8],Vector3(0,y,0),.3)
-		tri(p[0],p[1],Vector3(0,y+high*.25,0),Color(low).darkened(.35),[swing,swing,swing])
-		tri(p[1],p[2],Vector3(0,y+high*.25,0),Color(low).darkened(.35),[swing,swing,swing])
 
 func conifer(low,top,tiers,wide,tall,snow=false):
 	limb(Vector3.ZERO,Vector3(0,1.3,0),.2,.15,"6e4c34",7)
@@ -147,8 +160,8 @@ func blade(root,way,high,wide,low,top,swing):
 	var side=Vector3(-way.z,0,way.x).normalized()*wide
 	var mid=root+way*.35+Vector3.UP*high*.6
 	var tip=root+way+Vector3.UP*high
-	tri(root-side,root+side,mid,[Color(low),Color(low),Color(top)],[0.,0.,swing*.4],root-Vector3.UP*2,.8)
-	tri(mid-side*.5,mid+side*.5,tip,[Color(top),Color(top),Color(top).lightened(.08)],[swing*.4,swing*.4,swing],root-Vector3.UP*2,.8)
+	tri(root-side,root+side,mid,[Color(low),Color(low),Color(top)],[0.,0.,swing*.4],root-Vector3.UP*2,.8,true)
+	tri(mid-side*.5,mid+side*.5,tip,[Color(top),Color(top),Color(top).lightened(.08)],[swing*.4,swing*.4,swing],root-Vector3.UP*2,.8,true)
 
 func tuft(low,top,count,high,wide):
 	for i in count:
@@ -226,8 +239,8 @@ func willow():
 			var long=(1.15+1.05*rnd(k*3+i*11))*(1. if i else .7)
 			var side=Vector3(-out.z,0,out.x)*(.15+.07*rnd(k))
 			var end=top+out*.1+Vector3.DOWN*long
-			tri(top-side,top+side,end+side*.35,[Color("7f9f52"),Color("8bab59"),Color("a0bd63")],[.05,.05,.17],m,.6)
-			tri(top-side,end+side*.35,end-side*.35,[Color("7f9f52"),Color("a0bd63"),Color("94b25c")],[.05,.17,.17],m,.6)
+			tri(top-side,top+side,end+side*.35,[Color("7f9f52"),Color("8bab59"),Color("a0bd63")],[.05,.05,.17],m,.6,true)
+			tri(top-side,end+side*.35,end-side*.35,[Color("7f9f52"),Color("a0bd63"),Color("94b25c")],[.05,.17,.17],m,.6,true)
 		i+=1
 
 func rock():
@@ -272,7 +285,7 @@ func pad(p,r,turn):
 	for k in 9:
 		var u=turn+.25+k*(TAU-.5)/9
 		var v=turn+.25+(k+1)*(TAU-.5)/9
-		tri(p,p+Vector3(cos(v)*r,.012,sin(v)*r),p+Vector3(cos(u)*r,.012,sin(u)*r),[Color("8fb04f"),Color("7ea24a"),Color("7ea24a")],[0.,0.,0.],p-Vector3.UP*3,1.)
+		tri(p,p+Vector3(cos(v)*r,.012,sin(v)*r),p+Vector3(cos(u)*r,.012,sin(u)*r),[Color("8fb04f"),Color("7ea24a"),Color("7ea24a")],[0.,0.,0.],p-Vector3.UP*3,1.,true)
 func lily():
 	pads()
 	for ring in 2:
@@ -282,7 +295,7 @@ func lily():
 			var side=Vector3(-out.z,0,out.x)*.06
 			var p=Vector3(.1,.05,.06)
 			var tip=p+out*(.24-.09*ring)+Vector3.UP*(.12+.1*ring)
-			tri(p-side,tip,p+side,[Color("e8a9bd"),Color("fdf3f3"),Color("e8a9bd")],[0.,0.,0.],p-Vector3.UP,.6)
+			tri(p-side,tip,p+side,[Color("e8a9bd"),Color("fdf3f3"),Color("e8a9bd")],[0.,0.,0.],p-Vector3.UP,.6,true)
 	lump(Vector3(.1,.12,.06),Vector3(.05,.05,.05),"f2bf4c","ffd97a",false,.1)
 
 # Fallen leaves on the ground, in the colours of the trees above.
@@ -294,5 +307,5 @@ func leaves():
 		var c=Color(["cf7a38","e0a445","b5532f","d9bd55"][i%4])
 		var u=Vector3(cos(a),0,sin(a))*s
 		var v=Vector3(-u.z,.02,u.x)*.7
-		tri(p-u,p+v,p+u,c,[0.,0.,0.],p-Vector3.UP*3,1.)
-		tri(p-u,p+u,p-v,c.darkened(.1),[0.,0.,0.],p-Vector3.UP*3,1.)
+		tri(p-u,p+v,p+u,c,[0.,0.,0.],p-Vector3.UP*3,1.,true)
+		tri(p-u,p+u,p-v,c.darkened(.1),[0.,0.,0.],p-Vector3.UP*3,1.,true)
