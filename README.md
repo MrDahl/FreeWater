@@ -30,7 +30,7 @@ Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.
 
 ## Testing and Android
 
-From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. The application ID is dk.marcdahl.freewater.angling, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
+From godot/ run `godot --headless -- test` to check the opening progression. The GitHub Actions workflow runs tests and captures in-engine views of all four waters. Only a manual run of FreeWater Godot signs an ARM64/x86_64 test APK. Run on `main`, it also replaces the [newest test build](https://github.com/MrDahl/FreeWater/releases/download/test/FreeWater.apk). The repository secret `TEST_KEY` holds the key for test builds. It is never used for a shop. The application ID is dk.marcdahl.freewater.angling, separate from the [legacy web build](WEB.md). No account, external assets or internet permission are required to play.
 
 The Godot build starts with a new save. Progress is stored in user://harbor.save. Uninstalling clears that data. Debug keys are temporary and can differ between CI runs. This prototype does not yet include every feature of the web edition.
 
