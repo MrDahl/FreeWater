@@ -35,6 +35,7 @@ func _ready():
 	boat=world.boat
 	add_child(rod)
 	rod.setup(world.cam,boat,world.land)
+	rod.angler=world.angler
 	rod.caught.connect(landed)
 	rod.message.connect(menus.say)
 	rod.changed.connect(menus.refresh)

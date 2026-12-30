@@ -12,7 +12,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | done | Forest lake: one hand-shaped shore with paths, hut, brook and bridge instead of round islands | The four shore functions in `scenery.gd` match what is drawn, and tests pass |
 | review | Clear shallows with stones, sunken logs and plants, fading to deep water | Float, line and fish are easy to see on a phone |
 | review | Four distinct maps and persistent supplies | Travel never resets pickups, each bundle gives 1–2 wood |
-| next | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
+| review | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
 | next | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
 
 ## Claude
