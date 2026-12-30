@@ -255,6 +255,25 @@ func capture():
 		for dot in rod.dots:dot.hide()
 		cam.position = boat.position + Vector3(.35,1.9,.45) + cam.basis.z*46.
 		await shot("seated" if sitting else "standing")
+	# The fittings from close by, whole and hurt, and Finn by his fire.
+	data.hour=12.
+	game.daylight.sheet.hide()
+	boat.visible=true
+	game.world.angler.set_seated(false)
+	cam.size=6.4
+	cam.rotation_degrees=Vector3(-43,-19,0)
+	boat.rotation.y=.9
+	for look in [["fit_simple",0.,1,1],["fit_full",0.,2,3],["fit_hurt",.5,0,2],["fit_wreck",.95,2,3]]:
+		data.up={"boat":look[3],"fenders":look[2],"sonar":mini(2,look[2]),"lamp":int(look[2]>0)}
+		data.hull=look[1]
+		game.apply_gear()
+		cam.position=boat.position+Vector3.UP*.8+cam.basis.z*46.
+		await shot(look[0])
+	data.chapter=1
+	game.finn.animate(.1,data,boat.position)
+	cam.size=7.
+	cam.position=game.finn.position+Vector3(.8,.5,0)+cam.basis.z*46.
+	await shot("finn_fire")
 	print("PREVIEW_OK")
 	get_tree().quit()
 
@@ -1212,6 +1231,39 @@ func test_upgrades():
 		counts.append(cabin.get_child_count())
 		for child in cabin.get_children():child.free()
 	cabin.free()
+	# The boat shows how it is doing, and is whole again after a patch.
+	var kept=[data.up.duplicate(),data.hull,data.wood,data.chapter]
+	data.up={"boat":2}
+	data.hull=0.
+	game.fittings.fit(data)
+	var fittings=game.fittings
+	assert(fittings.model.mesh.get_surface_count()==0 and fittings.hull==game.world.hull)
+	var sizes=[0]
+	for add in [["fenders",1],["fenders",2],["sonar",1],["sonar",2],["lamp",1]]:
+		data.up[add[0]]=add[1]
+		fittings.fit(data)
+		sizes.append(fittings.model.mesh.surface_get_array_len(0))
+		assert(sizes[-1]>sizes[-2])
+	for hurt in [.3,.6,.9]:
+		data.hull=hurt
+		fittings.fit(data)
+		sizes.append(fittings.model.mesh.surface_get_array_len(0))
+		assert(sizes[-1]>sizes[-2] and game.world.hull.position.y<0)
+	data.wood=9
+	game.patch()
+	assert(data.hull==0 and game.world.hull.position.y==0 and fittings.model.mesh.surface_get_array_len(0)==sizes[5])
+	# Finn sits on land by the fire, but only once they have met.
+	game.travel(0)
+	assert(game.world.land.is_land(game.finn.position,0.))
+	for chapter in [0,1,6]:
+		data.chapter=chapter
+		game.finn.animate(.1,data,boat.position)
+		assert(game.finn.visible==(chapter>0))
+	data.up=kept[0]
+	data.hull=kept[1]
+	data.wood=kept[2]
+	data.chapter=kept[3]
+	game.apply_gear()
 	print("VISIBLE_UPGRADES_OK")
 
 # The day goes round, every hour can be reached by the fire, and no fish is ever out of reach.
