@@ -8,7 +8,7 @@ var motion=PackedVector2Array()
 
 func dress(f,at_sea):
 	var special=at_sea and f.id>=5
-	f.body.visible=not special
+	f.body.visible=not special and not (f.has("skin") and f.skin.visible)
 	f.tail.visible=not special
 	if not special:
 		if f.has("legend"):f.legend.hide()

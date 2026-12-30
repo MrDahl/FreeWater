@@ -32,7 +32,8 @@ func setup():
 	sun.light_color=Color("fff3db")
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=72
-	sun.shadow_opacity=.47
+	sun.shadow_opacity=.42
+	sun.shadow_blur=1.6
 	add_child(sun)
 	var sea=MeshInstance3D.new()
 	sea.mesh=PlaneMesh.new()
@@ -93,7 +94,7 @@ func rebuild(area,levels,hut_level=0):
 	surface.set_shader_parameter("bank_depth",depth_maps[area])
 	surface.set_shader_parameter("open_sea",area==4)
 	surface.set_shader_parameter("depth_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
-	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.20,.46,.39),Vector3(.14,.37,.57),Vector3(.26,.34,.27),Vector3(.10,.24,.36)][area])
+	surface.set_shader_parameter("deep_color",[Vector3(.34,.49,.56),Vector3(.29,.48,.47),Vector3(.25,.44,.57),Vector3(.31,.41,.37),Vector3(.13,.28,.40)][area])
 
 func restore_supplies(wood,now):
 	for i in logs.size():

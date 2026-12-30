@@ -65,7 +65,7 @@ var normals := PackedVector2Array()
 
 func _init(index=0):
 	area=index
-	bank=[FOREST,BROOK,ALPINE,MARSH,SEA][area]
+	bank=soften([FOREST,BROOK,ALPINE,MARSH,SEA][area]) if area!=4 else SEA
 	supplies=SUPPLIES[area]
 	decks=[PIER,BRIDGE] if area==0 else []
 	min_z=BRIDGE.end.y+CLEARANCE if area==0 else -INF
@@ -76,15 +76,45 @@ func _init(index=0):
 		var outgoing = (bank[(i+1)%bank.size()]-a).normalized()
 		normals.append((incoming+outgoing).normalized().rotated(PI*.5))
 
+# Round the corners a little, so a shore looks washed by water. The coast stays ragged.
+static func soften(points):
+	for round in 2:
+		var smooth=[]
+		for i in points.size():
+			var a: Vector2=points[i-1]
+			var b: Vector2=points[i]
+			var cut=minf(.25,1.1/a.distance_to(b)) if round==0 else .25
+			smooth.append(a.lerp(b,cut))
+			smooth.append(b.lerp(a,cut))
+		points=smooth
+	return points
+
 static func xz(p):
 	return Vector2(p.x,p.z)
 
 static func xyz(p,y=0.):
 	return Vector3(p.x,y,p.y)
 
+# The ground in shore.gd is measured once, and then answers most questions here at once.
+const CELL=.85
+const FIELD=Rect2(-62,-40,124,102)
+static var gaps={}
+
+# Metres to the shore, give or take one. Positive on land. 0 when nobody has measured.
+func rough(q):
+	if not gaps.has(area):return 0.
+	var x=roundi((q.x-FIELD.position.x)/CELL)
+	var y=roundi((q.y-FIELD.position.y)/CELL)
+	var wide=int(FIELD.size.x/CELL)+1
+	if x<0 or y<0 or x>=wide or y*wide+x>=gaps[area].size():return 0.
+	return gaps[area][y*wide+x]
+
 func blocked(q,margin):
 	for deck in decks:
 		if deck.grow(margin).has_point(q):return true
+	var gap=rough(q)
+	if gap>1.2:return true
+	if gap<-1.2-margin:return false
 	if not Geometry2D.is_point_in_polygon(q,outline):return true
 	for i in bank.size():
 		var foot=Geometry2D.get_closest_point_to_segment(q,bank[i-1],bank[i])
@@ -98,6 +128,8 @@ func open_water(a,b):
 	var start=xz(a)
 	var end=xz(b)
 	if blocked(start,.05) or blocked(end,.5):return false
+	# Nothing can be in the way when the shore is farther off than the end of the line.
+	if decks.is_empty() and -rough(start)-1.2>start.distance_to(end):return true
 	for i in bank.size():
 		if Geometry2D.segment_intersects_segment(start,end,bank[i-1],bank[i])!=null:return false
 	for deck in decks:
@@ -157,49 +189,6 @@ func steer(step):
 		if local.y>=min_z and not blocked(local,CLEARANCE):
 			return xyz(local)
 	return safe
-
-func terrain(scene):
-	var mesh=SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rim=PackedVector2Array()
-	for i in bank.size():
-		rim.append(bank[i]-normals[i]*.76)
-	for i in bank.size():
-		var a=xyz(bank[i-1],-.01)
-		var b=xyz(bank[i],-.01)
-		var c=xyz(rim[i],.82)
-		var d=xyz(rim[i-1],.82)
-		triangle(mesh,a,b,c,["d7ba88","c7a576","777f8b","706752","5f6568"][area])
-		triangle(mesh,a,c,d,["e2c89d","e1c693","99a3ac","847c59","7c8282"][area])
-	# Split the outside meadow into two simple polygons along the lake's extremities.
-	var west=rim[0]
-	var split=0
-	for i in rim.size():
-		if rim[i].x>rim[split].x:split=i
-	var east=rim[split]
-	var north=rim.slice(0,split+1)
-	north.append_array(PackedVector2Array([Vector2(95,east.y),Vector2(95,-95),Vector2(-95,-95),Vector2(-95,west.y)]))
-	var south=rim.slice(split)
-	south.append_array(PackedVector2Array([west,Vector2(-95,west.y),Vector2(-95,95),Vector2(95,95),Vector2(95,east.y)]))
-	for poly in [north,south]:
-		var indices=Geometry2D.triangulate_polygon(poly)
-		assert(indices.size()>0)
-		for j in range(0,indices.size(),3):
-			triangle(mesh,xyz(poly[indices[j]],.82),xyz(poly[indices[j+1]],.82),xyz(poly[indices[j+2]],.82),["929f62","ad9958","aab9bc","71805b","7d8d62"][area])
-	var surface=MeshInstance3D.new()
-	surface.mesh=mesh.commit()
-	var mat=StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.vertex_color_is_srgb=true
-	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	surface.material_override=mat
-	scene.add_child(surface)
-
-func triangle(mesh,a,b,c,tint):
-	var n=(b-a).cross(c-a).normalized()
-	mesh.set_normal(n if n.y>0 else -n)
-	mesh.set_color(Color(tint))
-	for v in [a,b,c]:mesh.add_vertex(v)
 
 # One metre spans four texels. Bake the distance to the nearest bank once,
 # independently of the camera and of the current building level.

@@ -23,6 +23,7 @@ var people=preload("res://people_boats.gd").new()
 var visiting=-1 # Whose boat he is sailing to
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
+var life=preload("res://life.gd").new()
 var finn=preload("res://finn.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
@@ -56,6 +57,8 @@ func _ready():
 	boat.add_child(fittings)
 	fittings.hull=world.hull
 	add_child(finn)
+	add_child(life)
+	life.splashed.connect(func(p):rod.ripple(p,1.3))
 	add_child(rod)
 	rod.setup(world.cam,boat,world.land)
 	rod.angler=world.angler
@@ -91,6 +94,7 @@ func travel(area):
 	rod.land=world.land
 	rod.water=area
 	people.arrive(area,world.land,data)
+	life.arrive(area,world.land)
 	visiting=-1
 	if area==0:mend()
 	apply_gear()
@@ -116,6 +120,7 @@ func apply_gear():
 	rod.kit=data.rod
 	rod.quick=Progress.value(data,"hut")
 	rod.odds=Progress.odds(data,data.area)
+	rod.known=data.journal
 	rod.glow=Progress.value(data,"lamp")
 	rod.snag=Scrap.CHANCE if Progress.finds_scrap(data) else 0.
 	world.fit_boat(data.up.boat)
@@ -457,6 +462,10 @@ func landed(id,weight):
 	else:data.bag.append({"name":species,"price":price})
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
+	if fresh:
+		# From now on he knows them by sight.
+		for f in rod.school:
+			if f!=rod.quarry:rod.dress(f)
 	data.totals[area]+=1
 	data.ping=mini(PING_FISH,data.ping+1)
 	for who in Quests.caught(data,area,id,weight):
@@ -608,6 +617,7 @@ func _process(dt):
 	world.animate(elapsed,moving,target,angle)
 	people.animate(dt)
 	finn.animate(dt,data,boat.position)
+	if DisplayServer.get_name()!="headless":life.animate(dt,rod.stand,rod.state!=Rod.IDLE)
 	if visiting>=0 and not menus.is_open() and rod.state==Rod.IDLE:
 		if people.spots[visiting].distance_to(boat.position)<3.4:
 			var who=visiting

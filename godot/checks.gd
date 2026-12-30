@@ -852,7 +852,7 @@ func test_story():
 		assert(rod.school[0].id!=id)
 	assert(rod.silhouettes.models.size()==3)
 	var ordinary=rod.school[0]
-	assert(ordinary.body.visible and ordinary.tail.visible and not ordinary.legend.visible)
+	assert(ordinary.body.visible!=(ordinary.has("skin") and ordinary.skin.visible) and ordinary.tail.visible and not ordinary.legend.visible)
 	# At night a legend carries its own light, and other fish do not.
 	var dim=game.daylight.lamps(game).size()
 	ordinary.id=6
@@ -1285,6 +1285,37 @@ func test_upgrades():
 	data.wood=kept[2]
 	data.chapter=kept[3]
 	game.apply_gear()
+	# Trees stand on dry land, clear of the view, and there is enough of everything.
+	var Flora=preload("res://flora.gd")
+	for area in 5:
+		game.world.rebuild(area,data.levels)
+		var shore=preload("res://shore.gd").new(game.world.land.lake)
+		var trees=0
+		var plants=0
+		for bed in Flora.planted[area]:
+			for place in Flora.planted[area][bed]:
+				plants+=1
+				if not Flora.WOODS[area].has(bed[0]):continue
+				trees+=1
+				var q=Vector2(place.origin.x,place.origin.z)
+				assert(shore.reach(q)>1. and place.origin.y>.5)
+		print("%s: %d trees, %d plants"%[Fish.PLACES[area],trees,plants])
+		assert(trees>40 and plants>300 and plants<3500)
+		# What looks like land is land: the ground crosses the water level at the shore.
+		for p in game.world.land.lake.bank:
+			if absf(p.x)<60 and absf(p.y)<60:assert(absf(shore.height(p))<.06)
+	# A fish he has caught shows its colours. The others are shadows.
+	rod.known={"Perch":1}
+	for id in 2:
+		var f=rod.school[id]
+		f.id=id
+		f.kind=Fish.info(0,id)
+		rod.dress(f)
+		assert(f.body.visible==(id==0) and (id==0 or f.skin.visible))
+	game.world.rebuild(0,data.levels)
+	game.loaded_area=-1
+	game.travel(0)
+	print("LIVING_WORLD_OK")
 	print("VISIBLE_UPGRADES_OK")
 
 # The day goes round, every hour can be reached by the fire, and no fish is ever out of reach.

@@ -15,6 +15,7 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - Three people wait in their boats in every water, marked with **!**. Tap one to sail over. They ask for fish, scrap, wood or, from chapter 3, a scan of marked spots with the sonar. Every favour gives a piece of the torn map to the next water. Lay the pieces yourself under **Quests**. At sea, complete the chart and fully upgrade your gear to meet the legends.
 - A chapter is done when you have caught all eight species there, the map is whole and you have the upgrades it asks for. Species you miss grow more likely the longer you look.
 - A day lasts 16 minutes and only passes while you are outside. Every fish bites at every hour, but each has one part of the day when it bites more. The fish book and Finn know when. **Sit by the fire**, in the hut or by tapping it, to wait for dawn, midday, dusk or night. Time can be stopped in **Settings**.
+- A fish he has never caught is only a shadow. Once the species is in the book, it shows its colours in the water.
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
 - Finn's boat adds room for 2 fish, and every new hull adds 2 more.

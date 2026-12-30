@@ -15,6 +15,10 @@ func build(scene):
 	signpost(Vector3(-1.72,.82,-.94))
 	tackle(Vector3(-3.64,.92,4.35))
 	lamp(Vector3(-3.34,.92,2.52))
+	chair(Vector3(-4.55,.82,-1.55),-.85)
+	bench(Vector3(-.95,.82,-3.35))
+	barrel(Vector3(-5.05,.82,-3.95))
+	shovel(Vector3(-1.32,.82,-3.62))
 	hull(Vector3(-10.95,.82,1.56),-1.10,false)
 	hull(Vector3(9.42,.82,.16),1.75,true)
 
@@ -48,6 +52,30 @@ func hull(center,yaw,canoe):
 		land.part(frame*Vector3(0,.32,-3*step),Vector3(.92,.62,.11),OAK,"box",Vector3(0,yaw,0))
 	beam(frame*Vector3(-.32,.68,-1.15),frame*Vector3(.29,.68,.94),.068,.068,CUT)
 	beam(frame*Vector3(.29,.68,.94),frame*Vector3(.44,.68,1.46),.226,.075,OAK)
+
+# The green chair that Finn says he found.
+func chair(p,yaw):
+	var frame=Transform3D(Basis(Vector3.UP,yaw),p)
+	var turn=Vector3(0,yaw,0)
+	land.part(frame*Vector3(0,.52,0),Vector3(.72,.07,.62),"4f7a52","box",turn)
+	land.part(frame*Vector3(0,.95,-.34),Vector3(.72,.78,.07),"5b8a5c","box",turn+Vector3(-.16,0,0))
+	for side in [-1,1]:
+		beam(frame*Vector3(side*.36,.02,.32),frame*Vector3(side*.36,1.34,-.42),.06,.06,IRON)
+		beam(frame*Vector3(side*.36,.02,-.34),frame*Vector3(side*.36,.78,.34),.06,.06,IRON)
+		beam(frame*Vector3(side*.4,.8,-.3),frame*Vector3(side*.4,.8,.36),.12,.06,"4f7a52")
+
+func bench(p):
+	land.part(p+Vector3.UP*.45,Vector3(1.35,.09,.42),OAK)
+	for side in [-1,1]:land.part(p+Vector3(side*.52,.21,0),Vector3(.11,.42,.36),BARK)
+
+func barrel(p):
+	land.part(p+Vector3.UP*.45,Vector3(.68,.9,.68),"80603f","post")
+	for y in [.2,.7]:land.part(p+Vector3.UP*y,Vector3(.73,.07,.73),IRON,"post")
+	land.part(p+Vector3.UP*.9,Vector3(.56,.03,.56),"5d8a94","post")
+
+func shovel(p):
+	beam(p+Vector3(0,.15,.1),p+Vector3(.1,1.55,-.12),.05,.05,OAK)
+	land.part(p+Vector3(0,.16,.12),Vector3(.26,.36,.05),"8a9296","box",Vector3(-.15,0,0))
 
 func stack(base):
 	for i in 3:
