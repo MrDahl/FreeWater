@@ -3,7 +3,12 @@ var materials = {}
 var meshes = {}
 var root: Node3D
 var rng = RandomNumberGenerator.new()
-var coast = PackedVector3Array([Vector3(-3,-4,6.6),Vector3(20,-12,4),Vector3(-25,7,5),Vector3(11,25,4),Vector3(-10,-29,5)])
+var lake=preload("res://forest_lake.gd").new()
+
+func is_land(p,margin=.5):return lake.is_land(p,margin)
+func open_water(a,b):return lake.open_water(a,b)
+func sail_target(p):return lake.sail_target(p)
+func steer(next):return lake.steer(next)
 
 func part(pos, size, tint, kind="box", rot=Vector3.ZERO):
 	if not meshes.has(kind):
@@ -31,25 +36,12 @@ func part(pos, size, tint, kind="box", rot=Vector3.ZERO):
 	obj.scale=size
 	return obj
 
-func palm(p,h):
-	for i in 5:
-		part(p+Vector3(i*.106,.35+i*.61,0)*h,Vector3(.42-i*.032,.69,.38)*h,["975337","b46e40"][i%2],"rock",Vector3(0,0,-.17))
-	for i in 9:
-		var a=i*TAU/9
-		var axis=Vector3(sin(a),0,cos(a))
-		var c=["388c44","77bb32","a0cf40"][i%3]
-		var tip=p+Vector3(.46,3.2,0)*h
-		part(tip+axis*.65*h,Vector3(.64,.16,1.53)*h,c,"rock",Vector3(-.26,a,0))
-		part(tip+(axis*1.78+Vector3.UP*.08)*h,Vector3(.49,.12,1.1)*h,c,"rock",Vector3(.55,a,0))
-	for i in 3:
-		part(p+Vector3(.26+.2*i,2.95,.23)*h,Vector3.ONE*.35*h,"844625","rock")
-
 func house(p,roof,wall):
 	part(p+Vector3(0,.95,0),Vector3(3.1,1.9,2.42),wall)
 	for side in [-1,1]:
 		part(p+Vector3(side*.86,2.18,0),Vector3(2.16,.22,3.13),roof,"box",Vector3(0,0,-side*.52))
 		for j in 6:
-			part(p+Vector3(side*.86,2.30,-1.47+j*.57),Vector3(2.14,.055,.065),"ffbd76","box",Vector3(0,0,-side*.52))
+			part(p+Vector3(side*.86,2.30,-1.47+j*.57),Vector3(2.14,.055,.065),"baa082","box",Vector3(0,0,-side*.52))
 		part(p+Vector3(side*.99,1.05,1.24),Vector3(.63,.78,.08),"185366")
 		part(p+Vector3(side*.99,1.05,1.3),Vector3(.064,.8,.08),"fff1c8")
 		part(p+Vector3(side*1.48,.93,1.24),Vector3(.16,1.88,.16),"774733")
@@ -57,53 +49,69 @@ func house(p,roof,wall):
 	part(p+Vector3(0,.8,1.24),Vector3(.82,1.62,.12),"644333")
 	part(p+Vector3(.23,.66,1.32),Vector3.ONE*.12,"ffcc61")
 	part(p+Vector3(.98,2.44,-.6),Vector3(.46,1.42,.51),"855548")
-	for i in 9:
-		part(p+Vector3(-1.36+i*.34,1.78,1.66),Vector3(.34,.1,.91),["fff6cd",roof][i%2],"box",Vector3(.23,0,0))
+	for i in 12:
+		part(p+Vector3(-1.42+i*.256,.96,1.215),Vector3(.028,1.88,.028),"765038")
+	for i in 3:
+		part(p+Vector3(0,.1+i*.11,1.8-i*.22),Vector3(1.25,.17,.4),"99734d")
 
-func island(x,z,r,home,area):
-	var base=Vector3(x,0,z)
-	var width=r*2.52 if home else r*2.03
-	part(base,Vector3(width,1.06,2.04*r),"ffe3a2" if area!=2 else "eafaff","sand")
-	part(base+Vector3(0,.65,-r*.18),Vector3(width*.87,.4,r*1.46),["a0d45c","72b76a","ccf3ff","d8ac58"][area],"sand")
-	for i in 42:
-		var a=rng.randf()*TAU
-		if home and absf(a-PI)>1.67: continue
-		var pos=base+Vector3(sin(a)*width*.46,.25,cos(a)*r*.94)
-		var k=rng.randf_range(.33,1.67)
-		part(pos,Vector3(k,k*.85,k*1.23),["69777b","91968a","c3bb97"][i%3],"rock",Vector3(.16,a,.13))
-	for i in 22:
-		var a=rng.randf()*TAU
-		if home and cos(a)>.14: continue
-		var pos=base+Vector3(sin(a)*width*.341,.87,cos(a)*r*.61)
-		part(pos,Vector3(1.34,.83,1.1),["58a143","8ec13e","438a42"][i%3],"rock")
-		part(pos+Vector3(.3,.4,.18),Vector3(.25,.23,.25),["ff9167","fff2a1"][i%2],"rock")
-	for i in range(7 if home else 4):
-		var a=1.42+i*.56 if home else i*1.66
-		var pos=base+Vector3(sin(a)*width*.295,.85,cos(a)*r*.52)
-		var h=rng.randf_range(.68,1.28)
-		if area==0 or area==3: palm(pos,h)
-		else:
-			part(pos,Vector3(.37,2,.37),"99583e","post")
-			for j in 3:
-				part(pos+Vector3.UP*(1.46+j*.88)*h,Vector3(2.35-j*.44,2.6,2.35-j*.44)*h,"f1ffff" if area==2 and j else "23755a","cone")
-	if not home: return
+func path(points):
+	for i in range(1,points.size()):
+		var d=points[i]-points[i-1]
+		var mid=points[i-1]+d*.5
+		part(lake.xyz(mid,.825),Vector3(1.15,.025,d.length()+.42),"cbb48b","box",Vector3(0,atan2(d.x,d.y),0))
+		part(lake.xyz(points[i],.83),Vector3(1.26,.025,1.26),"cbb48b","post")
+
+func forest():
+	path([Vector2(-13,-1),Vector2(-8,-2),Vector2(-4,-1.6),Vector2(-1,-2),Vector2(1.8,-3.3)])
+	path([Vector2(-3,1.4),Vector2(-3,-1.6),Vector2(-3,-3.4)])
+	path([Vector2(6,-3.3),Vector2(8,-2.5),Vector2(10,-1),Vector2(15,-3)])
+	for i in 13:
+		var x=1.8+i*.38
+		var h=.94+.4*sin(PI*i/12.)
+		part(Vector3(x,h,-3.3),Vector3(.365,.17,1.72),["916b48","a87f54"][i%2])
+		for side in [-1,1]:
+			if i%3==0:part(Vector3(x,h+.23,-3.3+side*.78),Vector3(.14,1.68,.14),"63432e")
+			part(Vector3(x,h+.93,-3.3+side*.78),Vector3(.42,.12,.12),"856243","box",Vector3(0,0,.24*cos(PI*i/12.)))
 	for i in 17:
-		part(Vector3(-3,.66,.2+i*.43),Vector3(2.37,.22,.405),["a65e35","cc8549","d79652"][i%3])
+		part(Vector3(-3,.84,.2+i*.43),Vector3(2.36,.16,.414),["977050","aa835b","b39065"][i%3])
 	for i in 5:
 		for side in [-1,1]:
-			var p=Vector3(-3+side*1.14,.47,.3+i*1.71)
-			part(p,Vector3(.26,1.52,.26),"74422a","post")
-			part(p+Vector3.UP*.6,Vector3(.3,.16,.3),"ffdda2","post")
-	for i in 9:
-		part(Vector3(-6+i*.81,.86,-2+sin(i*.67)),Vector3(.8,.08,.56),"e4c995","rock")
-	for i in 3:
-		var p=Vector3(-5.1-i*.66,.93,.01+i*.21)
-		part(p,Vector3(.64,.85,.66),"ae663b","post")
-		for y in [-.22,.22]:part(p+Vector3.UP*y,Vector3(.68,.09,.69),"48414a","post")
-	person(Vector3(-3,.78,5.3),"e36333")
-	part(Vector3(-3.78,1.97,4.7),Vector3(.07,2.5,.07),"68422f")
-	part(Vector3(-3.78,3,4.7),Vector3(.85,.51,.08),"ffb12d")
-	
+			var p=Vector3(-3+side*1.08,.54,.35+i*1.69)
+			part(p,Vector3(.22,1.65,.22),"70492e","post")
+			part(p+Vector3.UP*.61,Vector3(.26,.16,.26),"d4b68a","post")
+	person(Vector3(-3,.92,5.6),"c69942")
+	for i in lake.BANK.size():
+		var a=lake.BANK[i]
+		var b=lake.BANK[i-1]
+		var inland=(b-a).normalized().rotated(PI*.5)
+		for j in ceili(a.distance_to(b)):
+			var q=a.move_toward(b,j)
+			var pos=lake.xyz(q+inland*1.05,.82)
+			if abs(pos.x+3)<1.45 and pos.z>0:continue
+			if abs(pos.z+3.3)<1.1 and pos.x>0 and pos.x<8:continue
+			if j%3==0:
+				part(pos,Vector3(.87,.64,.74),"808177","rock",Vector3(.15,i,.16))
+				part(pos+Vector3.UP*.27,Vector3(.67,.19,.61),"788347","rock")
+			for k in 3:
+				part(pos+Vector3(.11*k,.18,.38),Vector3(.1,.57,.13),"65783d","cone",Vector3(.12*k,0,.42-.36*k))
+			if j%2==0:
+				var reed=lake.xyz(q-inland*.43,.36)
+				part(reed,Vector3(.07,.88,.08),"708046","post")
+				part(reed+Vector3.UP*.53,Vector3(.134,.34,.134),"845436","post")
+	for i in 700:
+		var q=Vector2(rng.randf_range(-48,47),rng.randf_range(-26,49))
+		if abs(q.x)<14 and q.y>-8 and q.y<7:continue
+		if not lake.blocked(q,0) or (q.y<-1 and abs(q.x-4)<3):continue
+		if q.distance_to(lake.xz(sail_target(lake.xyz(q))))<2.1:continue
+		pine(lake.xyz(q,.82),rng.randf_range(.66,1.44))
+	for q in [Vector2(-12,-1),Vector2(-10,-5),Vector2(-8,-7),Vector2(-5,-8),Vector2(-2,-7),Vector2(.6,-7),Vector2(7,-6),Vector2(10,-4),Vector2(12,-2)]:
+		pine(lake.xyz(q,.82),rng.randf_range(.81,1.16))
+
+func pine(p,h):
+	part(p+Vector3.UP*h,Vector3(.41,2.1,.41)*h,"634731","post")
+	for j in 4:
+		part(p+Vector3.UP*(1.85+j*.93)*h,Vector3(3.12-j*.54,2.82-j*.17,3.12-j*.54)*h,["365341","466341","537445","758c4b"][j],"cone")
+
 func person(p,c):
 	part(p+Vector3.UP*.38,Vector3(.56,.78,.5),c,"rock")
 	part(p+Vector3.UP*.93,Vector3.ONE*.48,"eeaf71","post")
@@ -113,10 +121,8 @@ func person(p,c):
 func populate(area,levels):
 	root=self
 	rng.seed=1234+area
-	for i in coast.size():
-		var v=coast[i]
-		island(v.x,v.y,v.z,i==0,area)
-	var lots=[Vector3(-3,.86,-4.65),Vector3(1,.86,-4),Vector3(-7,.86,-4)]
+	forest()
+	var lots=[Vector3(-3,.82,-5),Vector3(-7.3,.82,-5),Vector3(-11.5,.82,-5.7)]
 	for i in 3:
 		var p=lots[i]
 		if levels[i]==0:
@@ -125,7 +131,7 @@ func populate(area,levels):
 			for k in 4:
 				part(p+Vector3(0,.1,k*.3),Vector3(2.1,.19,.26),"c08448")
 		elif i<2:
-			house(p,["d04e30","197c85"][i],"ffe5a0")
+			house(p,["806c60","597069"][i],"b88a5b")
 		else:
 			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["ffedce","c04429"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
@@ -147,6 +153,8 @@ func populate(area,levels):
 		b.multimesh=mm
 		b.material_override=key[1]
 		add_child(b)
+
+	lake.terrain(self)
 
 func boat(node):
 	root=node

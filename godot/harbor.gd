@@ -49,11 +49,11 @@ func _ready():
 	cam.environment=env
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=24.5
-	cam.rotation_degrees=Vector3(-49,0,0)
+	cam.rotation_degrees=Vector3(-43,-19,0)
 	add_child(cam)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-49,-35,0)
-	sun.light_energy=.59
+	sun.light_energy=.45
 	sun.light_color=Color("fff3db")
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=72
@@ -63,7 +63,6 @@ func _ready():
 	sea.mesh=PlaneMesh.new()
 	sea.mesh.size=Vector2(210,210)
 	surface.shader=preload("res://sea.gdshader")
-	surface.set_shader_parameter("coast",land.coast)
 	sea.material_override=surface
 	add_child(sea)
 	add_child(boat)
@@ -93,7 +92,7 @@ func _ready():
 	if args.has("preview"): capture.call_deferred()
 
 func follow():
-	cam.position=boat.position+Vector3(-.8,34.51,23.35)
+	cam.position=boat.position+Vector3(-1.3,0,-5.2)+cam.basis.z*46.
 
 func rebuild():
 	if land.get_parent():remove_child(land)
@@ -101,7 +100,7 @@ func rebuild():
 	land=Landscape.new()
 	add_child(land)
 	land.populate(data.area,data.levels)
-	surface.set_shader_parameter("deep_color",[Vector3(.018,.31,.58),Vector3(.03,.31,.37),Vector3(.13,.33,.61),Vector3(.25,.21,.53)][data.area])
+	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.24,.39,.39),Vector3(.32,.44,.55),Vector3(.37,.40,.48)][data.area])
 
 func travel(area):
 	close()
@@ -110,7 +109,7 @@ func travel(area):
 	target=HOME
 	state=0
 	for i in logs.size():
-		var p=[Vector2(7,5),Vector2(-10,6),Vector2(4,12),Vector2(-6,13),Vector2(11,-4),Vector2(-17,-8),Vector2(18,9),Vector2(-15,19),Vector2(6,-18),Vector2(25,-3),Vector2(-23,-17),Vector2(29,15)][i]
+		var p=land.lake.SUPPLIES[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
 		logs[i].visible=true
 	for w in wake:w.visible=false
@@ -345,14 +344,10 @@ func _unhandled_input(event):
 			if obj.visible and obj.position.distance_to(p)<2.3:
 				target=obj.position*Vector3(1,0,1)
 				return
-		if Vector2(p.x+3,p.z+4).length()<7.:
+		if Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0):
 			build_menu()
 			return
-		target=p.limit_length(42)
-		for v in land.coast:
-			var c=Vector3(v.x,0,v.y)
-			if target.distance_to(c)<v.z+1:
-				target=c+(target-c).normalized()*(v.z+1)
+		target=land.sail_target(p)
 
 func collect(obj):
 	obj.hide()
@@ -377,14 +372,11 @@ func _process(dt):
 	var moving=delta_pos.length()>.12 and not menu
 	if moving:
 		var next=boat.position.move_toward(target,dt*7)
-		for v in land.coast:
-			var c=Vector3(v.x,0,v.y)
-			var stretch=1.25 if v==land.coast[0] else 1.
-			var d=(next-c)/Vector3(stretch,1,1)
-			if d.length()<v.z+.62:
-				next=c+d.normalized()*(v.z+.62)*Vector3(stretch,1,1)
-				if next.distance_to(boat.position)<.01:target=next
-		boat.position=next
+		var safe=land.steer(next)
+		if safe.distance_to(boat.position)>dt*7+.06 or (safe!=next and safe.distance_to(boat.position)<.01):
+			safe=boat.position
+			target=safe
+		boat.position=safe
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043)
 	goal.visible=moving
@@ -406,7 +398,12 @@ func _process(dt):
 		o.position=Vector3(10-(i/5)*7+cos(a)*2.6,.027,9+(i/5)*3+sin(a)*1.6)
 		o.rotation.y=-a
 	bob.visible=state>0
-	bob.position=boat.position+Vector3(0,.22 if state==1 else .03,-3.45).rotated(Vector3.UP,angle)
+	if bob.visible:
+		for i in 12:
+			var end=boat.position+Vector3(0,0,-3.45).rotated(Vector3.UP,angle+i*PI/6)
+			if land.open_water(boat.position,end):
+				bob.position=end+Vector3.UP*(.22 if state==1 else .03)
+				break
 	follow()
 
 func capture():
@@ -420,6 +417,7 @@ func capture():
 	get_tree().quit()
 
 func run_tests():
+	preload("res://lake_checks.gd").run(land)
 	assert(hud.get_rect().encloses(cast.get_rect()))
 	collect(logs[0])
 	assert(data.stage==1 and data.wood==5)
