@@ -533,13 +533,14 @@ func duel(weight,skill):
 		var relax=rod.running or rod.tension>(.88 if skill==1 else .75)
 		seen=seen+1/60. if relax else 0.
 		rod.held=skill==0 or seen<delay
-		rod.tick(1/60.)
+		rod.time+=1/60.
+		rod.tick_fight(1/60.)
 		t+=1/60.
 	var won=rod.state==Rod.LAND
 	rod.reset()
 	return [won,t]
 
-func odds(weight,skill,n=200):
+func odds(weight,skill,n=40):
 	var wins=0
 	var total=0.
 	for i in n:
