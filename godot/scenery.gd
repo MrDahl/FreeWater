@@ -80,7 +80,6 @@ func forest():
 			var p=Vector3(-3+side*1.08,.54,.35+i*1.69)
 			part(p,Vector3(.22,1.65,.22),"70492e","post")
 			part(p+Vector3.UP*.61,Vector3(.26,.16,.26),"d4b68a","post")
-	person(Vector3(-3,.92,5.6),"c69942")
 	for i in lake.bank.size():
 		var a=lake.bank[i]
 		var b=lake.bank[i-1]
@@ -114,12 +113,6 @@ func pine(p,h):
 	part(p+Vector3.UP*h,Vector3(.41,2.1,.41)*h,"634731","post")
 	for j in 4:
 		part(p+Vector3.UP*(1.85+j*.93)*h,Vector3(3.12-j*.54,2.82-j*.17,3.12-j*.54)*h,["365341","466341","537445","758c4b"][j],"cone")
-
-func person(p,c):
-	part(p+Vector3.UP*.38,Vector3(.56,.78,.5),c,"rock")
-	part(p+Vector3.UP*.93,Vector3.ONE*.48,"eeaf71","post")
-	part(p+Vector3.UP*1.15,Vector3(.87,.1,.87),"ffd877","post")
-	part(p+Vector3.UP*1.26,Vector3(.51,.21,.51),"e5a041","post")
 
 func populate(area,levels):
 	root=self
@@ -177,7 +170,6 @@ func boat(node):
 	part(Vector3(0,.64,1.48),Vector3(.55,.84,.53),"233345")
 	part(Vector3(0,1,-.69),Vector3(1.1,.57,.6),"e9fff9")
 	part(Vector3(0,1.41,-.7),Vector3(1.08,.32,.13),"2a889f")
-	person(Vector3(0,.74,.25),"f24e26")
 	for side in [-1,1]:
 		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
 		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"f25727","post")

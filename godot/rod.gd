@@ -16,6 +16,7 @@ const SLACK_LIMIT = 3.2
 var land
 var cam: Camera3D
 var boat: Node3D
+var angler
 var state = IDLE
 var held = false
 var quick = 1.0 # Fishing hut multiplier
@@ -449,7 +450,7 @@ func rod_dir():
 func rod_point(t):
 	var d = rod_dir()
 	var bend = tension * .75 if state == FIGHT else (.35 if state == BITE else 0.0)
-	var p = boat.position + Vector3(0, 1.45, 0) + (d * cos(lift) + Vector3.UP * sin(lift)) * 2.9 * t
+	var p = angler.handle(boat.position + Vector3.UP * .78, d) + (d * cos(lift) + Vector3.UP * sin(lift)) * 2.9 * t
 	return p + (d * .9 - Vector3.UP * 1.3) * bend * t * t
 
 func rod_tip():
@@ -462,6 +463,7 @@ func ribbon(a, b, w1, w2, color):
 		strand.surface_add_vertex(v)
 
 func draw(dt):
+	angler.pose(boat.position + Vector3.UP * .78, rod_dir(), tension if state == FIGHT else 0.)
 	lift = lerpf(lift, {AIM: 2.2, FLY: .55, WAIT: .75, NIBBLE: .75, BITE: .7, FIGHT: 1.15, LAND: 1.5}.get(state, 1.1), minf(1, dt * 11))
 	var active = state >= FLY
 	float_node.visible = active and state != LAND
