@@ -37,19 +37,19 @@ func part(pos, size, tint, kind="box", rot=Vector3.ZERO):
 	obj.scale=size
 	return obj
 
-func house(p,roof,wall):
+func house(p,roof,wall,warm=false,chimney=true):
 	part(p+Vector3(0,.95,0),Vector3(3.1,1.9,2.42),wall)
 	for side in [-1,1]:
 		part(p+Vector3(side*.86,2.18,0),Vector3(2.16,.22,3.13),roof,"box",Vector3(0,0,-side*.52))
 		for j in 6:
 			part(p+Vector3(side*.86,2.30,-1.47+j*.57),Vector3(2.14,.055,.065),"baa082","box",Vector3(0,0,-side*.52))
-		part(p+Vector3(side*.99,1.05,1.24),Vector3(.63,.78,.08),"185366")
+		part(p+Vector3(side*.99,1.05,1.24),Vector3(.63,.78,.08),"ffca72" if warm else "185366")
 		part(p+Vector3(side*.99,1.05,1.3),Vector3(.064,.8,.08),"fff1c8")
 		part(p+Vector3(side*1.48,.93,1.24),Vector3(.16,1.88,.16),"774733")
 	part(p+Vector3(0,2.02,0),Vector3(2.3,.55,2.41),wall)
 	part(p+Vector3(0,.8,1.24),Vector3(.82,1.62,.12),"644333")
 	part(p+Vector3(.23,.66,1.32),Vector3.ONE*.12,"ffcc61")
-	part(p+Vector3(.98,2.44,-.6),Vector3(.46,1.42,.51),"855548")
+	if chimney:part(p+Vector3(.98,2.44,-.6),Vector3(.46,1.42,.51),"855548")
 	for i in 12:
 		part(p+Vector3(-1.42+i*.256,.96,1.215),Vector3(.028,1.88,.028),"765038")
 	for i in 3:
@@ -115,13 +115,13 @@ func pine(p,h):
 	for j in 4:
 		part(p+Vector3.UP*(1.85+j*.93)*h,Vector3(3.12-j*.54,2.82-j*.17,3.12-j*.54)*h,["365341","466341","537445","758c4b"][j],"cone")
 
-func populate(area,levels):
+func populate(area,levels,hut_level=0):
 	root=self
 	rng.seed=1234+area
 	lake=preload("res://forest_lake.gd").new(area)
 	if area==0:
 		forest()
-		buildings(levels)
+		buildings(levels,hut_level)
 		camp=preload("res://lakeside.gd").new()
 		camp.build(self)
 	else:
@@ -132,7 +132,7 @@ func populate(area,levels):
 	lake.terrain(self)
 	if camp:camp.light(self)
 
-func buildings(levels):
+func buildings(levels,hut_level):
 	var lots=[Vector3(-3,.82,-5),Vector3(-7.3,.82,-5),Vector3(-11.5,.82,-5.7)]
 	for i in 3:
 		var p=lots[i]
@@ -141,8 +141,10 @@ func buildings(levels):
 				part(p+Vector3(1.42 if k%2 else -1.42,.38,1 if k<2 else -1),Vector3(.13,.74,.13),"875336")
 			for k in 4:
 				part(p+Vector3(0,.1,k*.3),Vector3(2.1,.19,.26),"c08448")
-		elif i<2:
-			house(p,["806c60","597069"][i],"b88a5b")
+		elif i==0:
+			cabin(p,hut_level)
+		elif i==1:
+			house(p,"597069","b88a5b")
 		else:
 			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e8d4b8","985947"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
@@ -167,17 +169,66 @@ func batch():
 		b.material_override=key[1]
 		add_child(b)
 
-func boat(node):
-	root=node
-	part(Vector3(0,.27,0),Vector3(1.36,.71,2.75),"143d58","hull")
-	part(Vector3(0,.61,0),Vector3(1.44,.19,2.89),"fff6d5","hull")
-	part(Vector3(0,.73,0),Vector3(1.52,.09,3.15),"bc7241","post")
-	part(Vector3(0,.64,1.48),Vector3(.55,.84,.53),"233345")
-	part(Vector3(0,1,-.69),Vector3(1.1,.57,.6),"e9fff9")
-	part(Vector3(0,1.41,-.7),Vector3(1.08,.32,.13),"2a889f")
+func cabin(p,level):
+	house(p,["796c5c","99543b","395e58"][level],["8e7861","ae764d","c0925e"][level],level>0,level>0)
+	if level==0:
+		# Scrap tin over the leak and crossed boards over a cracked pane.
+		for j in 3:
+			part(p+Vector3(-.84,2.34,.42+j*.23),Vector3(1.13,.052,.21),"90958b" if j!=1 else "9b6849","box",Vector3(0,0,.52))
+		for a in [-.58,.58]:
+			part(p+Vector3(.99,1.05,1.36),Vector3(.82,.13,.06),"77563e","box",Vector3(0,0,a))
+		return
+	part(p+Vector3(.98,3.18,-.6),Vector3(.62,.14,.67),"573d34")
 	for side in [-1,1]:
-		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
-		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"f25727","post")
+		part(p+Vector3(side*.99,1.05,1.31),Vector3(.68,.073,.06),"fff1c8")
+		part(p+Vector3(side*.99,.6,1.36),Vector3(.82,.14,.28),"754d39")
+	if level<2:return
+	# A shallow covered porch with a clear path between the planters.
+	for j in 6:
+		part(p+Vector3(0,.15,1.33+.17*j),Vector3(3.43,.16,.16),"98704a")
+	for side in [-1,1]:
+		part(p+Vector3(1.52*side,1.,2.15),Vector3(.14,1.8,.14),"f2dcab")
+		part(p+Vector3(1.08*side,.36,2.16),Vector3(.64,.27,.29),"9e4f32")
+		for j in 3:
+			var bud=p+Vector3(1.08*side+.18*(j-1),.59,2.16)
+			part(bud,Vector3(.28,.29,.26),"68814b","rock")
+			part(bud+Vector3.UP*.13,Vector3.ONE*.142,["efad4c","fae5c4","d97856"][j],"rock")
+	part(p+Vector3(0,1.94,1.91),Vector3(3.77,.16,1.22),"426f66","box",Vector3(.21,0,0))
+	part(p+Vector3(0,1.81,2.51),Vector3(3.8,.12,.1),"edcf93")
+
+func boat(node,level):
+	root=node
+	var width=1.28+.07*level
+	var length=2.68+.21*level
+	var paint=["705041","416958","294f67","963e30"][level]
+	part(Vector3(0,.26,0),Vector3(width,.68,length),paint,"hull")
+	part(Vector3(0,.6,0),Vector3(width+.1,.19,length+.19),"d7bb8a" if level<2 else "fff6d5","hull")
+	part(Vector3(0,.73,0),Vector3(width+.15,.09,length+.32),"a5774c","post")
+	part(Vector3(0,.64,length*.52),Vector3(.49,.78,.47),"303c40")
+	for side in [-1,1]:
+		part(Vector3(side*width*.49,.81,0),Vector3(.09,.15,length*.55),paint)
+		if level==0:
+			part(Vector3(side*.56,.86,.08),Vector3(.068,.073,1.94),"584333","box",Vector3(0,.12*side,0))
+			part(Vector3(side*.68,.86,.99),Vector3(.19,.084,.48),"825032","box",Vector3(0,.12*side,0))
+	if level==0:
+		part(Vector3(0,.84,-.81),Vector3(1.18,.12,.31),"65412e")
+		return
+	# The locker and its brass catch appear with the first extra storage.
+	part(Vector3(0,.91,.89),Vector3(.84,.3,.49),paint)
+	part(Vector3(0,1.09,.89),Vector3(.89,.08,.54),"e9d8b7")
+	part(Vector3(0,1.,1.15),Vector3(.13,.14,.035),"dba13e")
+	if level<2:return
+	part(Vector3(0,1,-.77),Vector3(1.1,.57,.6),"efe6cc")
+	part(Vector3(0,1.41,-.8),Vector3(1.08,.32,.13),"377489")
+	for side in [-1,1]:
+		part(Vector3(side*.75,.77,.07),Vector3(.27,.29,.27),"d97338","post")
+	if level<3:return
+	for side in [-1,1]:
+		for z in [-1.34,-.67]:
+			part(Vector3(side*.47,1.,z),Vector3(.052,.51,.052),"ddd4bd","post")
+		part(Vector3(side*.47,1.26,-1.),Vector3(.062,.066,.78),"ddd4bd")
+	part(Vector3(.56,1.53,.96),Vector3(.053,1.56,.053),"735442","post")
+	part(Vector3(.56,2.13,1.2),Vector3(.05,.29,.48),"efab43")
 
 # Everything here stays below y=0. These shapes have no collision or pickups.
 func shallow_bed():

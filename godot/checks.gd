@@ -57,6 +57,18 @@ func capture():
 	cam.size = 10.5
 	cam.position = Vector3(-5.3,1.,.52)+cam.basis.z*46.
 	await shot("camp")
+	cam.size=6.9
+	for level in 4:
+		game.world.fit_boat(level)
+		cam.position=boat.position+Vector3.UP*.86+cam.basis.z*46.
+		await shot("boat%d"%level)
+		if level<3:
+			game.world.rebuild(0,data.levels,level)
+			cam.position=Vector3(-3,2.,-4.4)+cam.basis.z*46.
+			await shot("cabin%d"%level)
+	game.world.rebuild(0,data.levels,data.up.hut)
+	rod.land=game.world.land
+	game.apply_gear()
 	cam.transform = view
 	cam.size = size
 	menus.show()
@@ -1121,7 +1133,32 @@ func shop_like_a_person(d,area):
 func seat_button():
 	return menus.seat
 
+func test_upgrades():
+	var looks=[]
+	for level in 4:
+		game.world.fit_boat(level)
+		var hull=game.world.hull
+		assert(game.fittings.get_parent()==boat and hull.get_parent()==boat)
+		assert(not looks.has(hull.get_child_count()))
+		looks.append(hull.get_child_count())
+		var first=hull.get_child(0)
+		game.world.fit_boat(level)
+		assert(first==hull.get_child(0))
+	game.apply_gear()
+	assert(game.world.boat_level==data.up.boat)
+	var cabin=preload("res://scenery.gd").new()
+	cabin.root=cabin
+	var counts=[]
+	for level in 3:
+		cabin.cabin(Vector3.ZERO,level)
+		assert(not counts.has(cabin.get_child_count()))
+		counts.append(cabin.get_child_count())
+		for child in cabin.get_children():child.free()
+	cabin.free()
+	print("VISIBLE_UPGRADES_OK")
+
 func run_tests():
+	test_upgrades()
 	test_pier()
 	test_angler()
 	test_waters()

@@ -80,7 +80,7 @@ func travel(area):
 	local_water.enter(data,area)
 	boat.position=World.HOME
 	target=World.HOME
-	world.rebuild(area,data.levels)
+	world.rebuild(area,data.levels,data.up.hut)
 	rod.land=world.land
 	rod.water=area
 	people.arrive(area,world.land,data)
@@ -111,6 +111,7 @@ func apply_gear():
 	rod.odds=Progress.odds(data,data.area)
 	rod.glow=Progress.value(data,"lamp")
 	rod.snag=Scrap.CHANCE if Progress.finds_scrap(data) else 0.
+	world.fit_boat(data.up.boat)
 	fittings.fit(data)
 
 func take_rod(i):
@@ -307,8 +308,8 @@ func sell(total):
 func upgrade(key):
 	if not Progress.buy(data,key):return
 	apply_gear()
-	if data.area==0 and key in ["work","light"]:
-		world.rebuild(0,data.levels)
+	if data.area==0 and key in ["work","light","hut"]:
+		world.rebuild(0,data.levels,data.up.hut)
 		rod.land=world.land
 	if key=="sonar":data.ping=PING_FISH
 	save()

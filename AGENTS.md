@@ -38,7 +38,7 @@ Fishing and sailing know nothing about the shape of the shore. They only call th
 - `scenery.gd`: `is_land(point, margin)`, `open_water(a, b)`, `sail_target(point)` and `steer(next)`.
 - `forest_lake.gd` holds the shape of the lake, and `lake_checks.gd` tests it. `checks.gd` runs both.
 - `people_boats.gd` finds places for the three boats and the sonar marks by itself, using `is_land`, `open_water`, `lake.supplies` and `HOME`. `map_art.gd` draws the maps from `bank` and `outline` in `forest_lake.gd`. `checks.gd` sails to everyone in every water, so redrawing a shore is safe while the tests pass.
-- `world.gd`: `cam`, `land`, `boat`, `logs`, `HOME`, `setup()`, `rebuild(area, levels)`, `restore_supplies(wood, now)`, `sea_point(screen)`, `is_home(point)`, `follow(...)` and `animate(...)`.
+- `world.gd`: `cam`, `land`, `boat`, `logs`, `HOME`, `setup()`, `rebuild(area, levels, hut_level=0)`, `fit_boat(level)`, `restore_supplies(wood, now)`, `sea_point(screen)`, `is_home(point)`, `follow(...)` and `animate(...)`.
 
 Supply restoration reads per-water expiry timestamps. Home only returns the boat to its landing. Each destination uses its own shoreline and supply slots. Water is the plane y = 0. Changing one of these names or meanings needs a line in the pull request and an update here.
 
