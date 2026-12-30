@@ -480,7 +480,10 @@ func test_pier():
 		if absf(sin(a))<.2:assert(rod.aim_ok==(cos(a)>0))
 	assert(open>=11)
 	# Cast by touch from the pier, wait for a bite, and land three fish.
+	# The fish already in the lake were chosen before the seed, so choose them again.
+	# Otherwise about one run in fifteen met a fish too strong for the first rod.
 	rod.rng.seed=11
+	rod.restock(rod.stand)
 	for n in 3:
 		assert(not data.boat)
 		var mark=rod.stand+Vector3(3-n*3,0,6)
