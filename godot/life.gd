@@ -19,6 +19,8 @@ var land
 var smoke=[]
 var ducks=[]
 var birds=[]
+var passing=Vector3.ZERO # Where the flock crosses. Chosen as it sets out, and then it keeps its course.
+var gulls
 var flutter=[]
 var herd=[]
 var drift=[] # Leaves on the brook
@@ -48,7 +50,12 @@ func arrive(where,shape):
 	for home in HOMES.get(area,[]):plume(home[0],.8)
 	if DUCKS[area]!=null:
 		for i in 4:ducks.append(add("drake" if i==0 else ("duck" if i==1 else "duckling")))
-	for i in [5,5,3,4,7][area]:birds.append(add("gull" if area==4 else "bird"))
+	for i in [5,5,3,4,0][area]:birds.append(add("bird"))
+	gulls=null
+	if area==4:
+		gulls=preload("res://gulls.gd").new()
+		add_child(gulls)
+		gulls.settle(land,func(node):return get_parent().world.float_shadow(node,Vector2(1.5,.9)),get_parent().people.spots+land.lake.supplies.map(func(s):return Vector3(s.x,0,s.y)))
 	for i in [5,3,0,6,0][area]:
 		var b=add("dragonfly" if area==3 or i%3==2 else ["butterfly","whitefly"][i%2])
 		var p=Vector2(dice.randf_range(-13,16),dice.randf_range(-3,3) if area!=3 else dice.randf_range(0,14))
@@ -110,32 +117,31 @@ func arrive(where,shape):
 func animate(dt,focus,busy):
 	time+=dt
 	for p in smoke:
-		var t=fposmod(time*.16+p[2],1.)
+		var rise=fposmod(time*.16+p[2],1.)
 		var o=p[0]
-		o.position=p[1]+Vector3(t*1.5+.18*sin(time+p[2]*9.),t*2.7,-t*.3)
-		o.scale=Vector3.ONE*p[3]*(.25+t*.95)
-		o.material_override.albedo_color.a=.42*sin(PI*minf(1.,t*1.15+.08))*(1.-t)
+		o.position=p[1]+Vector3(rise*1.5+.18*sin(time+p[2]*9.),rise*2.7,-rise*.3)
+		o.scale=Vector3.ONE*p[3]*(.25+rise*.95)
+		o.material_override.albedo_color.a=.42*sin(PI*minf(1.,rise*1.15+.08))*(1.-rise)
 	for i in ducks.size():
 		var c=DUCKS[area]
 		var a=time*.13-i*.42
 		var r=c[1]+.35*sin(time*.21+i)
 		ducks[i].position=Vector3(c[0].x+cos(a)*r*1.35,.02+.02*sin(time*2.+i),c[0].y+sin(a)*r)
+		var near=ducks[i].position-focus
+		near.y=0
+		if near.length()<3.2:ducks[i].position+=near.normalized()*(3.2-near.length())
 		ducks[i].rotation.y=-a+PI+.15*sin(time*.7+i)
-	# A flock crosses now and then. Gulls stay and circle.
+	if gulls:gulls.animate(dt,focus)
+	# A flock crosses now and then, on a straight course of its own.
+	var t=fposmod(time,46.)-14.
+	if t<-1.:passing=focus
 	for i in birds.size():
 		var b=birds[i]
-		if area==4:
-			var a=time*(.16+.02*(i%3))+i*2.1
-			b.position=focus+Vector3(cos(a)*(8+i*1.4),7.+.8*(i%3)+.4*sin(time*.6+i),sin(a)*(5+i)-6.)
-			b.rotation.y=-a+PI
-			b.scale.y=.35+.5*sin(time*(3.+i%2)+i) if sin(time*.3+i)>0 else .28
-		else:
-			var t=fposmod(time,46.)-14.
-			var row=(i+1)/2
-			b.position=focus+Vector3(-34+t*4.6-row*1.15,9.5+.15*sin(time*2.+i),5.-t*1.1+(row*.95 if i%2 else -row*.95))
-			b.rotation.y=-PI/2-.24
-			b.scale.y=.25+.75*sin(time*8.+i*.9)
-			b.visible=t>-1. and t<17.
+		var row=(i+1)/2
+		b.position=passing+Vector3(-38+t*4.6-row*1.15,9.5+.15*sin(time*2.+i),5.-t*1.1+(row*.95 if i%2 else -row*.95))
+		b.rotation.y=-PI/2-.24
+		b.scale.y=.25+.75*sin(time*8.+i*.9)
+		b.visible=t>-1. and t<20.
 	for f in flutter:
 		var a=time*.5+f[2]
 		var p=f[1]+Vector3(sin(a)*2.2+sin(a*2.7),0,cos(a*.8)*1.6)
@@ -147,9 +153,9 @@ func animate(dt,focus,busy):
 		h[0].rotation.x=.16*smoothstep(.1,.5,s)+.012*sin(time*5.+h[1])*float(s>.4)
 	if wheel:wheel.rotation.z=-time*.55
 	for l in drift:
-		var t=fposmod(l[1]+time*.011,1.)*(STREAM.size()-1)
-		var k=mini(int(t),STREAM.size()-2)
-		var q=STREAM[k].lerp(STREAM[k+1],t-k)
+		var far=fposmod(l[1]+time*.011,1.)*(STREAM.size()-1)
+		var k=mini(int(far),STREAM.size()-2)
+		var q=STREAM[k].lerp(STREAM[k+1],far-k)
 		l[0].position=Vector3(q.x,.045,q.y+l[2]+.2*sin(time*.6+l[1]*30.))
 		l[0].rotation.y=time*.4+l[1]*20.
 	for m in mist:
@@ -254,9 +260,6 @@ func wings(b,span,deep,body,wing):
 		b.part(null,"box",Vector3(s*span*.27,.14,0),Vector3(span*.56,.03,deep),wing,Vector3(0,s*.12,s*.5))
 		b.part(null,"box",Vector3(s*span*.72,.3,.07),Vector3(span*.45,.025,deep*.66),wing,Vector3(0,s*.35,s*.18))
 func bird(b):wings(b,.75,.24,"4d5a5c","5b696b")
-func gull(b):
-	wings(b,1.,.3,"f6f4ec","e8ebe8")
-	b.part(null,"box",Vector3(0,0,-.34),Vector3(.05,.05,.14),"e8a23c")
 
 func insect(b,wing,span):
 	b.part(null,"box",Vector3(0,.0,0),Vector3(.035,.04,.26),"3f3a33")

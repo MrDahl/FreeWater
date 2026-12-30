@@ -144,7 +144,7 @@ static func goals(data):
 		["%s: %d of 6 pieces"%[Quests.MAPS[area],Quests.bits(data.puzzle[area])],Quests.complete(data,area)]]
 	if area==SEA:
 		var missing=missing_gear(data)
-		if missing!="":list.push_front([missing+", for the legends",false])
+		if missing!="":list.append([missing+", for the legends",false])
 	for key in NEEDS.get(c,{}):
 		var want=NEEDS[c][key]
 		var title=Gear.RODS[want].name if key=="rod" else TRACKS[key].steps[want].name

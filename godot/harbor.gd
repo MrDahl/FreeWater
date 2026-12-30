@@ -444,11 +444,11 @@ func piece_placed(area):
 # Sails up beside someone, or talks at once when already there.
 func visit(who):
 	if not board():return
-	if people.spots[who].distance_to(boat.position)<3.4:
+	if people.spots[who].distance_to(boat.position)<3.8:
 		menus.talk(who)
 		return
 	visiting=who
-	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*2.7
+	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*3.1
 	target=world.land.sail_target(side)
 
 func scan():
@@ -638,7 +638,7 @@ func _process(dt):
 	finn.animate(dt,data,boat.position)
 	if DisplayServer.get_name()!="headless":life.animate(dt,rod.stand,rod.state!=Rod.IDLE)
 	if visiting>=0 and not menus.is_open() and rod.state==Rod.IDLE:
-		if people.spots[visiting].distance_to(boat.position)<3.4:
+		if people.spots[visiting].distance_to(boat.position)<3.8:
 			var who=visiting
 			visiting=-1
 			target=boat.position

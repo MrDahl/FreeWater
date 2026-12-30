@@ -14,6 +14,8 @@ var angler=preload("res://angler.gd").new()
 var surface=ShaderMaterial.new()
 var logs=[]
 var wake=[]
+var churned=0. # How much foam there is behind the boat, 0 to 1
+var last=0.
 var goal
 var zoom=0.
 var focus=Vector3.ZERO
@@ -55,8 +57,13 @@ func setup():
 	angler.setup(land)
 	land.root=self
 	goal=land.part(Vector3.ZERO,Vector3(.83,.04,.83),"fff7a4","post")
-	for i in 12:
-		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6c9bf","post"))
+	var foam=MeshInstance3D.new()
+	foam.mesh=PlaneMesh.new()
+	foam.mesh.size=Vector2(6,6.4)
+	foam.material_override=ShaderMaterial.new()
+	foam.material_override.shader=preload("res://wake.gdshader")
+	add_child(foam)
+	wake.append(foam)
 	for i in 4:
 		var obj=Node3D.new()
 		add_child(obj)
@@ -143,12 +150,15 @@ func animate(elapsed,moving,target,angle):
 	if land.camp:land.camp.animate(elapsed)
 	goal.visible=moving
 	goal.position=target+Vector3.UP*.04
-	for i in wake.size():
-		var w=wake[i]
-		w.visible=moving
-		var t=fmod(elapsed*1.35+floor(i*.5)/6.,1.)
-		w.position=boat.position+Vector3((.61+t*1.39)*(1 if i%2 else -1),.04,1.+t*3.1).rotated(Vector3.UP,angle)
-		w.scale=Vector3(.45*(1-t),.03,.82*(1-t))
+	# The foam comes as he sets off and fades when he stops.
+	churned=move_toward(churned,1. if moving else 0.,clampf(elapsed-last,0,.1)*1.8)
+	last=elapsed
+	for w in wake:
+		w.visible=churned>0.
+		w.position=boat.position+Vector3(0,.045,3.9).rotated(Vector3.UP,angle)
+		w.rotation.y=angle
+		w.material_override.set_shader_parameter("strength",churned)
+		w.material_override.set_shader_parameter("run",fmod(elapsed,900.))
 	for i in logs.size():
 		var obj=logs[i]
 		obj.position.y=.24+.055*sin(elapsed*2+i)
