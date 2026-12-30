@@ -3,6 +3,7 @@ extends RefCounted
 # Change the pace here. checks.gd plays the whole story many times and prints how long it takes.
 const Fish=preload("res://fish.gd")
 const Gear=preload("res://gear.gd")
+const Scrap=preload("res://scrap.gd")
 const SEA=4 # The last place in fish.gd
 const DONE=6 # data.chapter after the ending
 const CHAPTERS=["Log off","Forest Lake","Alder Brook","Mountain Lake","Mist Marsh","The Open Sea","Offline"]
@@ -12,37 +13,58 @@ const TRACKS={
 	"bag":{"title":"Room for fish","steps":[
 		{"name":"Backpack","coins":0,"wood":0,"value":10,"text":"Room for 10 fish"},
 		{"name":"Duffel bag","coins":700,"wood":6,"value":20,"text":"Room for 20 fish"},
-		{"name":"Old chest","coins":3000,"wood":14,"value":40,"text":"Room for 40 fish"}]},
+		{"name":"Old chest","coins":2500,"wood":10,"value":40,"text":"Room for 40 fish"}]},
 	"boat":{"title":"The boat","steps":[
 		{"name":"Finn's old boat","coins":0,"wood":0,"value":7.0,"text":"She floats, mostly"},
 		{"name":"Patched hull","coins":500,"wood":6,"value":8.5,"text":"Faster, and dry inside"},
-		{"name":"Lake cruiser","coins":2500,"wood":12,"value":10.0,"text":"Built for cold, rough water"},
-		{"name":"Sea cutter","coins":9000,"wood":20,"value":11.5,"text":"Ready for the open sea"}]},
+		{"name":"Lake cruiser","coins":2000,"wood":9,"value":10.0,"text":"Built for cold, rough water"},
+		{"name":"Sea cutter","coins":6500,"wood":14,"value":11.5,"text":"Ready for the open sea"}]},
 	"hut":{"title":"The hut","steps":[
 		{"name":"Drafty hut","coins":0,"wood":0,"value":1.0,"text":"It leans a little to the left"},
 		{"name":"Warm stove","coins":500,"wood":6,"value":1.25,"text":"Rested hands: bites come sooner"},
-		{"name":"Proper home","coins":3000,"wood":14,"value":1.6,"text":"Well rested: bites come much sooner"}]},
+		{"name":"Proper home","coins":2200,"wood":10,"value":1.6,"text":"Well rested: bites come much sooner"}]},
 	"work":{"title":"Workshop","steps":[
 		{"name":"Not built","coins":0,"wood":0,"value":1,"text":"A pile of planks"},
 		{"name":"Workshop","coins":900,"wood":8,"value":2,"text":"Every bundle gives 2 wood"}]},
 	"light":{"title":"Lighthouse","steps":[
 		{"name":"Not built","coins":0,"wood":0,"value":1,"text":"A pile of bricks"},
-		{"name":"Lighthouse","coins":4000,"wood":16,"value":2,"text":"Buyers find you: double prices"}]},
+		{"name":"Lighthouse","coins":3000,"wood":10,"value":2,"text":"Buyers find you: double prices"}]},
+	# Built from scrap, once the workshop stands. parts is {number in scrap.gd: how many}.
+	"fenders":{"title":"Around the boat","steps":[
+		{"name":"Bare hull","coins":0,"wood":0,"value":1.0,"text":"Every big fish leaves a mark"},
+		{"name":"Tyre fenders","coins":300,"wood":2,"parts":{4:3,3:2},"value":.5,"text":"Big fish do half the damage"},
+		{"name":"Full tyre ring","coins":1500,"wood":4,"parts":{4:6,3:4},"value":.2,"text":"Big fish hardly leave a mark"}]},
+	"sonar":{"title":"On the wheelhouse","steps":[
+		{"name":"Nothing yet","coins":0,"wood":0,"value":0,"text":"Only his own two eyes"},
+		{"name":"Homemade sonar","coins":600,"wood":1,"parts":{6:3,7:1,8:1,5:3},"value":4,"text":"Calls a big fish up from the deep"},
+		{"name":"Deep sonar","coins":2500,"wood":2,"parts":{6:5,9:3,8:2,5:4},"value":10,"text":"Calls the biggest ones there are"}]},
+	"lamp":{"title":"Over the water","steps":[
+		{"name":"Nothing yet","coins":0,"wood":0,"value":0.0,"text":"It gets dark early"},
+		{"name":"Bottle lantern","coins":200,"wood":1,"parts":{2:5,5:2},"value":3.0,"text":"Fish notice the float from farther away"}]},
+	"lures":{"title":"In the tackle box","steps":[
+		{"name":"Nothing yet","coins":0,"wood":0,"value":0.0,"text":"Bait is used at every bite"},
+		{"name":"Tin can shiners","coins":200,"wood":0,"parts":{1:7},"value":.4,"text":"Bait often survives the bite"}]},
+	"worms":{"title":"Behind the hut","steps":[
+		{"name":"Nothing yet","coins":0,"wood":0,"value":0,"text":"A good spot in the shade"},
+		{"name":"Boot garden","coins":100,"wood":1,"parts":{0:5},"value":3,"text":"3 free worms for every 10 fish you catch"}]},
 }
 const ORDER=["bag","boat","hut","work","light"]
+const SCRAP=["fenders","sonar","lamp","lures","worms"]
+# How heavy a fish each boat takes without trouble, in kg.
+const TOUGH=[8.0,20.0,60.0,400.0]
 # What you need before leaving each water, besides all eight species.
 const NEEDS={
 	1:{"boat":1},
 	2:{"boat":2,"hut":1},
 	3:{"bag":1,"rod":2},
-	4:{"bag":2,"boat":3,"hut":2,"work":1,"light":1,"rod":3},
+	4:{"bag":2,"boat":3,"hut":2,"work":1,"light":1,"rod":3,"fenders":1,"sonar":1},
 }
 
 static func level(data,key):
 	if key=="work":return data.levels[1]
 	if key=="light":return data.levels[2]
 	if key=="rod":return data.rods.max()
-	return data.up[key]
+	return data.up.get(key,0)
 
 static func step(data,key):
 	return TRACKS[key].steps[level(data,key)]
@@ -57,17 +79,43 @@ static func value(data,key):
 
 static func can_buy(data,key):
 	var n=next(data,key)
-	return n!=null and data.coins>=n.coins and data.wood>=n.wood
+	if n==null or data.coins<n.coins or data.wood<n.wood:return false
+	if key in SCRAP and data.levels[1]==0:return false
+	for i in n.get("parts",{}):
+		if data.scrap[i]<n.parts[i]:return false
+	return true
 
 static func buy(data,key):
 	if not can_buy(data,key):return false
 	var n=next(data,key)
 	data.coins-=n.coins
 	data.wood-=n.wood
+	for i in n.get("parts",{}):data.scrap[i]-=n.parts[i]
 	if key=="work":data.levels[1]=1
 	elif key=="light":data.levels[2]=1
-	else:data.up[key]+=1
+	else:data.up[key]=data.up.get(key,0)+1
 	return true
+
+# Parts that are still missing for the next step of anything.
+static func wanted(data):
+	var list=[]
+	for key in SCRAP:
+		var n=next(data,key)
+		if n==null:continue
+		for i in n.parts:
+			if data.scrap[i]<n.parts[i] and not list.has(i):list.append(i)
+	return list
+
+static func finds_scrap(data):
+	return data.chapter>=Scrap.FROM_CHAPTER
+
+# Damage from one hard run of a fish, as a share of the hull.
+static func bump(data,weight):
+	var heavy=weight/TOUGH[level(data,"boat")]
+	return 0. if heavy<.3 else .04*minf(heavy,4.)*value(data,"fenders")
+
+static func patch_cost(data):
+	return ceili(data.hull*4)
 
 static func room(data):
 	return value(data,"bag")

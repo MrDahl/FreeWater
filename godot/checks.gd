@@ -4,6 +4,7 @@ const Rod=preload("res://rod.gd")
 const Fish=preload("res://fish.gd")
 const Save=preload("res://save.gd")
 const Progress=preload("res://progress.gd")
+const Scrap=preload("res://scrap.gd")
 const Story=preload("res://story.gd")
 var game
 var duel_rod=4 # Tests of the fight itself use the rod without a limit
@@ -110,6 +111,30 @@ func capture():
 	await shot("upgrades")
 	menus.map()
 	await shot("map")
+	data.scrap=[3,7,2,2,4,1,3,1,0,0]
+	data.levels[1]=1
+	data.up.fenders=1
+	data.hull=.42
+	menus.upgrades(true)
+	await shot("scrap")
+	menus.hut()
+	await shot("hut_patch")
+	menus.show_story("sonar")
+	await get_tree().create_timer(.7).timeout
+	await shot("bench")
+	menus.close()
+	data.up.fenders=2
+	data.up.sonar=1
+	data.up.lamp=1
+	data.ping=4
+	game.apply_gear()
+	game.travel(3)
+	menus.refresh()
+	menus.show_scrap(4,5)
+	await shot("fitted")
+	game.travel(0)
+	data.hull=0.
+	data.levels[1]=0
 	var kept=data.up.duplicate()
 	data.up={"bag":2,"boat":3,"hut":2}
 	data.rods=[0,1,2,3]
@@ -185,6 +210,7 @@ func duel(weight,skill,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true))
 	rod.quarry.pos=rod.spot
 	rod.hook()
 	rod.kit=duel_rod
+	data.hull=-99. # These fights are about the line, not the boat
 	var delay=.45 if skill==1 else .2
 	var seen=0.
 	var t=0.
@@ -196,6 +222,7 @@ func duel(weight,skill,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true))
 		rod.tick_fight(1/60.)
 		t+=1/60.
 	var won=rod.state==Rod.LAND
+	data.hull=0.
 	rod.reset()
 	return [won,t]
 
@@ -481,7 +508,7 @@ func test_gear():
 	menu.find_child("Buy1",true,false).pressed.emit()
 	assert(data.coins==29850 and data.baits[1]==5 and data.bait==1 and rod.bait==1)
 	menu.find_child("Rod2",true,false).pressed.emit()
-	assert(data.coins==24850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
+	assert(data.coins==25850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
 	menu.closed.emit()
 	# Casting and winding in costs nothing, a bite takes one. The last one leaves bread.
 	data.baits[1]=1
@@ -582,8 +609,11 @@ func test_story():
 			menus.close()
 		data.coins=99999
 		data.wood=99
+		data.scrap.fill(99)
 		for key in Progress.NEEDS[area+1]:
 			assert(not Progress.ready(data))
+			# Nothing is built from scrap before the workshop stands.
+			if key in Progress.SCRAP:assert(data.levels[1]==1)
 			while Progress.level(data,key)<Progress.NEEDS[area+1][key]:
 				if key=="rod":game.take_rod(data.rods.max()+1)
 				else:game.upgrade(key)
@@ -594,7 +624,7 @@ func test_story():
 		assert(menu.id=="ch%d"%(area+2))
 		menu.closed.emit()
 		assert(not menus.is_open() and data.area==area+1)
-	# The sea needed every upgrade there is.
+	# The sea needed everything on the workbench.
 	for key in Progress.ORDER:assert(Progress.next(data,key)==null)
 	# The legends come in order, never before the rest is known, and never in the backpack.
 	game.take_rod(4)
@@ -639,6 +669,11 @@ func test_pace(times=15):
 						clock+=35
 						for f in d.bag:d.coins+=int(f*d.rate*Progress.value(d,"light"))
 						d.bag.clear()
+						# Some empty lines along the bottom while parts are missing.
+						if area>0 and not Progress.wanted(d).is_empty():
+							for q in 12:
+								clock+=9
+								if dice.randf()<Scrap.CHANCE:d.scrap[Scrap.find(d,area,dice,Progress.wanted(d))]+=1
 						shop_like_a_person(d,area)
 					var odd=Progress.odds(d,area)
 					var id=dice.rand_weighted(odd)
@@ -659,12 +694,156 @@ func test_pace(times=15):
 		print("pace, skill %d%%: %.1f hours (%.1f to %.1f), catches per chapter %s"%[skill*100,hours[times/2],hours[0],hours[-1],each.map(func(l):l.sort();return l[times/2])])
 		assert(hours[times/2]>3 and hours[times/2]<12)
 
+# Scrap from the bottom, what it becomes, and a boat that can be hurt.
+func test_scrap():
+	game.travel(0)
+	data.chapter=1
+	data.bag.clear()
+	data.scrap=Scrap.empty()
+	data.up={"bag":0,"boat":0,"hut":0}
+	data.levels=[1,0,0]
+	game.apply_gear()
+	assert(rod.snag==0)
+	data.chapter=2
+	# Every part is on the bottom of a water you can reach before it is needed.
+	for key in Progress.SCRAP:
+		for step in Progress.TRACKS[key].steps:
+			for i in step.get("parts",{}):
+				var here=0
+				for area in 4:here+=Scrap.FINDS[area][i]
+				assert(here>0)
+	# Winding in along the bottom finds things about as often as promised.
+	var found=0
+	for n in 60:
+		game.start_aim()
+		rod.aim_at(rod.stand+Vector3(8,0,3))
+		rod.throw()
+		rod.press()
+		run_for(.7)
+		rod.press()
+		var t=0.
+		while rod.state==Rod.WAIT and t<20:
+			run_for(.05)
+			t+=.05
+		if rod.state!=Rod.IDLE:rod.reset()
+	for n in data.scrap:found+=n
+	print("60 empty lines found %d things"%found)
+	assert(found>12 and found<45 and data.bag.is_empty())
+	# Parts are used up, and only once the workshop stands.
+	data.scrap=Scrap.empty()
+	data.coins=9999
+	data.wood=20
+	data.scrap[4]=3
+	data.scrap[3]=1
+	assert(not Progress.can_buy(data,"fenders") and Progress.wanted(data).has(3) and not Progress.wanted(data).has(4))
+	data.scrap[3]=2
+	assert(not Progress.can_buy(data,"fenders"))
+	game.upgrade("work")
+	var harm=Progress.bump(data,40.)
+	menus.upgrades(true)
+	menu.find_child("Up_fenders",true,false).pressed.emit()
+	menus.close()
+	assert(data.up.fenders==1 and data.scrap[4]==0 and data.scrap[3]==0)
+	assert(Progress.bump(data,40.)<harm*.6 and Progress.bump(data,1.)==0)
+	# A big fish can sink the boat, never from the pier, and a sunk boat still gets home.
+	data.up.fenders=0
+	rod.seated=true
+	game.bump(40.)
+	assert(data.hull==0)
+	rod.seated=false
+	rod.quarry=rod.school[0]
+	rod.hook()
+	for n in 9:game.bump(40.)
+	assert(game.sinking() and rod.state==Rod.IDLE)
+	game.start_aim()
+	assert(rod.state==Rod.IDLE)
+	data.wood=1
+	game.go_home()
+	menu.find_child("Patch",true,false).pressed.emit()
+	assert(data.hull==0 and data.wood==0)
+	menus.close()
+	# The sonar calls up something heavier than usual, and needs fish to charge.
+	data.scrap.fill(99)
+	data.wood=99
+	game.upgrade("sonar")
+	assert(game.can_ping())
+	rod.rng.seed=8
+	var usual=0.
+	var called=0.
+	for n in 60:
+		rod.roll(rod.school[0])
+		usual+=rod.school[0].weight/60
+		data.ping=game.PING_FISH
+		var f=rod.call_up(Progress.value(data,"sonar"))
+		assert(f!=null and f.pos.distance_to(rod.stand)<=rod.reach)
+		called+=f.weight/60
+	print("usual fish %.1f kg, called by sonar %.1f kg"%[usual,called])
+	assert(called>usual*2)
+	game.ping()
+	assert(data.ping==0 and not game.can_ping())
+	game.ping()
+	for n in 4:
+		game.landed(0,.2)
+		menus.close()
+	assert(game.can_ping())
+	# Lantern, tin lures and boot garden.
+	for key in ["lamp","lures","worms"]:game.upgrade(key)
+	assert(rod.glow==3)
+	data.bait=1
+	data.baits[1]=100
+	for n in 100:game.use_bait()
+	assert(data.baits[1]>25 and data.baits[1]<55)
+	data.baits[1]=0
+	data.garden=0
+	for n in 10:
+		data.bag.clear()
+		game.landed(0,.2)
+		menus.close()
+	assert(data.baits[1]==3)
+	for i in Scrap.ITEMS.size():
+		menus.show_scrap(i,1)
+	data.bait=0
+	# Whole fights with damage: what the boat looks like afterwards.
+	for setup in [["Wels catfish, first boat",0,7,16.,0,0,1],["Wels catfish, patched hull",0,7,16.,1,0,1],["Sturgeon, lake cruiser",3,7,30.,2,1,3],["Cthulhu, no tyres",4,7,999000.,3,0,4],["Cthulhu, two tyres",4,7,999000.,3,1,4],["Cthulhu, full ring",4,7,999000.,3,2,4]]:
+		data.up.boat=setup[4]
+		data.up.fenders=setup[5]
+		var won=0
+		var hurt=0.
+		for n in 12:
+			var r=real_fight(Fish.info(setup[1],setup[2]),setup[3],setup[6])
+			won+=int(r[0])
+			hurt+=r[1]/12
+		print("%-28s landed %2d of 12, hull after %3d%%"%[setup[0],won,100-hurt*100])
+		if setup[0]=="Cthulhu, full ring":assert(won>=10)
+		if setup[0]=="Cthulhu, no tyres":assert(won<=2)
+	print("SCRAP_OK")
+
+func real_fight(kind,weight,with_rod):
+	data.hull=0.
+	rod.reset()
+	rod.kit=with_rod
+	rod.strain=game.Gear.RODS[with_rod].strain
+	rod.quarry=rod.school[0]
+	rod.quarry.kind=kind
+	rod.quarry.weight=weight
+	rod.spot=boat.position+Vector3(5,0,5)
+	rod.quarry.pos=rod.spot
+	rod.hook()
+	while rod.state==Rod.FIGHT:
+		rod.held=not rod.running and rod.tension<.75
+		rod.tick_fight(1/60.)
+	var won=rod.state==Rod.LAND
+	rod.reset()
+	var hurt=data.hull
+	data.hull=0.
+	return [won,hurt]
+
 func shop_like_a_person(d,area):
 	var rod_wanted=[1,1,2,3,4][area]
 	while d.rods.max()<rod_wanted and d.coins>=game.Gear.RODS[d.rods.max()+1].price:
 		d.coins-=game.Gear.RODS[d.rods.max()+1].price
 		d.rods.append(d.rods.max()+1)
-	for key in Progress.ORDER:
+	for key in Progress.ORDER+Progress.SCRAP:
 		var need=Progress.NEEDS.get(area+1,{}).get(key,0)
 		while Progress.level(d,key)<maxi(need,area) and Progress.buy(d,key):pass
 
@@ -735,6 +914,7 @@ func run_tests():
 		assert(menus.is_open())
 	menus.close()
 	test_story()
+	test_scrap()
 	test_pace()
 	print("HARBOR_TEST_OK")
 	get_tree().quit()

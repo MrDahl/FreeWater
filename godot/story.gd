@@ -17,6 +17,12 @@ const SCENES={
 		["finn","\"All eight? Even the catfish?\" Finn took off his cap, which he only did for funerals and large fish."],
 		["brook","The brook ran fast and golden under the alders. For the first time in years, something was moving quickly and it was not his problem."],
 		["brook","He noticed he had stopped checking his pocket for a phone. He did not notice when."]]},
+	"scrap":{"title":"Chapter 2   •   One man's trash","pages":[
+		["bench","It was not a fish. It was the sort of thing people drop in the water when they think nobody is looking."],
+		["finn","\"Bring it home,\" said Finn. \"Build a workshop and hang tyres on that boat, before a big one folds her like a letter. And wind the line in empty now and then. The bottom is full of shops.\""]]},
+	"sonar":{"title":"The machine","pages":[
+		["bench","He had sworn never to touch a computer again. This one had a snail in it, ran on a car battery, and could only do one thing."],
+		["bench","It went ping. Far below, something large went quiet and listened. He was surprised to find that he was smiling."]]},
 	"ch3":{"title":"Chapter 3   •   Mountain Lake","pages":[
 		["fire","\"There is a lake up where the snow stays,\" said Finn by the fire. \"The fish are old there. Older than me, some of them. Politer, too.\""],
 		["mountain","The water was so clear that the boat seemed to hang in the air. Far below, something large turned over in its sleep."],

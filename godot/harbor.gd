@@ -7,6 +7,9 @@ const Menus=preload("res://menus.gd")
 const Save=preload("res://save.gd")
 const Gear=preload("res://gear.gd")
 const Progress=preload("res://progress.gd")
+const Scrap=preload("res://scrap.gd")
+const PING_FISH=4 # Catches it takes to charge the sonar
+const GARDEN_FISH=10
 const Story=preload("res://story.gd")
 const Checks=preload("res://checks.gd")
 const DRIFTWOOD=.4 # Chance of wood with each catch
@@ -14,6 +17,7 @@ const PIER_FISH=3 # Catches from the pier before Finn lends you his boat
 var data=Save.DEFAULTS.duplicate(true)
 var world=World.new()
 var rod=Rod.new()
+var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
 var boat
 var target=World.HOME
@@ -26,6 +30,7 @@ var stalled=0.
 var test=false
 var gift=false
 var legend=""
+var jolt=0.
 var mended=false
 var wearing=false
 var calm=false
@@ -40,6 +45,7 @@ func _ready():
 	add_child(world)
 	world.setup()
 	boat=world.boat
+	boat.add_child(fittings)
 	add_child(rod)
 	rod.setup(world.cam,boat,world.land)
 	rod.angler=world.angler
@@ -47,6 +53,8 @@ func _ready():
 	rod.message.connect(menus.say)
 	rod.changed.connect(menus.refresh)
 	rod.bait_taken.connect(use_bait)
+	rod.bumped.connect(bump)
+	rod.snagged.connect(haul)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.area)
@@ -95,6 +103,9 @@ func apply_gear():
 	rod.kit=data.rod
 	rod.quick=Progress.value(data,"hut")
 	rod.odds=Progress.odds(data,data.area)
+	rod.glow=Progress.value(data,"lamp")
+	rod.snag=Scrap.CHANCE if Progress.finds_scrap(data) else 0.
+	fittings.fit(data)
 
 func take_rod(i):
 	if not data.rods.has(i):
@@ -122,7 +133,7 @@ func buy_bait(i):
 
 # A bite takes the bait, whether or not the fish is landed.
 func use_bait():
-	if data.bait==0:return
+	if data.bait==0 or rod.rng.randf()<Progress.value(data,"lures"):return
 	data.baits[data.bait]-=1
 	if data.baits[data.bait]<=0:data.bait=0
 	# The fish on the line keeps the bait it took, so the rod is updated afterwards.
@@ -187,6 +198,48 @@ func tell(id,after=Callable()):
 	save()
 	menus.show_story(id,after)
 
+func sinking():
+	return data.hull>=1
+
+# A strong fish on the run pulls the boat about. From the pier there is nothing to break.
+func bump(weight):
+	if rod.seated:return
+	var harm=Progress.bump(data,weight)
+	if harm<=0:return
+	jolt=clampf(harm*9,.25,1)
+	data.hull=minf(1,data.hull+harm)
+	if sinking():
+		rod.lose("The boat is taking on water! You cut the line.",true)
+		save()
+
+# Costs a little wood. Without enough, Finn finds the rest and sighs.
+func patch():
+	var cost=mini(Progress.patch_cost(data),data.wood)
+	data.wood-=cost
+	data.hull=0.
+	save()
+
+# Something that is not a fish.
+func haul():
+	var i=Scrap.find(data,data.area,rod.rng,Progress.wanted(data))
+	data.scrap[i]+=1
+	save()
+	menus.show_scrap(i,data.scrap[i])
+	if not data.seen.has("scrap") and not test:tell("scrap")
+
+func can_ping():
+	return Progress.level(data,"sonar")>0 and not rod.seated and data.ping>=PING_FISH
+
+func ping():
+	if not can_ping() or rod.state!=Rod.IDLE:return
+	apply_gear()
+	if rod.call_up(Progress.value(data,"sonar"))==null:
+		menus.say("Only an echo. Try a little farther out.")
+		return
+	data.ping=0
+	save()
+	menus.say("Something big is coming up. Cast at the shadow!")
+
 # The way home from any water: straight into the hut.
 func go_home():
 	if rod.state!=Rod.IDLE:return
@@ -225,10 +278,12 @@ func sell(total):
 func upgrade(key):
 	if not Progress.buy(data,key):return
 	apply_gear()
-	if data.area==0:
+	if data.area==0 and key in ["work","light"]:
 		world.rebuild(0,data.levels)
 		rod.land=world.land
+	if key=="sonar":data.ping=PING_FISH
 	save()
+	if key=="sonar" and not data.seen.has("sonar") and not test:tell("sonar")
 
 func claim(i):
 	data.orders[i]+=1
@@ -253,6 +308,12 @@ func landed(id,weight):
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
 	data.totals[area]+=1
+	data.ping=mini(PING_FISH,data.ping+1)
+	if Progress.level(data,"worms")>0:
+		data.garden+=1
+		if data.garden>=GARDEN_FISH:
+			data.garden=0
+			data.baits[1]+=Progress.value(data,"worms")
 	data.dry[area]=0 if fresh else data.dry[area]+1
 	var used=data.wear
 	data.wear=minf(1.,used+Gear.WEAR*(1.+Fish.strength(weight,Fish.info(area,id).pull)))
@@ -276,6 +337,9 @@ func landed(id,weight):
 func start_aim():
 	if Progress.is_full(data):
 		menus.say("Your %s is full. Go to the hut and sell your catch."%Progress.step(data,"bag").name.to_lower())
+		return
+	if sinking() and not rod.seated:
+		menus.say("The boat is taking on water. Patch her at the hut.")
 		return
 	target=boat.position
 	apply_gear()
@@ -359,7 +423,7 @@ func _process(dt):
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menus.is_open()
 	if moving:
-		var speed=Progress.value(data,"boat")
+		var speed=Progress.value(data,"boat")*(.5 if sinking() else 1.)
 		var next=world.land.steer(boat.position.move_toward(target,dt*speed))
 		# The nearest free spot can be across a cove. Never leap to it.
 		if next.distance_to(boat.position)>dt*speed+.06:next=boat.position
@@ -372,7 +436,8 @@ func _process(dt):
 		if stalled>.6:target=next
 		boat.position=next
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
-	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043)
+	jolt=move_toward(jolt,0,dt*1.6)
+	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)
 	local_water.refresh(world.logs,boat,Time.get_unix_time_from_system())
 	for obj in world.logs:

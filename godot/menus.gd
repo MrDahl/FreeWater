@@ -12,6 +12,8 @@ const Progress=preload("res://progress.gd")
 const Hut=preload("res://hut.gd")
 const Upgrades=preload("res://upgrades.gd")
 const Map=preload("res://map.gd")
+const Scrap=preload("res://scrap.gd")
+const ScrapArt=preload("res://scrap_art.gd")
 const StoryCard=preload("res://story_card.gd")
 var game
 var data
@@ -23,6 +25,9 @@ var hint
 var note
 var cast
 var seat
+var sonar
+var find
+var find_time=0.
 var bottom
 var right
 var menu
@@ -56,6 +61,7 @@ func setup(harbor):
 	bottom.add_theme_constant_override("separation",10)
 	Style.button(bottom,"Hut",game.go_home)
 	Style.button(bottom,"Fish book",journal)
+	sonar=Style.button(bottom,"Sonar",game.ping,true)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	gauge.size=Vector2(460,92)
@@ -78,6 +84,7 @@ func swap_seat():
 func refresh():
 	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
+	if data.hull>=.25 and not rod.seated:info.text+="     Hull %d%%"%roundi(100-data.hull*100)
 	hint.text=Progress.hint(data)
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
@@ -85,12 +92,33 @@ func refresh():
 	var busy=rod.state!=Rod.IDLE
 	bottom.visible=not busy
 	right.visible=not busy
+	sonar.visible=Progress.level(data,"sonar")>0 and not rod.seated
+	sonar.disabled=not game.can_ping()
+	sonar.text="Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH]
 	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
 
 func show_seat():
 	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit())
 	seat.text="Take the boat" if rod.seated else "Sit on pier"
+
+# A small slip of paper for scrap, so it never stops the fishing.
+func show_scrap(id,count):
+	if is_instance_valid(find):find.queue_free()
+	find=Book.paper(hud,Rect2(hud.size.x-464,100,420,104),18)
+	var picture=Control.new()
+	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	find.add_child(picture)
+	picture.position=Vector2(14,8)
+	picture.size=Vector2(88,88)
+	picture.draw.connect(func():ScrapArt.paint(picture,id,Rect2(Vector2.ZERO,picture.size)))
+	Book.text(find,"%s   ×%d"%[Scrap.ITEMS[id].name,count],Rect2(116,12,290,34),23,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	var words=Book.text(find,"",Rect2(116,46,290,50),16,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	words.custom_minimum_size=Vector2(290,50)
+	words.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	words.text=Scrap.ITEMS[id].note
+	words.size=Vector2(290,50)
+	find_time=3.6
 
 func say(msg):
 	note.text=msg
@@ -125,7 +153,10 @@ func hut(message=""):
 	menu.closed.connect(func():indoors=false;close())
 	add_child(menu)
 
-func upgrades():open_screen(Upgrades.new())
+func upgrades(scrap=false):
+	var screen=Upgrades.new()
+	screen.scrap=scrap
+	open_screen(screen)
 
 func map():open_screen(Map.new())
 
@@ -229,6 +260,8 @@ func on_hud(pos):
 func tick(dt):
 	notice-=dt
 	if notice<0:note.visible=false
+	find_time-=dt
+	if find_time<0 and is_instance_valid(find):find.queue_free()
 	show_seat()
 	if gauge.visible:
 		gauge.value=rod.tension

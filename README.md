@@ -4,7 +4,7 @@ A landscape, offline fishing adventure for Android. The active project lives in 
 
 ## The story
 
-An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. It has an ending, and takes about five to seven hours in all.
+An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. It has an ending, and takes about four to six hours in all.
 
 ## How it plays
 
@@ -16,6 +16,9 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
 - The three legends of the sea come one at a time, in order.
+- From chapter 2, winding in an empty line sometimes finds scrap on the bottom. With a workshop it becomes tyre fenders, a homemade sonar, a bottle lantern, tin lures and a boot garden.
+- Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for a little wood or for free. The pier is always safe.
+- The sonar charges with every catch and calls a big fish up beside the boat.
 - **Settings** has a sale multiplier, extra coins, and a switch that opens all waters. **Start a new story** erases progress.
 
 Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.gd`. The test plays the whole story and prints how long it takes. Older saves keep their coins, catches, rods and waters, and continue at chapter 4.

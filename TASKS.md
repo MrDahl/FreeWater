@@ -18,6 +18,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | next | The boat changes with its four levels, `data.up.boat` | Each upgrade can be seen on the water |
 | next | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
 | next | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
+| next | Tyres, sonar and lantern on the boat, and visible damage from `data.hull`. A simple version is in `boat_fittings.gd` | You can see at a glance how the boat is doing |
 | next | Finn on the shore, near the fire | He is there from chapter 1 |
 
 ## Claude
@@ -30,8 +31,9 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | Fish while sitting on the pier, with the boat unlocked later | Casting works the same from both |
 | review | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
 | review | Story in five chapters, the hut as base, room for fish, upgrades for coins and wood, rod limits, map, and a playable Open Sea | The test plays from the first line to the ending |
+| review | Scrap from the bottom, what it becomes, a boat that can be hurt, and the sonar | Cthulhu cannot be landed without tyres, and nobody can get stuck |
 | next | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
 
 ## Later
 
-Sound and music. A Danish version. App id and signing, near the end and together with Marc.
+Last of all, as finishing touches: sound and music, then app id and signing together with Marc. The game stays in English.

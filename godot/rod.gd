@@ -5,6 +5,8 @@ signal caught(id, weight)
 signal message(text)
 signal changed
 signal bait_taken
+signal bumped(weight)
+signal snagged
 
 const Fish = preload("res://fish.gd")
 const Gear = preload("res://gear.gd")
@@ -33,6 +35,10 @@ var strain = 1.0
 var window = 1.0
 var bait = 0
 var kit = 0
+var glow = 0.0 # Extra distance from the bottle lantern
+var snag = 0.0 # Chance that an empty line finds something on the bottom
+var dragged = 0.0
+var hauling = false
 var odds = PackedFloat32Array(Fish.CHANCE) # Set from progress.gd
 var aim = Vector3(0, 0, 6)
 var aim_ok = true
@@ -228,6 +234,8 @@ func throw():
 	state = FLY
 	clock = 0.0
 	held = false
+	dragged = 0.0
+	hauling = false
 	changed.emit()
 
 func press():
@@ -245,6 +253,7 @@ func reset():
 	quarry = null
 	state = IDLE
 	held = false
+	hauling = false
 	tension = 0.0
 	alert.visible = false
 	changed.emit()
@@ -320,11 +329,24 @@ func tick(dt):
 func tick_wait(dt):
 	if held:
 		# Winding in an empty line also moves the float to a better place.
-		spot = spot.move_toward(stand, dt * 4.5)
-		if fmod(time, .25) < dt: ripple(spot, .6)
+		spot = spot.move_toward(stand, dt * (2.4 if hauling else 4.5))
+		if fmod(time, .25) < dt: ripple(spot, 1.1 if hauling else .6)
 		if spot.distance_to(stand) < 1.7:
+			var found = hauling
 			reset()
+			if found: snagged.emit()
 			return
+		# Along the bottom lies what others have thrown away. One chance per cast.
+		dragged += dt * 4.5
+		if not hauling and dragged > 2.4 and dragged < 99:
+			dragged = 99
+			if rng.randf() < snag:
+				hauling = true
+				quarry = null
+				buzz(60)
+				splash(spot, 4)
+				message.emit("Something heavy. It is not swimming.")
+	if hauling: return
 	if quarry:
 		if quarry.pos.distance_to(spot) < .3 + quarry.node.scale.z * .55:
 			state = NIBBLE
@@ -337,7 +359,7 @@ func tick_wait(dt):
 	if wait > 0: return
 	if bait == 3 and rise(2.0, true): return
 	var best = INF
-	var sense = 5.5 if bait == 0 else 8.5
+	var sense = (5.5 if bait == 0 else 8.5) + glow
 	for f in school:
 		if f.get("returns",0.)>0:continue
 		var d = f.pos.distance_to(spot)
@@ -350,6 +372,26 @@ func tick_wait(dt):
 	if quarry == null and clock > 5.5 / quick:
 		# Nothing in sight: something rises from the deep.
 		rise(12.0, false)
+
+# The sonar calls one big fish up beside the boat. It picks the heaviest of several.
+func call_up(tries):
+	var far = null
+	for f in school:
+		if far == null or f.pos.distance_to(stand) > far.pos.distance_to(stand): far = f
+	var best = null
+	for i in tries:
+		roll(far)
+		if best == null or far.weight > best[1]: best = [far.id, far.weight, far.kind]
+	far.id = best[0]
+	far.weight = best[1]
+	far.kind = best[2]
+	dress(far)
+	far.returns = 0.0
+	far.shy = 0.0
+	if not place(far, stand, 4.0, minf(7.5, reach)): return null
+	ripple(stand, 7.0)
+	ripple(far.pos, 3.0)
+	return far
 
 # Brings the fish farthest away up near the float. Returns whether one came.
 func rise(least, rare):
@@ -399,6 +441,8 @@ func tick_fight(dt):
 			drift = away().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
 			splash(spot, 5 + int(7 * p))
 			if p > .3: buzz(45)
+			bumped.emit(quarry.weight)
+			if state != FIGHT: return
 		else:
 			phase = rng.randf_range(.9, 1.9) / temper + (1 - stamina) * 1.3
 	if held:
@@ -522,6 +566,7 @@ func draw(dt):
 	else:
 		var bob = .05 * sin(time * 2.6)
 		if state == NIBBLE: bob -= nibble_pulse * .33
+		if hauling: bob = -.36
 		if state == BITE: bob = -.52 + .1 * sin(time * 25)
 		if state == FIGHT: bob = -.4 + .1 * sin(time * 14)
 		end += Vector3.UP * bob
@@ -534,7 +579,7 @@ func draw(dt):
 	for i in 6: ribbon(rod_point(i / 6.0), rod_point((i + 1) / 6.0), .085 - i * .01, .075 - i * .01, Color("5b3420") if i < 2 else Color("b9793d"))
 	if active:
 		var tip = rod_tip()
-		var tight = 1.0 if state in [BITE, FIGHT, LAND] else 0.0
+		var tight = 1.0 if state in [BITE, FIGHT, LAND] or (hauling and held) else 0.0
 		var sag = lerpf(1.1, 0, tight) if state != FLY else .3
 		var tone = Color("fffdf2").lerp(Color("ff3a20"), clampf((tension - .5) * 2, 0, 1) if state == FIGHT else 0.0)
 		var hum = (.05 + tension * .07) if state in [BITE, FIGHT] else 0.0
