@@ -20,7 +20,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
 | next | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
 | next | Tyres, sonar and lantern on the boat, and visible damage from `data.hull`. A simple version is in `boat_fittings.gd` | You can see at a glance how the boat is doing |
-| next | Nicer boats and people in `people_boats.gd`: `build`, `figure` and the cargo functions. Keep names and places | You can tell all fifteen apart from the camera |
+| review | Nicer boats and people in `people_boats.gd`: `build`, `figure` and the cargo functions. Keep names and places | You can tell all fifteen apart from the camera |
 | next | Finn on the shore, near the fire | He is there from chapter 1 |
 
 ## Claude

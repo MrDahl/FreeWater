@@ -169,7 +169,16 @@ func capture():
 		game.target=boat.position
 		run_for(.1)
 		await shot("people%d"%area)
-	for look in [[3,22.5,"night3"],[0,5.6,"dawn"],[0,18.8,"dusk"],[0,23.,"night0"]]:
+		var overview=cam.transform
+		menus.hide()
+		cam.size=6.0
+		for who in 3:
+			cam.position=game.people.spots[who]+Vector3.UP*1.25+cam.basis.z*46.
+			await shot("visitor%d%d"%[area,who])
+		cam.transform=overview
+		cam.size=size
+		menus.show()
+	for look in [[3,22.5,"night3"],[0,5.6,"dawn"],[0,18.8,"dusk"],[4,23.,"night4"],[0,23.,"night0"]]:
 		game.travel(look[0])
 		data.hour=look[1]
 		game.daylight.shown=look[1]
@@ -927,6 +936,8 @@ func test_people():
 				if quest.kind=="scan":assert(area>=2)
 				if quest.kind=="scrap":assert(area>=1 and Scrap.FINDS[area][quest.id]>0)
 	game.travel(0)
+	assert(game.people.models.size()==15)
+	for model in game.people.models.values():assert(model.get_surface_count() in [1,2] and model.get_aabb().size.y>1.8)
 	print("PEOPLE_OK")
 
 # Plays the whole game on paper with the real prices and odds. Prints hours and catches.

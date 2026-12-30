@@ -70,6 +70,8 @@ func lamps(game):
 		list.append([preload("res://lakeside.gd").FIRE+Vector3.UP*.6,6.+flicker*2.,.95+flicker*.4])
 		list.append([Vector3(-3,1.8,-3.4),3.6 if game.data.up.get("hut",0)==0 else 5.,.7])
 		if game.data.levels[2]>0:list.append([Vector3(-11.5,6.5,-5.7),9.,.9])
+	# The lighthouse in Freewater harbour.
+	if game.data.area==4:list.append([Vector3(-10,7.1,-2.14),9.+sin(time*.9),1.])
 	for i in game.people.spots.size():
 		var cargo=Quests.PEOPLE[game.data.area][i].boat[2]
 		var strong=cargo in ["lanterns","beacon"]
