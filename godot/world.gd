@@ -35,7 +35,6 @@ func setup():
 	sea.mesh=PlaneMesh.new()
 	sea.mesh.size=Vector2(210,210)
 	surface.shader=preload("res://sea.gdshader")
-	surface.set_shader_parameter("coast",land.coast)
 	sea.material_override=surface
 	add_child(sea)
 	add_child(boat)
@@ -73,7 +72,7 @@ func rebuild(area,levels):
 
 func restore_supplies():
 	for i in logs.size():
-		var p=[Vector2(7,5),Vector2(-10,6),Vector2(4,12),Vector2(-6,13),Vector2(11,-4),Vector2(-17,-8),Vector2(18,9),Vector2(-15,19),Vector2(6,-18),Vector2(25,-3),Vector2(-23,-17),Vector2(29,15)][i]
+		var p=land.lake.SUPPLIES[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
 		logs[i].visible=true
 	for w in wake:w.visible=false
@@ -83,7 +82,7 @@ func sea_point(screen):
 
 # Tapping the home shore opens Build.
 func is_home(p):
-	return Vector2(p.x+3,p.z+4).length()<7.
+	return Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
 
 func animate(elapsed,moving,target,angle):
 	goal.visible=moving

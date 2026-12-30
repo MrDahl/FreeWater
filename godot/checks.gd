@@ -178,7 +178,34 @@ func test_fishing():
 	assert(table[19.2][1][0]<table[2.][1][0])
 	assert(table[19.2][2][1]>table[.5][2][1]*3)
 
+# Sails between random places: no leaps, no land, and the boat always comes to rest.
+func test_sailing(trips=25):
+	var land=game.world.land
+	var dice=RandomNumberGenerator.new()
+	dice.seed=3
+	var arrived=0
+	for n in trips:
+		boat.position=land.sail_target(Vector3(dice.randf_range(-30,30),0,dice.randf_range(0,33)))
+		game.target=land.sail_target(Vector3(dice.randf_range(-40,40),0,dice.randf_range(-10,40)))
+		var goal=game.target
+		var ticks=0
+		while boat.position.distance_to(game.target)>.12 and ticks<1200:
+			var before=boat.position
+			game._process(1/60.)
+			ticks+=1
+			assert(before.distance_to(boat.position)<.2)
+			assert(not land.is_land(boat.position,.3))
+		assert(ticks<1200)
+		arrived+=int(boat.position.distance_to(goal)<.2)
+	print("sailed %d trips, %d straight to the mark"%[trips,arrived])
+	game.travel(0)
+
 func run_tests():
+	test_sailing()
+	data.wood=0
+	data.stage=0
+	game.travel(0)
+	preload("res://lake_checks.gd").run(game.world.land)
 	assert(hud.get_rect().encloses(cast.get_rect()))
 	game.collect(logs[0])
 	assert(data.stage==1 and data.wood==5)

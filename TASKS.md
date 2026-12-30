@@ -9,7 +9,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | Status | Task | Done when |
 | --- | --- | --- |
 | next | Review and merge PR 1, then the teamwork PR | `main` is green |
-| next | Forest lake: one hand-shaped shore with paths, hut, brook and bridge instead of round islands | The four shore functions in `scenery.gd` match what is drawn, and tests pass |
+| review | Forest lake: one hand-shaped shore with paths, hut, brook and bridge instead of round islands | The four shore functions in `scenery.gd` match what is drawn, and tests pass |
 | next | Clear shallows with stones, sunken logs and plants, fading to deep water | Float, line and fish are easy to see on a phone |
 | next | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
 | next | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |

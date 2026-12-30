@@ -17,6 +17,9 @@ var target=World.HOME
 var elapsed=0.
 var angle=0.
 var dragging=false
+var heading=World.HOME
+var nearest=INF
+var stalled=0.
 var test=false
 var calm=false
 
@@ -179,13 +182,23 @@ func _unhandled_input(event):
 
 func _process(dt):
 	elapsed+=dt
+	if heading!=target:
+		heading=target
+		nearest=INF
+		stalled=0.
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menus.is_open()
 	if moving:
-		var step=boat.position.move_toward(target,dt*7)
-		var next=world.land.steer(step)
-		# Pressed against the shore with nowhere to slide: stop there.
-		if next!=step and next.distance_to(boat.position)<.01:target=next
+		var next=world.land.steer(boat.position.move_toward(target,dt*7))
+		# The nearest free spot can be across a cove. Never leap to it.
+		if next.distance_to(boat.position)>dt*7+.06:next=boat.position
+		# Held against the bank without getting closer: this is as near as it goes.
+		var left=next.distance_to(target)
+		if left<nearest-.04:
+			nearest=left
+			stalled=0.
+		stalled+=dt
+		if stalled>.6:target=next
 		boat.position=next
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043)
