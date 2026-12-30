@@ -13,17 +13,26 @@ func enter(data,area):
 	fish=data.waters[area].fish
 	next_check=0
 
+# A deadline beyond one full delay means the device clock went backwards.
+static func waiting(deadline,now,delay):
+	return deadline>now and deadline<=now+delay
+
+static func wood_ready(timers,slot,now):
+	if waiting(timers.get(slot,0),now,WOOD_DELAY):return false
+	timers.erase(slot)
+	return true
+
 func take(slot,workshop,now):
-	if wood.get(slot,0)>now:return 0
+	if not wood_ready(wood,slot,now):return 0
 	wood[slot]=now+WOOD_DELAY
 	# Two larger logs and two smaller ones. Five wood is reachable on day one.
 	return 2 if workshop or slot%2==0 else 1
 
 func refresh(logs,boat,now):
-	if now<next_check:return
+	if waiting(next_check,now,1.):return
 	next_check=now+1.
 	for i in logs.size():
-		if not logs[i].visible and wood.get(i,0)<=now and logs[i].position.distance_to(boat.position)>3.:
+		if not logs[i].visible and wood_ready(wood,i,now) and logs[i].position.distance_to(boat.position)>3.:
 			logs[i].show()
 
 func store_school(school):
@@ -45,7 +54,7 @@ func restore_school(rod,home,now):
 		f.weight=saved[1]
 		f.pos=saved[2]
 		f.anchor=saved[3]
-		f.returns=saved[4]
+		f.returns=saved[4] if waiting(saved[4],now,FISH_DELAY) else 0.
 		f.shy=0.
 		f.node.visible=f.returns<=now
 		rod.dress(f)

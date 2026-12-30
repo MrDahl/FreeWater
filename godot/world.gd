@@ -86,7 +86,7 @@ func restore_supplies(wood,now):
 	for i in logs.size():
 		var p=land.lake.supplies[i]
 		logs[i].position=Vector3(p.x,.29,p.y)
-		logs[i].visible=wood.get(i,0)<=now
+		logs[i].visible=preload("res://water_state.gd").wood_ready(wood,i,now)
 	for w in wake:w.visible=false
 
 func sea_point(screen):
@@ -97,6 +97,7 @@ func is_home(p):
 	return land.lake.area==0 and Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
 
 func animate(elapsed,moving,target,angle):
+	if land.camp:land.camp.animate(elapsed)
 	goal.visible=moving
 	goal.position=target+Vector3.UP*.04
 	for i in wake.size():
