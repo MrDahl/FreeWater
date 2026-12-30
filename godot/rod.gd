@@ -1,4 +1,5 @@
 extends Node3D
+const WaterState=preload("res://water_state.gd")
 # Fishing: free aiming, a living line, nibbles, bites and the fight.
 # One verb runs it all: hold to pull, let go to give line.
 signal caught(id, weight)
@@ -36,6 +37,7 @@ var slack = 0.0
 var drift = Vector3.ZERO
 var lift = 1.1
 var time = 0.0
+var now=0.0
 var water = 0 # Which of the places in fish.gd
 var school = []
 var rings = []
@@ -250,6 +252,7 @@ func buzz(ms):
 # ---- Simulation ----
 
 func tick(dt):
+	now=Time.get_unix_time_from_system()
 	time += dt
 	clock += dt
 	nibble_pulse = move_toward(nibble_pulse, 0, dt * 3.2)
@@ -277,8 +280,8 @@ func tick(dt):
 				var id = f.id
 				var weight = f.weight
 				quarry = null
-				roll(f)
-				place(f, boat.position, 9.0, 24.0)
+				f.returns=now+preload("res://water_state.gd").FISH_DELAY
+				f.node.hide()
 				reset()
 				caught.emit(id, weight)
 	tick_school(dt)
@@ -303,16 +306,17 @@ func tick_wait(dt):
 	if wait > 0: return
 	var best = 5.5
 	for f in school:
+		if f.get("returns",0.)>0:continue
 		var d = f.pos.distance_to(spot)
 		if f.shy <= 0 and d < best and land.open_water(f.pos, spot):
 			best = d
 			quarry = f
 	if quarry == null and clock > 5.5 / quick:
 		# Nothing in sight: something rises from the deep.
-		var far = school[0]
+		var far = null
 		for f in school:
-			if f.pos.distance_to(boat.position) > far.pos.distance_to(boat.position): far = f
-		if far.pos.distance_to(spot) > 12:
+			if f.get("returns",0.)==0 and (far==null or f.pos.distance_to(boat.position)>far.pos.distance_to(boat.position)):far=f
+		if far!=null and far.pos.distance_to(spot)>12:
 			roll(far)
 			if place(far, spot, 3.0, 4.5):
 				far.shy = 0.0
@@ -385,6 +389,12 @@ func tick_fight(dt):
 
 func tick_school(dt):
 	for f in school:
+		if f.get("returns",0.)>0:
+			if WaterState.waiting(f.returns,now,WaterState.FISH_DELAY) or not place(f,boat.position,6.,21.):
+				f.node.hide()
+				continue
+			roll(f)
+			f.returns=0.
 		f.shy = maxf(0, f.shy - dt)
 		var goal = f.anchor + Vector3(cos(time * .33 + f.seed) * 2.2, 0, sin(time * .47 + f.seed) * 1.5)
 		var speed = .9

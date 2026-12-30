@@ -2,7 +2,7 @@
 
 One line per task. Change only your own lines, plus new tasks for the other owner. Status is `next`, `working`, `review` or `done`. Marc sets the order.
 
-**Goal now:** one finished forest lake that looks like the [reference images](docs/art-direction/README.md) before any new places.
+**Goal now:** four distinct waters with persistent supplies and the shared [art direction](docs/art-direction/README.md).
 
 ## ChatGPT
 
@@ -11,6 +11,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | done | Review and merge PR 1, then the teamwork PR | `main` is green |
 | done | Forest lake: one hand-shaped shore with paths, hut, brook and bridge instead of round islands | The four shore functions in `scenery.gd` match what is drawn, and tests pass |
 | review | Clear shallows with stones, sunken logs and plants, fading to deep water | Float, line and fish are easy to see on a phone |
+| review | Four distinct maps and persistent supplies | Travel never resets pickups, each bundle gives 1–2 wood |
 | next | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
 | next | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
 
