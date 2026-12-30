@@ -70,7 +70,7 @@ godot --headless -- test
 godot -- preview
 ```
 
-`test` must print `HARBOR_TEST_OK` without any `ERROR:`. The workflow allows it 45 seconds. `preview` saves pictures of the village, aiming, biting and fighting to `/tmp`. Add a check in `checks.gd` when you add a rule. Never weaken a check just to make it pass.
+`test` must print `HARBOR_TEST_OK` without any `ERROR:`. The workflow allows it 45 seconds. `preview` must print `PREVIEW_OK` within 120 seconds, and every picture costs about half a second there. It saves pictures of the village, aiming, biting and fighting to `/tmp`. Add a check in `checks.gd` when you add a rule. Never weaken a check just to make it pass.
 
 ## Never commit
 
