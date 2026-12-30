@@ -31,9 +31,11 @@ func fill():
 	var state="Your rod is in fine shape" if data.wear<.25 else ("Your rod is a little worn" if data.wear<Gear.WORN else "Worn. Mended free at Forest Lake")
 	Book.text(page,state,Rect2(590,12,340,58),18,Book.FAINT)
 	button(page,"Back",Rect2(946,12,112,58),func():closed.emit(),true)
-	for i in 4:
-		rod_card(page,i,Rect2(22+i*260,80,252,262))
-		bait_card(page,i,Rect2(22+i*260,350,252,250))
+	# The last rod is only for those who have heard of the sea.
+	var many=5 if data.chapter>=4 or data.rods.has(4) else 4
+	var wide=1044./many
+	for i in many:rod_card(page,i,Rect2(22+i*wide,80,wide-8,262))
+	for i in 4:bait_card(page,i,Rect2(22+i*261,350,253,250))
 
 func button(page,words,rect,action,gold=false,off=false):
 	var b=Style.button(page,words,action,gold)
@@ -55,10 +57,10 @@ func card(page,rect,chosen,title,lines,drawing):
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	p.add_child(art)
 	art.position=Vector2(14,8)
-	art.size=Vector2(224,84)
+	art.size=Vector2(rect.size.x-28,84)
 	art.draw.connect(drawing.bind(art))
-	Book.text(p,title,Rect2(4,92,244,32),21,Book.INK)
-	for i in lines.size():Book.text(p,lines[i],Rect2(4,122+i*22,244,24),16,Book.FAINT)
+	Book.text(p,title,Rect2(2,92,rect.size.x-4,32),21,Book.INK)
+	for i in lines.size():Book.text(p,lines[i],Rect2(2,122+i*22,rect.size.x-4,24),16,Book.FAINT)
 	return p
 
 func rod_card(page,i,rect):
@@ -67,7 +69,7 @@ func rod_card(page,i,rect):
 	var chosen=data.rod==i
 	var p=card(page,rect,chosen,rod.name,rod.lines,draw_rod.bind(i))
 	var words="In use" if chosen else ("Use" if owned else Gear.coins(rod.price)+" coins")
-	var b=button(p,words,Rect2(16,194,220,52),func():game.take_rod(i);fill(),not chosen and (owned or data.coins>=rod.price),chosen or (not owned and data.coins<rod.price))
+	var b=button(p,words,Rect2(14,194,rect.size.x-28,52),func():game.take_rod(i);fill(),not chosen and (owned or data.coins>=rod.price),chosen or (not owned and data.coins<rod.price))
 	b.name="Rod%d"%i
 
 func bait_card(page,i,rect):
@@ -88,6 +90,7 @@ func draw_rod(c,i):
 	var rod=Gear.RODS[i]
 	var wood=Color(rod.wood)
 	var ring=Color(rod.ring)
+	c.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*minf(1.,c.size.x/218.))
 	var last=Vector2(14,70)
 	for k in 14:
 		var t=(k+1)/14.

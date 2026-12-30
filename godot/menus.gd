@@ -8,7 +8,11 @@ const Book=preload("res://book.gd")
 const Shop=preload("res://shop.gd")
 const Gear=preload("res://gear.gd")
 const Catch=preload("res://catch_card.gd")
-const STEPS=["Gather 5 wood. Each bundle gives 1–2.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another water via Travel."]
+const Progress=preload("res://progress.gd")
+const Hut=preload("res://hut.gd")
+const Upgrades=preload("res://upgrades.gd")
+const Map=preload("res://map.gd")
+const StoryCard=preload("res://story_card.gd")
 var game
 var data
 var rod
@@ -17,13 +21,13 @@ var hud
 var info
 var hint
 var note
-var skip
 var cast
 var seat
 var bottom
 var right
 var menu
 var notice=0.
+var indoors=false # Screens opened from the hut lead back to it
 
 func setup(harbor):
 	game=harbor
@@ -45,18 +49,13 @@ func setup(harbor):
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.position=Vector2(hud.size.x-203,17)
 	Style.button(right,"Settings",settings)
-	skip=Style.button(right,"Skip guide",game.finish)
 	bottom=HBoxContainer.new()
 	hud.add_child(bottom)
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	bottom.position=Vector2(44,hud.size.y-82)
 	bottom.add_theme_constant_override("separation",10)
-	Style.button(bottom,"Home",game.home)
-	Style.button(bottom,"Build",build_menu)
-	Style.button(bottom,"Market",market)
-	Style.button(bottom,"Tackle",shop)
+	Style.button(bottom,"Hut",game.go_home)
 	Style.button(bottom,"Fish book",journal)
-	Style.button(bottom,"Travel",destinations)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	gauge.size=Vector2(460,92)
@@ -77,12 +76,10 @@ func swap_seat():
 	else:game.sit_down()
 
 func refresh():
-	info.text="%s    •    %d coins     %d wood     %d XP     %d fish" % [Fish.PLACES[data.area],data.coins,data.wood,data.xp,data.bag.size()]
+	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
-	skip.visible=data.stage<5
-	hint.visible=skip.visible
-	if not data.boat:hint.text="Finn   /   Slide from Cast to the water and let go.   %d of %d fish"%[mini(data.totals[0],game.PIER_FISH),game.PIER_FISH]
-	elif skip.visible:hint.text="Finn   /   "+STEPS[data.stage]
+	hint.text=Progress.hint(data)
+	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	cast.visible=cast.text!=""
 	var busy=rod.state!=Rod.IDLE
@@ -107,6 +104,49 @@ func close():
 		menu=null
 	hud.show()
 
+# Leaves a screen: back into the hut if it was opened there.
+func leave():
+	if indoors:hut()
+	else:close()
+
+func fresh(screen):
+	close()
+	rod.reset()
+	hud.hide()
+	menu=screen
+	return menu
+
+func hut(message=""):
+	indoors=true
+	fresh(Hut.new())
+	menu.game=game
+	menu.data=data
+	menu.message=message
+	menu.closed.connect(func():indoors=false;close())
+	add_child(menu)
+
+func upgrades():open_screen(Upgrades.new())
+
+func map():open_screen(Map.new())
+
+func shop():open_screen(Shop.new())
+
+func open_screen(screen):
+	fresh(screen)
+	menu.game=game
+	menu.data=data
+	menu.closed.connect(leave)
+	add_child(menu)
+
+func show_story(id,after=Callable()):
+	indoors=false
+	fresh(StoryCard.new())
+	menu.id=id
+	menu.closed.connect(func():
+		close()
+		if after.is_valid():after.call())
+	add_child(menu)
+
 func panel(title):
 	close()
 	rod.reset()
@@ -125,82 +165,57 @@ func panel(title):
 	box.add_child(bar)
 	var nameplate=Style.label(bar,title,24)
 	nameplate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	Style.button(bar,"Back",close,true)
+	Style.button(bar,"Back",leave,true)
 	return box
 
-func build_menu():
-	var b=panel("Home Island   •   %d wood"%data.wood)
-	var effects=["Bites arrive twice as fast","Every bundle gives 2 wood","Double your fish sales"]
-	for i in 3:
-		Style.label(b,effects[i])
-		var txt="Built" if data.levels[i] else "%d wood"%game.COST[i]
-		var btn=Style.button(b,game.NAMES[i]+"   /   "+txt,game.construct.bind(i),data.levels[i]==0 and data.wood>=game.COST[i])
-		btn.disabled=data.levels[i]>0
-
-func market():
-	var b=panel("Fish market   •   %d coins"%data.coins)
-	var total=0
-	for f in data.bag:total+=f.price
-	total*=data.rate*(1+data.levels[2])
-	Style.label(b,"%d fish in your hold"%data.bag.size())
-	Style.button(b,"Sell all   /   %d coins"%total,game.sell.bind(total),true)
-	for i in 4:
+# Small rewards for fishing in every water.
+func orders():
+	var b=panel("Finn's orders")
+	Style.label(b,"\"A few people in town asked for fish. I said I knew a man.\"",19)
+	for i in 5:
+		if not Progress.is_open(data,i):continue
 		var n=data.orders[i]
-		if n>=3:continue
+		if n>=3:
+			Style.label(b,"%s   •   All orders delivered"%Fish.PLACES[i],20)
+			continue
 		var goal_count=[2,5,10][n]
 		var text="%s   •   %d/%d caught   /   Claim %d coins"%[Fish.PLACES[i],data.totals[i],goal_count,500*(n+1)]
-		var btn=Style.button(b,text,game.claim.bind(i))
+		var btn=Style.button(b,text,game.claim.bind(i),data.totals[i]>=goal_count)
 		btn.disabled=data.totals[i]<goal_count
 
-func destinations():
-	var b=panel("Travel   /   Free passage")
-	for i in 4:
-		var here=data.area==i
-		var title=Fish.PLACES[i]+("    •    Here" if here else "")
-		Style.button(b,title,game.travel.bind(i),here).disabled=here or not data.boat
-	Style.label(b,"Wood returns 15 minutes after collection." if data.boat else "You need a boat to travel. Catch %d fish from the pier first."%game.PIER_FISH,18)
-
-func journal():
+func journal(from_hut=false):
+	indoors=from_hut
 	open_book(data.area)
 
 func open_book(area,id=-1):
-	close()
-	rod.reset()
-	hud.hide()
-	menu=Book.new()
+	fresh(Book.new())
 	menu.data=data
 	menu.area=area
 	menu.id=id
-	menu.closed.connect(close)
+	menu.closed.connect(leave)
 	menu.turned.connect(open_book)
 	add_child(menu)
 
-func shop():
-	close()
-	rod.reset()
-	hud.hide()
-	menu=Shop.new()
-	menu.game=game
-	menu.data=data
-	menu.closed.connect(close)
-	add_child(menu)
-
 # Shows the fish that was just landed. The game waits until it is put away.
-func show_catch(area,id,weight,news,price):
+func show_catch(area,id,weight,news,price,wood=0):
 	close()
 	hud.hide()
 	menu=Catch.new()
+	menu.wood=wood
 	menu.set_catch(area,id,weight,news,price)
 	menu.closed.connect(func():close();game.put_away())
 	add_child(menu)
 
-func settings():
+func settings(sure=false):
+	indoors=false
 	var b=panel("Relax settings")
-	for pair in [["rate","Sale multiplier"],["boost","XP multiplier"]]:
-		Style.button(b,"%s    ×%d"%[pair[1],data[pair[0]]],game.change.bind(pair[0]))
+	Style.button(b,"Sale multiplier    ×%d"%data.rate,game.change.bind("rate"))
 	Style.button(b,"Add 10,000 coins",func():data.coins+=10000;game.save();close())
-	Style.button(b,"Restart guide",func():data.stage=2 if data.levels[0] else 0; game.save();close())
+	Style.button(b,"All waters open   /   "+("On" if data.open else "Off"),func():data.open=not data.open;game.save();settings())
 	Style.button(b,"Steady boat   /   "+("On" if game.calm else "Off"),func():game.calm=not game.calm;settings())
+	Style.label(b,"Opening all waters needs a boat, and skips ahead of the story.",17)
+	if sure:Style.button(b,"Tap again to erase everything and start over",game.new_story,true)
+	else:Style.button(b,"Start a new story",settings.bind(true))
 
 func is_open():
 	return is_instance_valid(menu)

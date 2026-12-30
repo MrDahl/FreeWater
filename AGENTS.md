@@ -6,6 +6,7 @@ Rules for every AI agent and person who changes this repository. Marc Dahl owns 
 
 FreeWater is a calm offline fishing game for Android in landscape, made with Godot 4.5.1 in `godot/`. Read [the art direction](docs/art-direction/README.md) before changing anything visible.
 
+- The story leads. New features should fit [the story](godot/story.gd) and the road in `godot/progress.gd`: a hut to come home to, five chapters, and an ending. Rewarding, never a grind.
 - No gems, ads, accounts, purchases or internet permission.
 - Inspired by the fishing genre, never copied: names, characters, monsters, text, art, sound and maps are our own.
 - In-game text, code and documentation are in English. Marc is Danish, so talk to him in Danish.
@@ -23,8 +24,8 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 
 | Area | Owner | Files in `godot/` |
 | --- | --- | --- |
-| Land, water, light, camera, characters, props, look of the interface | ChatGPT | `world.gd`, `scenery.gd`, `forest_lake.gd`, `lake_checks.gd`, `sea.gdshader`, `ui_style.gd` |
-| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd`, `book.gd`, `catch_card.gd`, `fish_art.gd`, `fish_picture.gd`, `gear.gd`, `shop.gd` |
+| Land, water, light, camera, characters, props, look of the interface | ChatGPT | `world.gd`, `scenery.gd`, `forest_lake.gd`, `lake_checks.gd`, `sea_coast.gd`, `sea.gdshader`, `ui_style.gd` |
+| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd`, `book.gd`, `catch_card.gd`, `fish_art.gd`, `fish_picture.gd`, `gear.gd`, `shop.gd`, `progress.gd`, `story.gd`, `story_card.gd`, `story_art.gd`, `monster_art.gd`, `hut.gd`, `hut_art.gd`, `upgrades.gd`, `map.gd` |
 | Project settings, export, workflows, documentation | Shared | `project.godot`, `export_presets.cfg`, `.github/`, `*.md` |
 
 Need a change in the other's area? Keep it to a few lines and name it in the pull request, or add a task for the owner. Never reformat or reorganise files you do not own.

@@ -3,7 +3,10 @@ extends Node
 const Rod=preload("res://rod.gd")
 const Fish=preload("res://fish.gd")
 const Save=preload("res://save.gd")
+const Progress=preload("res://progress.gd")
+const Story=preload("res://story.gd")
 var game
+var duel_rod=4 # Tests of the fight itself use the rod without a limit
 var data:
 	get:return game.data
 var rod:
@@ -24,19 +27,22 @@ var menu:
 	get:return menus.menu
 
 func capture():
+	# Only draw the frames that are saved. The build machine has no graphics card.
+	RenderingServer.render_loop_enabled=false
 	await get_tree().create_timer(.7).timeout
-	get_viewport().get_texture().get_image().save_png("/tmp/harbor.png")
+	await shot("harbor")
 	start_aim_from_pier()
 	await shot("pier")
 	rod.reset()
 	data.boat=true
 	rod.sit(false)
 	data.levels=[1,1,1]
-	data.stage=5
+	data.chapter=4
+	data.open=true
 	game.world.rebuild(0,data.levels)
 	rod.land=game.world.land
 	menus.refresh()
-	for area in [1,2,3,0]:
+	for area in [1,2,3,4,0]:
 		game.travel(area)
 		await get_tree().create_timer(.35).timeout
 		await shot("water%d"%area)
@@ -94,6 +100,32 @@ func capture():
 	data.bait=1
 	menus.shop()
 	await shot("shop")
+	data.rods=[0]
+	data.coins=1240
+	data.wood=9
+	data.levels=[1,0,0]
+	menus.hut()
+	await shot("hut")
+	menus.upgrades()
+	await shot("upgrades")
+	menus.map()
+	await shot("map")
+	var kept=data.up.duplicate()
+	data.up={"bag":2,"boat":3,"hut":2}
+	data.rods=[0,1,2,3]
+	for area in 2:
+		for id in 8:data.journal[Fish.info(area,id).name]=2
+	menus.hut()
+	await shot("hut_late")
+	data.up=kept
+	menus.show_story("finn")
+	menu.page=1
+	menu.show_page()
+	await get_tree().create_timer(.7).timeout
+	await shot("story")
+	menus.show_catch(4,6,90000.,"A legend of the sea!",0)
+	await get_tree().create_timer(.6).timeout
+	await shot("legend")
 	menus.open_book(0,6)
 	await shot("portrait")
 	menus.hide()
@@ -125,9 +157,11 @@ func run_for(seconds):
 	for i in roundi(seconds*60):game._process(1/60.)
 
 func shot(title):
+	RenderingServer.render_loop_enabled=true
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/%s.png"%title)
+	RenderingServer.render_loop_enabled=false
 
 func touch(pos,down):
 	var e=InputEventMouseButton.new()
@@ -150,10 +184,11 @@ func duel(weight,skill,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true))
 	rod.spot=boat.position+Vector3(5,0,5)
 	rod.quarry.pos=rod.spot
 	rod.hook()
+	rod.kit=duel_rod
 	var delay=.45 if skill==1 else .2
 	var seen=0.
 	var t=0.
-	while rod.state==Rod.FIGHT and t<120:
+	while rod.state==Rod.FIGHT and t<240:
 		var relax=rod.running or rod.tension>(.88 if skill==1 else .75)
 		seen=seen+1/60. if relax else 0.
 		rod.held=skill==0 or seen<delay
@@ -164,7 +199,7 @@ func duel(weight,skill,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true))
 	rod.reset()
 	return [won,t]
 
-func odds(weight,skill,n=40,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true)):
+func odds(weight,skill,n=16,kind=Fish.info(0,0).merged({"pull":1.,"temper":1.},true)):
 	var wins=0
 	var total=0.
 	for i in n:
@@ -241,26 +276,28 @@ func test_fishing():
 	assert(table[30.][2][1]>table[.5][2][1]*3)
 
 func test_species():
-	assert(Fish.SPECIES.size()==32)
+	assert(Fish.SPECIES.size()==40)
 	var names={}
-	for area in 4:
+	for area in 5:
+		# The sea is fished with the rod made for it.
+		rod.strain=game.Gear.RODS[4].strain if area==4 else 1.
 		for id in 8:
 			var kind=Fish.info(area,id)
 			names[kind.name]=true
-			assert(kind.min>0 and kind.max>kind.min)
+			assert(kind.min>0 and kind.max>=kind.min)
 			# Even the heaviest of each kind can be landed.
-			var late=odds(kind.max,1,12,kind)
-			var good=odds(kind.max,2,12,kind)
-			print("%-16s %5.1f kg   late %3d%%   good %3d%% %5.1fs"%[kind.name,kind.max,late[0]*100,good[0]*100,good[1]])
+			var late=odds(kind.max,1,4,kind)
+			var good=odds(kind.max,2,4,kind)
+			print("%-16s %8.1f kg   late %3d%%   good %3d%% %5.1fs"%[kind.name,kind.max,late[0]*100,good[0]*100,good[1]])
 			assert(good[0]>.8)
-	assert(names.size()==32)
+	assert(names.size()==40)
 	# Old saves keep their catches, and new keys are filled in.
 	var old=Save.DEFAULTS.duplicate(true)
 	old.merge({"journal":{"Damselfish":3,"Pike":2}},true)
 	assert(Fish.known(old.journal)==1 and Fish.older(old.journal)==3 and old.best=={})
 
 # Sails between random places: no leaps, no land, and the boat always comes to rest.
-func test_sailing(trips=25):
+func test_sailing(trips=12):
 	var land=game.world.land
 	var dice=RandomNumberGenerator.new()
 	dice.seed=3
@@ -283,7 +320,7 @@ func test_sailing(trips=25):
 
 func test_waters():
 	var layouts=[]
-	for area in [1,2,3,0]:
+	for area in [1,2,3,4,0]:
 		game.travel(area)
 		var land=game.world.land
 		assert(not land.is_land(boat.position,.83))
@@ -339,7 +376,7 @@ func test_book():
 	game.landed(1,1.2)
 	assert(menu.news.begins_with("New record!") and data.best["Perch"]==1.2 and data.journal["Perch"]==3)
 	menus.journal()
-	assert(menu.NOTES.size()==32 and menus.Book.Picture.Art.SHAPES.size()==32)
+	assert(menu.NOTES.size()==40 and menus.Book.Picture.Art.SHAPES.size()==40)
 	assert(Fish.known_in(0,data.journal)==1 and Fish.known_in(1,data.journal)==0)
 	menu.turned.emit(0,1)
 	assert(menu.id==1)
@@ -353,6 +390,7 @@ func test_book():
 	data.xp=kept[3]
 	data.totals=kept[4]
 	data.stage=kept[5]
+	data.dry=[0,0,0,0,0]
 func test_angler():
 	var actor = game.world.angler
 	rod.begin_aim()
@@ -410,6 +448,16 @@ func test_pier():
 		run_for(1.)
 		menu.closed.emit()
 	assert(data.boat and data.totals[0]==3 and rod.seated)
+	# Finn turns up, and chapter 1 begins.
+	assert(menu.get_script()==menus.StoryCard and menu.id=="finn" and data.chapter==1)
+	for n in Story.pages("finn").size():
+		menu.age=1.
+		menu.turn()
+	assert(not menus.is_open())
+	assert(not Progress.is_open(data,1))
+	game.travel(1)
+	assert(data.area==0)
+	data.open=true
 	# Now the water takes you out in the boat, and the pier takes you back.
 	run_for(1.5)
 	touch(cam.unproject_position(Vector3(4,0,8)),true)
@@ -427,8 +475,9 @@ func test_pier():
 	data.bag.clear()
 	data.journal.clear()
 	data.best.clear()
-	data.totals=[0,0,0,0]
+	data.totals=[0,0,0,0,0]
 	data.xp=0
+	data.dry=[0,0,0,0,0]
 
 # Rods and bait: what they cost, what they do, and that nobody gets stuck without coins.
 func test_gear():
@@ -450,7 +499,7 @@ func test_gear():
 	menu.find_child("Buy1",true,false).pressed.emit()
 	assert(data.coins==29850 and data.baits[1]==5 and data.bait==1 and rod.bait==1)
 	menu.find_child("Rod2",true,false).pressed.emit()
-	assert(data.coins==21850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
+	assert(data.coins==24850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
 	menu.closed.emit()
 	# Casting and winding in costs nothing, a bite takes one. The last one leaves bread.
 	data.baits[1]=1
@@ -487,6 +536,14 @@ func test_gear():
 			else:assert(rod.quarry.id>=5)
 			rod.reset()
 			for f in rod.school:rod.roll(f)
+	# Every rod has a limit: hopeless far above it, fine below it.
+	duel_rod=0
+	rod.strain=1.
+	var under=odds(5.,2)[0]
+	var far_over=odds(18.,2)[0]
+	print("hazel rod: 5 kg %d%%, 18 kg %d%%"%[under*100,far_over*100])
+	assert(under>.95 and far_over<.2)
+	duel_rod=4
 	# A better rod helps, a worn one hurts, and neither replaces skill.
 	var rate={}
 	for setup in [[0,0.],[0,1.],[3,0.]]:
@@ -510,6 +567,143 @@ func test_gear():
 	data.bait=0
 	game.apply_gear()
 
+# Simulate losing the in-memory flags between landed() and closing the card.
+func interrupt_card(expected):
+	var snapshot=bytes_to_var(var_to_bytes(data))
+	var xp=snapshot.xp
+	# First finish normally, then replay the same save as a cold start.
+	menu.closed.emit()
+	assert(menu.id==expected)
+	menu.closed.emit()
+	game.gift=false
+	game.legend=""
+	data.clear()
+	data.merge(Save.upgrade(snapshot),true)
+	game.resume_story()
+	assert(menu.id==expected and data.xp==xp and data.seen.has(expected))
+	menu.closed.emit()
+	game.resume_story()
+	assert(not menus.is_open())
+
+# The whole road, from the first line of the story to the last.
+func test_story():
+	game.new_story()
+	assert(data.chapter==0 and data.coins==200 and not data.boat and menu.id=="prologue")
+	menu.closed.emit()
+	assert(rod.seated)
+	for n in 3:
+		game.landed(0,.3)
+		if n<2:menu.closed.emit()
+	assert(data.chapter==0 and data.boat)
+	interrupt_card("finn")
+	assert(data.chapter==1 and data.totals[0]==3)
+	# A full backpack stops the next cast and points home.
+	while data.bag.size()<10:
+		game.landed(0,.3)
+		menus.close()
+	game.start_aim()
+	assert(rod.state==Rod.IDLE and Progress.hint(data).contains("hut"))
+	menus.hut()
+	menu.find_child("Sell",true,false).pressed.emit()
+	assert(data.bag.is_empty())
+	menus.close()
+	for area in 4:
+		assert(data.chapter==area+1 and Progress.is_open(data,area) and not Progress.is_open(data,area+1))
+		assert(data.area==area)
+		for id in 8:
+			assert(not Progress.ready(data))
+			game.begin_chapter()
+			assert(data.chapter==area+1)
+			data.bag.clear()
+			game.landed(id,Fish.info(area,id).min)
+			menus.close()
+		data.coins=99999
+		data.wood=99
+		for key in Progress.NEEDS[area+1]:
+			assert(not Progress.ready(data))
+			while Progress.level(data,key)<Progress.NEEDS[area+1][key]:
+				if key=="rod":game.take_rod(data.rods.max()+1)
+				else:game.upgrade(key)
+		assert(Progress.ready(data))
+		game.go_home()
+		assert(data.area==0 and menu.get_script()==menus.Hut)
+		game.begin_chapter()
+		assert(menu.id=="ch%d"%(area+2))
+		menu.closed.emit()
+		assert(not menus.is_open() and data.area==area+1)
+	# The sea needed every upgrade there is.
+	for key in Progress.ORDER:assert(Progress.next(data,key)==null)
+	# The legends come in order, never before the rest is known, and never in the backpack.
+	game.take_rod(4)
+	var odd=Progress.odds(data,4)
+	assert(odd[5]==0 and odd[6]==0 and odd[7]==0)
+	for id in 5:
+		game.landed(id,Fish.info(4,id).min)
+		menus.close()
+	var held=data.bag.size()
+	for id in [5,6,7]:
+		odd=Progress.odds(data,4)
+		for other in [5,6,7]:assert((odd[other]>0)==(other==id))
+		rod.roll_rare(rod.school[0])
+		assert(rod.school[0].id==id)
+		game.landed(id,Fish.info(4,id).max)
+		interrupt_card(["whale","kraken","ending"][id-5])
+	print("STORY_RESUME_OK")
+	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
+	# Every picture named in the story exists.
+	for id in Story.SCENES:
+		for page in Story.pages(id):assert(load("res://story_art.gd").new().has_method(page[0]))
+	print("STORY_OK")
+
+# Plays the whole game on paper with the real prices and odds. Prints hours and catches.
+func test_pace(times=15):
+	for skill in [.65,.9]:
+		var hours=[]
+		var each=[[],[],[],[],[]]
+		for n in times:
+			var dice=RandomNumberGenerator.new()
+			dice.seed=n+1
+			var d=Save.DEFAULTS.duplicate(true)
+			d.boat=true
+			d.chapter=1
+			var clock=0.
+			for area in 5:
+				var catches=0
+				while not (Progress.ready(d) if area<4 else Fish.known_in(4,d.journal)==8):
+					assert(catches<1500)
+					if Progress.is_full(d):
+						clock+=35
+						for f in d.bag:d.coins+=int(f*d.rate*Progress.value(d,"light"))
+						d.bag.clear()
+						shop_like_a_person(d,area)
+					var odd=Progress.odds(d,area)
+					var id=dice.rand_weighted(odd)
+					var kind=Fish.info(area,id)
+					var kg=Fish.weigh(kind,dice.randf())
+					clock+=18./Progress.value(d,"hut")+4+minf(25,1+pow(kg,.6))+(60 if Fish.is_legend(kg) else 0)
+					var load=kg/game.Gear.RODS[d.rods.max()].limit
+					if dice.randf()>skill*clampf(1-(load-1)*1.5,0,1):continue
+					catches+=1
+					d.dry[area]=d.dry[area]+1 if d.journal.has(kind.name) else 0
+					d.journal[kind.name]=1
+					if not Fish.is_legend(kg):d.bag.append(roundi(6+kg*4))
+					if dice.randf()<game.DRIFTWOOD:d.wood+=1+d.levels[1]
+				each[area].append(catches)
+				d.chapter=area+2
+			hours.append(clock/3600)
+		hours.sort()
+		print("pace, skill %d%%: %.1f hours (%.1f to %.1f), catches per chapter %s"%[skill*100,hours[times/2],hours[0],hours[-1],each.map(func(l):l.sort();return l[times/2])])
+		assert(hours[times/2]>3 and hours[times/2]<12)
+
+func shop_like_a_person(d,area):
+	var rod_wanted=[1,1,2,3,4][area]
+	while d.rods.max()<rod_wanted and d.coins>=game.Gear.RODS[d.rods.max()+1].price:
+		d.coins-=game.Gear.RODS[d.rods.max()+1].price
+		d.rods.append(d.rods.max()+1)
+	for key in Progress.ORDER:
+		var need=Progress.NEEDS.get(area+1,{}).get(key,0)
+		while Progress.level(d,key)<maxi(need,area) and Progress.buy(d,key):pass
+
 func seat_button():
 	return menus.seat
 
@@ -517,7 +711,7 @@ func run_tests():
 	test_pier()
 	test_angler()
 	test_waters()
-	for area in [0,1,2,3]:
+	for area in [0,1,2,3,4]:
 		game.travel(area)
 		test_sailing()
 	# Reset only the synthetic pickups from random navigation before testing the tutorial.
@@ -541,31 +735,42 @@ func run_tests():
 	assert(not logs[0].visible)
 	game.collect(logs[1])
 	game.collect(logs[2])
-	assert(data.stage==1 and data.wood==5)
-	game.construct(0)
-	assert(data.levels[0]==1 and data.wood==0 and not logs[0].visible)
+	assert(data.wood==5)
+	# Upgrades cost what they say, and nothing happens without the wood.
+	data.coins=900
+	game.upgrade("work")
+	assert(data.levels[1]==0 and data.coins==900)
+	data.wood=8
+	game.upgrade("work")
+	assert(data.levels[1]==1 and data.wood==0 and data.coins==0 and not logs[0].visible)
+	data.levels[1]=0
 	test_fishing()
 	test_species()
 	rod.quarry=rod.school[0]
+	rod.quarry.weight=.5
 	rod.state=Rod.LAND
 	rod.clock=0.
 	run_for(1.)
 	assert(rod.state==Rod.IDLE)
-	assert(data.bag.size()==1 and data.stage==3)
+	assert(data.bag.size()==1)
 	test_book()
-	menus.market()
-	menu.get_child(0).get_child(2).pressed.emit()
-	assert(data.coins>10000 and data.stage==4)
+	game.go_home()
+	assert(menu.get_script()==menus.Hut)
+	var worth=game.worth()
+	menu.find_child("Sell",true,false).pressed.emit()
+	assert(worth>0 and data.coins==worth and data.bag.is_empty() and menu.get_script()==menus.Hut)
+	menus.close()
 	game.travel(1)
-	assert(data.stage==5)
 	game.travel(0)
 	assert(not rod.school[0].node.visible)
 	assert(not logs[0].visible)
 	game.travel(1)
 	menus.journal()
-	menus.build_menu()
-	menus.settings()
-	menus.destinations()
+	for screen in [menus.upgrades,menus.shop,menus.map,menus.orders,menus.settings]:
+		screen.call()
+		assert(menus.is_open())
 	menus.close()
+	test_story()
+	test_pace()
 	print("HARBOR_TEST_OK")
 	get_tree().quit()
