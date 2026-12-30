@@ -19,3 +19,5 @@ From godot/ run `godot --headless -- test` to check the opening progression. The
 The Godot build starts with a new save. Progress is stored in user://harbor.save. Uninstalling clears that data. Debug keys are temporary and can differ between CI runs. This prototype does not yet include every feature of the web edition.
 
 See the [visual direction and three reference images](docs/art-direction/README.md) before changing the world or its palette.
+
+Two AI agents work on this repository. Read [AGENTS.md](AGENTS.md) and [TASKS.md](TASKS.md) before changing anything.

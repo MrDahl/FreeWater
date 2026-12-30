@@ -1,0 +1,205 @@
+extends Node
+# Automated play used by the build: "-- test" checks the rules, "-- preview" takes pictures.
+const Rod=preload("res://rod.gd")
+var game
+var data:
+	get:return game.data
+var rod:
+	get:return game.rod
+var menus:
+	get:return game.menus
+var cam:
+	get:return game.world.cam
+var boat:
+	get:return game.world.boat
+var logs:
+	get:return game.world.logs
+var hud:
+	get:return menus.hud
+var cast:
+	get:return menus.cast
+var menu:
+	get:return menus.menu
+
+func capture():
+	await get_tree().create_timer(.7).timeout
+	get_viewport().get_texture().get_image().save_png("/tmp/harbor.png")
+	data.levels=[1,1,1]
+	data.stage=5
+	game.travel(0)
+	await get_tree().create_timer(.6).timeout
+	await shot("village")
+	game.set_process(false)
+	rod.rng.seed=7
+	game.start_aim()
+	rod.aim_at(boat.position+Vector3(7,0,1.5))
+	run_for(.4)
+	await shot("aim")
+	rod.throw()
+	run_for(.35)
+	await shot("cast")
+	while rod.state!=Rod.NIBBLE:run_for(.05)
+	await shot("nibble")
+	rod.quarry.weight=16.
+	rod.quarry.id=6
+	rod.quarry.node.scale=Vector3.ONE*2.4
+	while rod.state!=Rod.BITE:run_for(.05)
+	run_for(.3)
+	await shot("bite")
+	rod.press()
+	while not (rod.running and rod.tension>.7):
+		if rod.state!=Rod.FIGHT:break
+		run_for(.05)
+	await shot("fight")
+	while rod.state==Rod.FIGHT:
+		rod.held=not rod.running and rod.tension<.7
+		run_for(.05)
+	run_for(.35)
+	await shot("landing")
+	run_for(.6)
+	await shot("caught")
+	get_tree().quit()
+
+func run_for(seconds):
+	for i in roundi(seconds*60):game._process(1/60.)
+
+func shot(title):
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/%s.png"%title)
+
+func touch(pos,down):
+	var e=InputEventMouseButton.new()
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=down
+	e.position=pos
+	get_viewport().push_input(e,true)
+
+func slide(pos):
+	var e=InputEventMouseMotion.new()
+	e.position=pos
+	get_viewport().push_input(e,true)
+
+# Fights one fish. skill 0 only holds; 1 reacts late; 2 reads the fish well.
+func duel(weight,skill):
+	rod.reset()
+	rod.quarry=rod.school[0]
+	rod.quarry.weight=weight
+	rod.spot=boat.position+Vector3(5,0,5)
+	rod.quarry.pos=rod.spot
+	rod.hook()
+	var delay=.45 if skill==1 else .2
+	var seen=0.
+	var t=0.
+	while rod.state==Rod.FIGHT and t<120:
+		var relax=rod.running or rod.tension>(.88 if skill==1 else .75)
+		seen=seen+1/60. if relax else 0.
+		rod.held=skill==0 or seen<delay
+		rod.time+=1/60.
+		rod.tick_fight(1/60.)
+		t+=1/60.
+	var won=rod.state==Rod.LAND
+	rod.reset()
+	return [won,t]
+
+func odds(weight,skill,n=40):
+	var wins=0
+	var total=0.
+	for i in n:
+		var r=duel(weight,skill)
+		wins+=int(r[0])
+		if r[0]:total+=r[1]
+	return [wins/float(n),total/maxf(1,wins)]
+
+func test_fishing():
+	rod.rng.seed=42
+	# Slide from the button to open water and let go: the float lands under the finger.
+	var goal_pos=boat.position+Vector3(6,0,3)
+	touch(cast.get_global_rect().get_center(),true)
+	assert(rod.state==Rod.AIM)
+	slide(cam.unproject_position(goal_pos))
+	touch(cam.unproject_position(goal_pos),false)
+	assert(rod.state==Rod.FLY and rod.spot.distance_to(goal_pos)<.05)
+	run_for(.7)
+	assert(rod.state==Rod.WAIT)
+	# Winding in an empty line brings it home without a catch.
+	rod.quarry=null
+	rod.wait=99.
+	touch(Vector2(500,300),true)
+	run_for(3)
+	touch(Vector2(500,300),false)
+	assert(rod.state==Rod.IDLE and data.bag.is_empty())
+	# Every direction works; land is refused.
+	for i in 16:
+		var a=i*TAU/16
+		game.start_aim()
+		rod.aim_at(boat.position+Vector3(sin(a),0,cos(a))*7)
+		assert(absf(rod.aim.length()-7)<.01)
+		assert(rod.aim_ok==rod.land.open_water(boat.position,boat.position+rod.aim))
+		rod.reset()
+	game.start_aim()
+	rod.aim_at(Vector3(-3,0,-2))
+	rod.throw()
+	assert(rod.state==Rod.AIM)
+	rod.reset()
+	# A fish always comes, and pulling during a nibble scares it.
+	for i in 12:
+		game.start_aim()
+		rod.aim_at(boat.position+Vector3(8,0,2).rotated(Vector3.UP,-i*.1))
+		rod.throw()
+		var t=0.
+		while rod.state!=Rod.NIBBLE and t<30:
+			run_for(.1)
+			t+=.1
+		assert(rod.state==Rod.NIBBLE)
+		assert(cast.text=="Wait...")
+		if i==0:
+			rod.press()
+			assert(rod.state==Rod.WAIT and rod.quarry==null)
+			rod.release()
+		else:
+			while rod.state==Rod.NIBBLE:run_for(.05)
+			assert(rod.state==Rod.BITE)
+			if i==1:
+				run_for(2.)
+				assert(rod.state==Rod.WAIT)
+			else:
+				rod.press()
+				assert(rod.state==Rod.FIGHT)
+		rod.reset()
+	print("weight   hold only      late player    good player  (win rate, seconds)")
+	var table={}
+	for w in [.5,2.,5.,10.,19.2]:
+		table[w]=[odds(w,0),odds(w,1),odds(w,2)]
+		print("%5.1f kg  "%w,"   ".join(table[w].map(func(o):return "%3d%% %5.1fs"%[o[0]*100,o[1]])))
+	assert(table[.5][0][0]>.95)
+	assert(table[19.2][0][0]<.05)
+	assert(table[19.2][2][0]>.8)
+	assert(table[19.2][1][0]<table[2.][1][0])
+	assert(table[19.2][2][1]>table[.5][2][1]*3)
+
+func run_tests():
+	assert(hud.get_rect().encloses(cast.get_rect()))
+	game.collect(logs[0])
+	assert(data.stage==1 and data.wood==5)
+	game.construct(0)
+	assert(data.levels[0]==1 and data.wood==0)
+	test_fishing()
+	rod.quarry=rod.school[0]
+	rod.state=Rod.LAND
+	rod.clock=0.
+	run_for(1.)
+	assert(rod.state==Rod.IDLE)
+	assert(data.bag.size()==1 and data.stage==3)
+	menus.market()
+	menu.get_child(0).get_child(2).pressed.emit()
+	assert(data.coins>10000 and data.stage==4)
+	game.travel(1)
+	assert(data.stage==5)
+	menus.journal()
+	menus.build_menu()
+	menus.settings()
+	menus.destinations()
+	menus.close()
+	print("HARBOR_TEST_OK")
+	get_tree().quit()
