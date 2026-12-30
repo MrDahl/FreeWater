@@ -97,6 +97,7 @@ func is_home(p):
 	return land.lake.area==0 and Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
 
 func animate(elapsed,moving,target,angle):
+	if land.camp:land.camp.animate(elapsed)
 	goal.visible=moving
 	goal.position=target+Vector3.UP*.04
 	for i in wake.size():

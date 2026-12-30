@@ -43,6 +43,15 @@ func capture():
 	await get_tree().create_timer(.6).timeout
 	await shot("village")
 	game.set_process(false)
+	var view = cam.transform
+	var size = cam.size
+	menus.hide()
+	cam.size = 10.5
+	cam.position = Vector3(-5.3,1.,.52)+cam.basis.z*46.
+	await shot("camp")
+	cam.transform = view
+	cam.size = size
+	menus.show()
 	rod.rng.seed=7
 	game.start_aim()
 	rod.aim_at(boat.position+Vector3(7,0,1.5))
