@@ -5,6 +5,7 @@ const Rod=preload("res://rod.gd")
 const World=preload("res://world.gd")
 const Menus=preload("res://menus.gd")
 const Save=preload("res://save.gd")
+const Gear=preload("res://gear.gd")
 const Checks=preload("res://checks.gd")
 const COST=[5,10,20]
 const PIER_FISH=3 # Catches from the pier before Finn lends you his boat
@@ -23,6 +24,8 @@ var nearest=INF
 var stalled=0.
 var test=false
 var gift=false
+var mended=false
+var wearing=false
 var calm=false
 var local_water=preload("res://water_state.gd").new()
 var loaded_area=-1
@@ -41,6 +44,7 @@ func _ready():
 	rod.caught.connect(landed)
 	rod.message.connect(menus.say)
 	rod.changed.connect(menus.refresh)
+	rod.bait_taken.connect(use_bait)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.area)
@@ -64,17 +68,72 @@ func travel(area):
 	world.rebuild(area,data.levels)
 	rod.land=world.land
 	rod.water=area
+	if area==0:mend()
+	apply_gear()
 	rod.sit(not data.boat)
 	var now=Time.get_unix_time_from_system()
 	world.restore_supplies(local_water.wood,now)
 	local_water.restore_school(rod,boat.position,now)
 	if data.stage==4 and area!=0: data.stage=5
 	save()
+	tell_mended()
+
+# Finn mends your rod for free whenever you are back at Forest Lake.
+func mend():
+	if data.wear>=.25 and loaded_area==0 and is_inside_tree():mended=true
+	data.wear=0.
+	apply_gear()
+
+func apply_gear():
+	var kit=Gear.RODS[data.rod]
+	rod.strain=Gear.strain(data.rod,data.wear)
+	rod.reach=kit.reach
+	rod.window=kit.window
+	rod.bait=data.bait
+
+func take_rod(i):
+	if not data.rods.has(i):
+		if data.coins<Gear.RODS[i].price:return
+		data.coins-=Gear.RODS[i].price
+		data.rods.append(i)
+		data.wear=0.
+	data.rod=i
+	apply_gear()
+	save()
+
+func take_bait(i):
+	if i>0 and data.baits[i]<=0:return
+	data.bait=i
+	apply_gear()
+	save()
+
+func buy_bait(i):
+	if i==0 or data.coins<Gear.BAITS[i].price:return
+	data.coins-=Gear.BAITS[i].price
+	data.baits[i]+=Gear.BAITS[i].pack
+	data.bait=i
+	apply_gear()
+	save()
+
+# A bite takes the bait, whether or not the fish is landed.
+func use_bait():
+	if data.bait==0:return
+	data.baits[data.bait]-=1
+	if data.baits[data.bait]<=0:data.bait=0
+	# The fish on the line keeps the bait it took, so the rod is updated afterwards.
+	save()
 
 func home():
 	menus.close()
+	if data.area==0:mend()
 	boat.position=World.HOME
 	target=World.HOME
+	tell_mended()
+	save()
+
+func tell_mended():
+	if mended:menus.say("Finn mended your rod. Good as new!")
+	mended=false
 
 func save():
 	local_water.store_school(rod.school)
@@ -103,7 +162,9 @@ func board():
 # Runs when a catch has been put away.
 func put_away():
 	if gift:menus.say("Finn: You have the touch! Take my boat. Tap the water to sail.")
+	elif wearing:menus.say("Your rod is getting worn. Finn mends it for free at Forest Lake.")
 	gift=false
+	wearing=false
 
 func finish():
 	data.stage=5
@@ -154,6 +215,9 @@ func landed(id,weight):
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
 	data.totals[data.area]+=1
+	var used=data.wear
+	data.wear=minf(1.,used+Gear.WEAR*(1.+Fish.strength(weight,Fish.info(data.area,id).pull)))
+	wearing=used<Gear.WORN and data.wear>=Gear.WORN
 	var before=data.best.get(species,0.)
 	data.best[species]=maxf(weight,before)
 	if data.stage==2:data.stage=3
@@ -168,6 +232,7 @@ func landed(id,weight):
 func start_aim():
 	target=boat.position
 	rod.quick=1.+data.levels[0]
+	apply_gear()
 	rod.begin_aim()
 
 # Keyboard and controller: the button aims and throws straight ahead, then pulls.

@@ -23,7 +23,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | done | Freshwater species such as trout, perch, pike and catfish, with their own size and fight | Old catches in saved games are kept |
 | review | Fish book with a picture of all 32 species by water, best weights, and every catch shown on screen | Marc can see each fish he lands |
 | review | Fish while sitting on the pier, with the boat unlocked later | Casting works the same from both |
-| next | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
+| review | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
 | next | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
 
 ## Later

@@ -5,11 +5,11 @@ const WaterState=preload("res://water_state.gd")
 signal caught(id, weight)
 signal message(text)
 signal changed
+signal bait_taken
 
 const Fish = preload("res://fish.gd")
 enum {IDLE, AIM, FLY, WAIT, NIBBLE, BITE, FIGHT, LAND}
-const REACH = 10.0
-const MAX_LINE = 15.0
+const EXTRA_LINE = 5.0 # How far a fish can run beyond the longest cast
 const SNAP_GRACE = .4
 const SLACK_LIMIT = 3.2
 const SEAT = Vector3(-3, 0, 7.42) # At the end of the pier in Forest Lake
@@ -28,6 +28,10 @@ var facing: float:
 var state = IDLE
 var held = false
 var quick = 1.0 # Fishing hut multiplier
+var reach = 10.0 # These four come from the rod and bait in use, see gear.gd
+var strain = 1.0
+var window = 1.0
+var bait = 0
 var aim = Vector3(0, 0, 6)
 var aim_ok = true
 var spot = Vector3.ZERO # Where the float or the hooked fish is
@@ -149,6 +153,13 @@ func roll(f):
 	f.weight = Fish.weigh(f.kind, rng.randf())
 	dress(f)
 
+# One of the three rarest species here, for the feast.
+func roll_rare(f):
+	f.id = [5, 6, 7][rng.rand_weighted(PackedFloat32Array([5, 3.5, 1.5]))]
+	f.kind = Fish.info(water, f.id)
+	f.weight = Fish.weigh(f.kind, rng.randf())
+	dress(f)
+
 func dress(f):
 	var size = Fish.length(f.weight)
 	f.node.scale = Vector3(size * f.kind.width, size, size)
@@ -191,7 +202,7 @@ func begin_aim():
 func aim_at(world):
 	var d = world - stand
 	d.y = 0
-	aim = flat_dir(d) * clampf(d.length(), 2.2, REACH)
+	aim = flat_dir(d) * clampf(d.length(), 2.2, reach)
 	check_aim()
 
 func check_aim():
@@ -274,7 +285,7 @@ func tick(dt):
 		FLY:
 			if clock >= .62:
 				state = WAIT
-				wait = rng.randf_range(.5, 1.2) / quick
+				wait = rng.randf_range(.5, 1.2) / quick * (.5 if bait == 1 else 1.0)
 				clock = 0.0
 				splash(spot, 6)
 				for f in school:
@@ -318,23 +329,34 @@ func tick_wait(dt):
 		return
 	wait -= dt
 	if wait > 0: return
-	var best = 5.5
+	if bait == 3 and rise(2.0, true): return
+	var best = INF
+	var sense = 5.5 if bait == 0 else 8.5
 	for f in school:
 		if f.get("returns",0.)>0:continue
 		var d = f.pos.distance_to(spot)
-		if f.shy <= 0 and d < best and land.open_water(f.pos, spot):
-			best = d
+		if f.shy > 0 or d > sense or not land.open_water(f.pos, spot): continue
+		# The minnow makes size count for more than distance.
+		var score = d if bait != 2 else -f.weight
+		if score < best:
+			best = score
 			quarry = f
 	if quarry == null and clock > 5.5 / quick:
 		# Nothing in sight: something rises from the deep.
-		var far = null
-		for f in school:
-			if f.get("returns",0.)==0 and (far==null or f.pos.distance_to(stand)>far.pos.distance_to(stand)):far=f
-		if far!=null and far.pos.distance_to(spot)>12:
-			roll(far)
-			if place(far, spot, 3.0, 4.5):
-				far.shy = 0.0
-				quarry = far
+		rise(12.0, false)
+
+# Brings the fish farthest away up near the float. Returns whether one came.
+func rise(least, rare):
+	var far = null
+	for f in school:
+		if f.get("returns",0.)==0 and (far==null or f.pos.distance_to(spot)>far.pos.distance_to(spot)):far=f
+	if far==null or far.pos.distance_to(spot)<=least:return false
+	if rare: roll_rare(far)
+	else: roll(far)
+	if not place(far, spot, 3.0, 4.5):return false
+	far.shy = 0.0
+	quarry = far
+	return true
 
 func tick_nibble(dt):
 	wait -= dt
@@ -348,7 +370,8 @@ func tick_nibble(dt):
 	else:
 		state = BITE
 		clock = 0.0
-		wait = lerpf(1.7, 1.15, power(quarry))
+		wait = lerpf(1.7, 1.15, power(quarry)) * window
+		bait_taken.emit()
 		drift = away().rotated(Vector3.UP, rng.randf_range(-.8, .8)) * 1.5
 		splash(spot, 10)
 		buzz(130)
@@ -372,7 +395,7 @@ func tick_fight(dt):
 		else:
 			phase = rng.randf_range(.9, 1.9) / temper + (1 - stamina) * 1.3
 	if held:
-		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p))
+		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p)) * strain
 	else:
 		tension = move_toward(tension, .3 * p * fresh if running else 0.0, dt * 1.05)
 	tension = clampf(tension, 0, 1.08)
@@ -381,7 +404,7 @@ func tick_fight(dt):
 	else: move += away().cross(Vector3.UP) * sin(time * 2.3) * .8
 	if held: move -= away() * lerpf(4.4, 2.3, p) * lerpf(1, 1.15 - .85 * stamina, p) * (.35 if running else 1.0)
 	var next = spot + move * dt
-	if next.distance_to(stand) < MAX_LINE and land.open_water(stand, next): spot = next
+	if next.distance_to(stand) < reach + EXTRA_LINE and land.open_water(stand, next): spot = next
 	elif held: spot -= away() * dt
 	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p))
 	if fmod(time, .28 if running else .6) < dt: ripple(spot, 1.0 + p)
@@ -552,7 +575,7 @@ func draw_aim():
 	target_ring.scale = Vector3(k, .3, k)
 	target_ring.material_override.albedo_color = tone
 	reach_ring.position = stand + Vector3.UP * .05
-	reach_ring.scale = Vector3(REACH, .3, REACH)
+	reach_ring.scale = Vector3(reach, .3, reach)
 	reach_ring.material_override.albedo_color.a = .45
 	var tip = stand + Vector3.UP * 1.6
 	for i in dots.size():

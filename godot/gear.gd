@@ -1,0 +1,30 @@
+extends RefCounted
+# Everything Finn sells. Change prices and strengths here.
+# A rod is bought once and kept. It never breaks, but it wears, and Finn mends it for free.
+const RODS = [
+	{"name": "Hazel rod", "price": 0, "strain": 1.0, "reach": 10.0, "window": 1.0, "lines": ["Cut from the hedge", "by your grandfather."], "wood": "a9713f", "ring": "7a4a26"},
+	{"name": "Cedar rod", "price": 2500, "strain": .86, "reach": 11.0, "window": 1.1, "lines": ["14% less strain", "Casts 11 m"], "wood": "9d4f33", "ring": "e0b45c"},
+	{"name": "Carbon rod", "price": 8000, "strain": .74, "reach": 12.5, "window": 1.2, "lines": ["26% less strain", "Casts 12.5 m"], "wood": "3f4a4d", "ring": "7fb2ad"},
+	{"name": "Moonlight rod", "price": 20000, "strain": .64, "reach": 14.0, "window": 1.35, "lines": ["36% less strain", "Casts 14 m"], "wood": "6f83a3", "ring": "f3ecd0"},
+]
+# Bait is used up when a fish bites, never by casting or winding in.
+const BAITS = [
+	{"name": "Bread", "price": 0, "pack": 0, "lines": ["Always in your pocket,", "always free."], "tint": "d9b27a"},
+	{"name": "Worms", "price": 150, "pack": 5, "lines": ["Fish notice it sooner", "and from farther away."], "tint": "b8604f"},
+	{"name": "Silver minnow", "price": 400, "pack": 5, "lines": ["The biggest fish", "nearby comes first."], "tint": "9fb6bd"},
+	{"name": "Giant's feast", "price": 1200, "pack": 3, "lines": ["Calls a rare fish", "up from the deep."], "tint": "c98a2e"},
+]
+const WEAR = .025 # Per fish, a little more for strong ones
+const WORN = .7 # When Finn suggests a visit
+
+# A fully worn rod strains the line a fifth more.
+static func strain(rod, wear):
+	return RODS[rod].strain * (1.0 + .2 * clampf(wear, 0, 1))
+
+static func coins(n):
+	var t = str(int(n))
+	var out = ""
+	while t.length() > 3:
+		out = "," + t.right(3) + out
+		t = t.left(-3)
+	return t + out

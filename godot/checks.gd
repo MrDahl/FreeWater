@@ -88,6 +88,12 @@ func capture():
 		data.journal[title]=entry[2]
 	menus.journal()
 	await shot("journal")
+	data.rods=[0,1]
+	data.rod=1
+	data.baits=[0,4,0,2]
+	data.bait=1
+	menus.shop()
+	await shot("shop")
 	menus.open_book(0,6)
 	await shot("portrait")
 	menus.hide()
@@ -417,11 +423,92 @@ func test_pier():
 	assert(data.area==1 and not game.can_sit() and not rod.seated)
 	game.travel(0)
 	print("PIER_OK")
+	test_gear()
 	data.bag.clear()
 	data.journal.clear()
 	data.best.clear()
 	data.totals=[0,0,0,0]
 	data.xp=0
+
+# Rods and bait: what they cost, what they do, and that nobody gets stuck without coins.
+func test_gear():
+	var Gear=game.Gear
+	var coins=data.coins
+	data.coins=100
+	game.take_rod(1)
+	game.buy_bait(1)
+	assert(data.rod==0 and data.rods==[0] and data.coins==100 and data.baits==[0,0,0,0])
+	# A beginner with bread and the first rod earns more on one fish than one worm costs.
+	var worth=0.
+	for i in 400:
+		var kind=Fish.info(0,rod.rng.rand_weighted(Fish.CHANCE))
+		worth+=roundi(6+Fish.weigh(kind,rod.rng.randf())*4)*data.rate/400.
+	print("average fish %d coins, a worm %d"%[worth,Gear.BAITS[1].price/Gear.BAITS[1].pack])
+	assert(worth>Gear.BAITS[1].price/Gear.BAITS[1].pack)
+	data.coins=30000
+	menus.shop()
+	menu.find_child("Buy1",true,false).pressed.emit()
+	assert(data.coins==29850 and data.baits[1]==5 and data.bait==1 and rod.bait==1)
+	menu.find_child("Rod2",true,false).pressed.emit()
+	assert(data.coins==21850 and data.rod==2 and data.rods==[0,2] and rod.reach==12.5)
+	menu.closed.emit()
+	# Casting and winding in costs nothing, a bite takes one. The last one leaves bread.
+	data.baits[1]=1
+	game.start_aim()
+	rod.aim_at(rod.stand+Vector3(6,0,3))
+	rod.throw()
+	run_for(.7)
+	assert(data.baits[1]==1)
+	var t=0.
+	while rod.state!=Rod.BITE and t<40:
+		run_for(.05)
+		t+=.05
+	assert(rod.state==Rod.BITE and data.baits[1]==0 and data.bait==0)
+	rod.reset()
+	# Each bait does what its card says.
+	for kind in [2,3]:
+		for n in 15:
+			game.world.boat.position=game.World.HOME
+			rod.bait=kind
+			rod.spot=rod.stand+Vector3(6,0,3)
+			rod.state=Rod.WAIT
+			rod.wait=0.
+			rod.clock=0.
+			for f in rod.school:
+				f.shy=0.
+				f.returns=0.
+			rod.place(rod.school[0],rod.spot,2.,4.)
+			rod.place(rod.school[1],rod.spot,5.,7.)
+			rod.school[0].weight=.2
+			rod.school[1].weight=50.
+			rod.tick_wait(.01)
+			assert(rod.quarry!=null)
+			if kind==2:assert(rod.quarry==rod.school[1] or not rod.land.open_water(rod.school[1].pos,rod.spot))
+			else:assert(rod.quarry.id>=5)
+			rod.reset()
+			for f in rod.school:rod.roll(f)
+	# A better rod helps, a worn one hurts, and neither replaces skill.
+	var rate={}
+	for setup in [[0,0.],[0,1.],[3,0.]]:
+		rod.strain=Gear.strain(setup[0],setup[1])
+		rate[setup]=[odds(30.,0),odds(30.,1),odds(30.,2)]
+		print("%-14s wear %d   30 kg: hold %d%%  late %d%%  good %d%%"%[Gear.RODS[setup[0]].name,setup[1]*100,rate[setup][0][0]*100,rate[setup][1][0]*100,rate[setup][2][0]*100])
+	assert(rate[[3,0.]][1][0]>rate[[0,0.]][1][0] and rate[[0,1.]][2][0]>.6 and rate[[3,0.]][0][0]<.2)
+	# Wear builds up over many fish and Finn mends it at home.
+	data.wear=.69
+	game.landed(1,1.)
+	assert(game.wearing and data.wear>.69)
+	menu.closed.emit()
+	assert(rod.strain<=Gear.strain(2,1.))
+	game.home()
+	assert(data.wear==0.)
+	print("GEAR_OK")
+	data.rod=0
+	data.rods=[0]
+	data.coins=coins
+	data.baits=[0,0,0,0]
+	data.bait=0
+	game.apply_gear()
 
 func seat_button():
 	return menus.seat
