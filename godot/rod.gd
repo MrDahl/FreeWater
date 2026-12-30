@@ -143,7 +143,7 @@ func place(f, centre, near, far):
 	for i in 30:
 		var a = rng.randf() * TAU
 		var p = centre + Vector3(sin(a), 0, cos(a)) * rng.randf_range(near, far)
-		if p.length() < 42 and not is_land(p, 1.4):
+		if p.length() < 42 and not land.is_land(p, 1.4):
 			f.anchor = p
 			f.pos = p
 			return true
@@ -155,22 +155,6 @@ func restock(home):
 		roll(school[i])
 		school[i].shy = 0.0
 		if not place(school[i], home, 4.0, 11.0 if i < 8 else 34.0): place(school[i], home, 3.0, 40.0)
-
-func is_land(p, margin = .5):
-	for i in land.coast.size():
-		var v = land.coast[i]
-		var d = Vector2((p.x - v.x) / (1.25 if i == 0 else 1.0), p.z - v.y)
-		if d.length() < v.z + margin: return true
-	return p.x > -4.5 and p.x < -1.5 and p.z > 0 and p.z < 7.8
-
-func open_water(a, b):
-	if is_land(b): return false
-	for i in range(1, 12):
-		var p = a.lerp(b, i / 12.0)
-		for j in land.coast.size():
-			var v = land.coast[j]
-			if Vector2((p.x - v.x) / (1.25 if j == 0 else 1.0), p.z - v.y).length() < v.z + .2: return false
-	return true
 
 # ---- Input ----
 
@@ -189,7 +173,7 @@ func aim_at(world):
 	check_aim()
 
 func check_aim():
-	aim_ok = open_water(boat.position, boat.position + aim)
+	aim_ok = land.open_water(boat.position, boat.position + aim)
 
 func flat_dir(d):
 	d.y = 0
@@ -246,7 +230,7 @@ func lose(text, line_in):
 	if quarry:
 		quarry.shy = 6.0
 		quarry.anchor = quarry.pos + flat_dir(quarry.pos - boat.position) * 4
-		if is_land(quarry.anchor, 1.4): quarry.anchor = quarry.pos
+		if land.is_land(quarry.anchor, 1.4): quarry.anchor = quarry.pos
 	quarry = null
 	if line_in: reset()
 	else:
@@ -313,7 +297,7 @@ func tick_wait(dt):
 	var best = 5.5
 	for f in school:
 		var d = f.pos.distance_to(spot)
-		if f.shy <= 0 and d < best and open_water(f.pos, spot):
+		if f.shy <= 0 and d < best and land.open_water(f.pos, spot):
 			best = d
 			quarry = f
 	if quarry == null and clock > 5.5 / quick:
@@ -371,7 +355,7 @@ func tick_fight(dt):
 	else: move += away().cross(Vector3.UP) * sin(time * 2.3) * .8
 	if held: move -= away() * lerpf(4.4, 2.3, p) * lerpf(1, 1.15 - .85 * stamina, p) * (.35 if running else 1.0)
 	var next = spot + move * dt
-	if next.distance_to(boat.position) < MAX_LINE and open_water(boat.position, next): spot = next
+	if next.distance_to(boat.position) < MAX_LINE and land.open_water(boat.position, next): spot = next
 	elif held: spot -= away() * dt
 	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p))
 	if fmod(time, .28 if running else .6) < dt: ripple(spot, 1.0 + p)
@@ -408,7 +392,7 @@ func tick_school(dt):
 				speed = 9.0
 		elif f.shy > 0: speed = 3.4
 		var step = f.pos.move_toward(goal, dt * speed)
-		if f != quarry and is_land(step, .9): f.anchor = f.pos.lerp(f.anchor, .5) if not is_land(f.pos, 1.2) else f.anchor
+		if f != quarry and land.is_land(step, .9): f.anchor = f.pos.lerp(f.anchor, .5) if not land.is_land(f.pos, 1.2) else f.anchor
 		else:
 			var d = step - f.pos
 			if d.length() > .002: f.angle = lerp_angle(f.angle, atan2(-d.x, -d.z), minf(1, dt * 6))

@@ -182,3 +182,44 @@ func boat(node):
 	for side in [-1,1]:
 		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
 		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"ab6242","post")
+
+# ---- Shape of the land ----
+# Sailing and fishing only ask these four questions. Redraw the shore freely,
+# but update the answers to match.
+
+# Is this point on land or the pier, or within margin of the shore?
+func is_land(p, margin = .5):
+	for i in coast.size():
+		var v = coast[i]
+		var d = Vector2((p.x - v.x) / (1.25 if i == 0 else 1.0), p.z - v.y)
+		if d.length() < v.z + margin: return true
+	return p.x > -4.5 and p.x < -1.5 and p.z > 0 and p.z < 7.8
+
+# Can a line run straight from a to b?
+func open_water(a, b):
+	if is_land(b): return false
+	for i in range(1, 12):
+		var p = a.lerp(b, i / 12.0)
+		for j in coast.size():
+			var v = coast[j]
+			if Vector2((p.x - v.x) / (1.25 if j == 0 else 1.0), p.z - v.y).length() < v.z + .2: return false
+	return true
+
+# Nearest sensible sailing target for a tap.
+func sail_target(p):
+	p=p.limit_length(42)
+	for v in coast:
+		var c=Vector3(v.x,0,v.y)
+		if p.distance_to(c)<v.z+1:
+			p=c+(p-c).normalized()*(v.z+1)
+	return p
+
+# Slides one sailing step along the shore instead of through it.
+func steer(next):
+	for v in coast:
+		var c=Vector3(v.x,0,v.y)
+		var stretch=1.25 if v==coast[0] else 1.
+		var d=(next-c)/Vector3(stretch,1,1)
+		if d.length()<v.z+.62:
+			next=c+d.normalized()*(v.z+.62)*Vector3(stretch,1,1)
+	return next
