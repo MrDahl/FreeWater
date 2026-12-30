@@ -35,6 +35,11 @@ func setup():
 	sea.mesh=PlaneMesh.new()
 	sea.mesh.size=Vector2(210,210)
 	surface.shader=preload("res://sea.gdshader")
+	# Draw the tinted surface before the transparent fish shadows and ripples.
+	surface.render_priority=-10
+	var rect=land.lake.DEPTH_RECT
+	surface.set_shader_parameter("bank_depth",ImageTexture.create_from_image(land.lake.depth_map()))
+	surface.set_shader_parameter("depth_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
 	sea.material_override=surface
 	add_child(sea)
 	add_child(boat)

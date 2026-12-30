@@ -139,6 +139,7 @@ func populate(area,levels):
 			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e8d4b8","985947"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
 			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"204d5e","cone")
+	shallow_bed()
 	# Group static objects by material and shape to keep mobile draw calls low.
 	var batches={}
 	for o in get_children():
@@ -171,3 +172,38 @@ func boat(node):
 	for side in [-1,1]:
 		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
 		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"f25727","post")
+
+# Everything here stays below y=0. These shapes have no collision or pickups.
+func shallow_bed():
+	part(Vector3(0,-.84,10),Vector3(85,.12,65),"afaa88")
+	var dice=RandomNumberGenerator.new()
+	dice.seed=1831
+	for i in lake.BANK.size():
+		var edge=lake.BANK[i]-lake.BANK[i-1]
+		var inward=edge.normalized().rotated(PI*.5)
+		for j in ceili(edge.length()/2.6):
+			var q=lake.BANK[i-1]+edge.normalized()*(j*2.6+.5)
+			q+=inward*dice.randf_range(.65,3.8)
+			if lake.blocked(q,.32):continue
+			var base=lake.xyz(q,-.74)
+			for k in dice.randi_range(2,5):
+				var a=dice.randf_range(0,TAU)
+				var pos=base+Vector3(cos(a),0,sin(a))*.24*k
+				var r=dice.randf_range(.22,.57)/(1+.25*k)
+				part(pos,Vector3(2*r,1.28*r,1.47*r),["737465","999279","59635b"][k%3],"rock",Vector3(.1,a,.08))
+			if i%2==0:
+				water_grass(base+Vector3(.49,0,.24))
+	for item in [[-6.7,3.6,.68],[5.3,2.1,-.82],[12.4,3.8,1.24],[-14.,6.4,1.1],[22.,21.,-.5],[0.,31.,1.4],[-20.,18.,.65]]:
+		var center=Vector3(item[0],-.59,item[1])
+		var axis=Vector3(sin(item[2]),0,cos(item[2]))
+		var rot=Vector3(PI*.5,item[2],0)
+		part(center,Vector3(.43,2.75,.43),"5d5543","post",rot)
+		part(center+axis*1.38,Vector3(.33,.04,.33),"ab8c5c","post",rot)
+		part(center-axis*.45,Vector3(.18,1.14,.18),"625442","post",Vector3(1.2,item[2]+.88,0))
+		water_grass(center-axis*1.17)
+
+func water_grass(base):
+	for i in 7:
+		var a=i*2.4
+		var blade=Vector3(sin(a),0,cos(a))
+		part(base+blade*.17+Vector3.UP*.27,Vector3(.14,.66,.08),"526d46","cone",Vector3(.34+i*.074,a,0))

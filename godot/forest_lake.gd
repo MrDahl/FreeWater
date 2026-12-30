@@ -151,3 +151,28 @@ func triangle(mesh,a,b,c,tint):
 	mesh.set_normal(n if n.y>0 else -n)
 	mesh.set_color(Color(tint))
 	for v in [a,b,c]:mesh.add_vertex(v)
+
+# One metre spans four texels. Bake the distance to the nearest bank once,
+# independently of the camera and of the current building level.
+const DEPTH_RECT = Rect2(-40, -20, 80, 60)
+const DEPTH_RANGE = 8.0
+const TEXELS_PER_METRE = 4
+
+func depth_map() -> Image:
+	var size := Vector2i(DEPTH_RECT.size * TEXELS_PER_METRE)
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_R8)
+	image.fill(Color.WHITE)
+	for i in BANK.size():
+		var a: Vector2 = BANK[i-1]
+		var b: Vector2 = BANK[i]
+		var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(DEPTH_RANGE).intersection(DEPTH_RECT)
+		var lo := Vector2i((bounds.position-DEPTH_RECT.position)*TEXELS_PER_METRE)
+		var hi := Vector2i(((bounds.end-DEPTH_RECT.position)*TEXELS_PER_METRE).ceil())
+		for y in range(lo.y,hi.y):
+			for x in range(lo.x,hi.x):
+				var point := DEPTH_RECT.position + (Vector2(x,y)+Vector2(.5,.5))/TEXELS_PER_METRE
+				var foot := Geometry2D.get_closest_point_to_segment(point,a,b)
+				var depth := point.distance_to(foot)/DEPTH_RANGE
+				if depth < image.get_pixel(x,y).r:
+					image.set_pixel(x,y,Color(depth,0,0))
+	return image
