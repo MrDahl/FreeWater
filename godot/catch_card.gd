@@ -10,6 +10,7 @@ var id
 var weight
 var news
 var price
+var wood=0
 var age=0.
 var card=Control.new()
 
@@ -47,8 +48,12 @@ func _ready():
 	picture.size=Vector2(620,320)
 	Book.text(card,kind.name,Rect2(0,382,760,52),40,Color("33402f"))
 	Book.text(card,Fish.grams(weight),Rect2(0,432,760,44),32,Color("8a5a24"))
-	Book.text(card,"%s   •   %s   •   worth %d coins"%[Fish.PLACES[area],Fish.rarity(id),price],Rect2(0,478,760,30),20,Color("6b6750"))
-	Book.text(card,"Tap to put it in the hold",Rect2(0,512,760,28),17,Color("948d70"))
+	var giant=Fish.is_legend(weight)
+	var facts="%s   •   %s"%[Fish.PLACES[area],Fish.rarity(id,area)]
+	if not giant:facts+="   •   worth %d coins"%price
+	if wood>0:facts+="   •   +%d driftwood"%wood
+	Book.text(card,facts,Rect2(0,478,760,30),20,Color("6b6750"))
+	Book.text(card,"Tap" if giant else "Tap to keep it",Rect2(0,512,760,28),17,Color("948d70"))
 	card.scale=Vector2.ONE*.82
 	card.modulate.a=0
 	var tween=create_tween().set_parallel()

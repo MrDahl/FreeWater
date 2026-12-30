@@ -40,11 +40,18 @@ const MARSH = [
 	Vector2(14,31),Vector2(5,25),Vector2(3,17),Vector2(-2,16),
 	Vector2(-7,28),Vector2(-15,30),Vector2(-18,24),Vector2(-12,18),
 	Vector2(-15,14),Vector2(-23,19)]
+# The sea has one ragged coast in the north and no other side.
+const SEA = [
+	Vector2(-90,10),Vector2(-60,2),Vector2(-40,-3),Vector2(-30,1),
+	Vector2(-23,-4),Vector2(-15,-2),Vector2(-10,1),Vector2(-5,-1.5),
+	Vector2(3,-2),Vector2(8,.6),Vector2(14,-4),Vector2(24,-2),
+	Vector2(34,-7),Vector2(60,-2),Vector2(90,8),Vector2(90,90),Vector2(-90,90)]
 const SUPPLIES = [
 	[Vector2(7,5),Vector2(-9,9),Vector2(2,15),Vector2(16,11)],
 	[Vector2(-6,6),Vector2(9,4),Vector2(18,-8),Vector2(-23,13)],
 	[Vector2(11,8),Vector2(-14,6),Vector2(4,26),Vector2(21,15)],
-	[Vector2(-1,-3),Vector2(13,5),Vector2(-19,11),Vector2(-9,23)]]
+	[Vector2(-1,-3),Vector2(13,5),Vector2(-19,11),Vector2(-9,23)],
+	[Vector2(9,6),Vector2(-11,9),Vector2(2,21),Vector2(21,14)]]
 const PIER = Rect2(-4.18,1.4,2.36,5.9)
 const BRIDGE = Rect2(1.6,-4.15,5,1.7)
 var decks: Array
@@ -58,7 +65,7 @@ var normals := PackedVector2Array()
 
 func _init(index=0):
 	area=index
-	bank=[FOREST,BROOK,ALPINE,MARSH][area]
+	bank=[FOREST,BROOK,ALPINE,MARSH,SEA][area]
 	supplies=SUPPLIES[area]
 	decks=[PIER,BRIDGE] if area==0 else []
 	min_z=BRIDGE.end.y+CLEARANCE if area==0 else -INF
@@ -135,6 +142,8 @@ func project(q):
 	return xyz(closest)
 
 func sail_target(p):
+	# Even a sea cutter stays within sight of land.
+	if area==4:p=p.limit_length(41)
 	return project(xz(p))
 
 func steer(step):
@@ -160,8 +169,8 @@ func terrain(scene):
 		var b=xyz(bank[i],-.01)
 		var c=xyz(rim[i],.82)
 		var d=xyz(rim[i-1],.82)
-		triangle(mesh,a,b,c,["d7ba88","c7a576","777f8b","706752"][area])
-		triangle(mesh,a,c,d,["e2c89d","e1c693","99a3ac","847c59"][area])
+		triangle(mesh,a,b,c,["d7ba88","c7a576","777f8b","706752","5f6568"][area])
+		triangle(mesh,a,c,d,["e2c89d","e1c693","99a3ac","847c59","7c8282"][area])
 	# Split the outside meadow into two simple polygons along the lake's extremities.
 	var west=rim[0]
 	var split=0
@@ -176,7 +185,7 @@ func terrain(scene):
 		var indices=Geometry2D.triangulate_polygon(poly)
 		assert(indices.size()>0)
 		for j in range(0,indices.size(),3):
-			triangle(mesh,xyz(poly[indices[j]],.82),xyz(poly[indices[j+1]],.82),xyz(poly[indices[j+2]],.82),["929f62","ad9958","aab9bc","71805b"][area])
+			triangle(mesh,xyz(poly[indices[j]],.82),xyz(poly[indices[j+1]],.82),xyz(poly[indices[j+2]],.82),["929f62","ad9958","aab9bc","71805b","7d8d62"][area])
 	var surface=MeshInstance3D.new()
 	surface.mesh=mesh.commit()
 	var mat=StandardMaterial3D.new()

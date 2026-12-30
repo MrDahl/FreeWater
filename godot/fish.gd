@@ -1,6 +1,6 @@
 extends RefCounted
 # Every water and the fish that live in it, from common to rare.
-const PLACES = ["Forest Lake", "Alder Brook", "Mountain Lake", "Mist Marsh"]
+const PLACES = ["Forest Lake", "Alder Brook", "Mountain Lake", "Mist Marsh", "Open Sea"]
 # Relative odds for the eight species in each place.
 const CHANCE = [24.0, 20.0, 16.0, 13.0, 10.0, 8.0, 6.0, 3.0]
 # name, lightest and heaviest in kg, pull (strength for its weight),
@@ -41,11 +41,22 @@ const SPECIES = [
 	["Common carp", 1.5, 18.0, 1.1, .8, 1.35, "67522c", "b58a42"],
 	["Grass carp", 2.0, 22.0, 1.1, 1.1, 1.0, "5a5f3e", "a9a56f"],
 	["Sturgeon", 8.0, 45.0, 1.05, .7, .8, "4b4a45", "9b9483"],
+
+	["Mackerel", .2, 2.0, 1.2, 1.6, .85, "2f5a5c", "b9ccc6"],
+	["Garfish", .2, 1.4, 1.0, 1.5, .45, "3f6f62", "c3d3c4"],
+	["Cod", 1.0, 25.0, .95, .7, 1.15, "6b6a45", "b7ab7c"],
+	["Blue shark", 20.0, 180.0, 1.0, 1.1, .85, "2f4f73", "9fb4c4"],
+	["Bluefin tuna", 40.0, 300.0, 1.2, 1.4, 1.1, "26364f", "aab6bd"],
+	["Moby Dick", 41000.0, 41000.0, 1.0, .6, 1.25, "cfd3cf", "f0efe6"],
+	["Kraken", 90000.0, 90000.0, 1.0, 1.0, 1.6, "6d2f33", "b5584a"],
+	["Cthulhu", 999000.0, 999000.0, 1.0, .8, 1.7, "2f4a3f", "6f9a78"],
 ]
+# The legends of the sea tire far more slowly than any fish.
+const GRIT = {"Moby Dick": 3.0, "Kraken": 4.0, "Cthulhu": 5.0}
 
 static func info(area, id):
 	var s = SPECIES[area * 8 + id]
-	return {"name": s[0], "min": s[1], "max": s[2], "pull": s[3], "temper": s[4], "width": s[5], "back": Color(s[6]), "side": Color(s[7])}
+	return {"name": s[0], "min": s[1], "max": s[2], "pull": s[3], "temper": s[4], "width": s[5], "back": Color(s[6]), "side": Color(s[7]), "grit": GRIT.get(s[0], 1.0)}
 
 # Most fish are on the small side. A real giant is rare.
 static func weigh(kind, luck):
@@ -57,12 +68,18 @@ static func strength(weight, pull = 1.0):
 
 # Length of the shadow, so size can be judged before casting.
 static func length(weight):
+	if weight > 45: return lerpf(2.9, 8.5, clampf(log(weight / 45.0) / 8.0, 0, 1))
 	return lerpf(.55, 2.9, clampf(pow(weight / 30.0, .42), 0, 1))
 
 static func grams(weight):
+	if weight >= 1000: return "%d tonnes" % roundi(weight / 1000)
 	return "%d g" % roundi(weight * 1000) if weight < 1 else "%.2f kg" % weight
 
-static func rarity(id):
+static func is_legend(weight):
+	return weight >= 1000
+
+static func rarity(id, area = 0):
+	if area == 4 and id >= 5: return "Legend of the sea"
 	return ["Common", "Common", "Common", "Uncommon", "Uncommon", "Rare", "Rare", "Giant of the water"][id]
 
 static func known_in(area, journal):

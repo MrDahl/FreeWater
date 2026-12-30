@@ -41,8 +41,8 @@ func setup(parts):
 	parts.part(Vector3(0,.53,-.075),Vector3(.69,.22,.59),SHADE,"post")
 	parts.part(Vector3(0,.60,0),Vector3(.57,.14,.5),"68734a","post")
 	parts.part(Vector3(0,.84,0),Vector3(.53,.46,.49),SKIN,"post")
-	parts.part(Vector3(0,.73,-.03),Vector3(.55,.28,.51),"54372a","post")
-	parts.part(Vector3(0,.715,.19),Vector3(.38,.21,.23),"65402b","hull")
+	parts.part(Vector3(0,.73,-.03),Vector3(.55,.28,.51),"a9aaa4","post")
+	parts.part(Vector3(0,.715,.19),Vector3(.38,.21,.23),"c9cac4","hull")
 	parts.part(Vector3(0,.824,.248),Vector3(.115,.118,.10),SKIN,"rock")
 	for side in [-1,1]:
 		parts.part(Vector3(.105*side,.902,.223),Vector3(.041,.062,.032),"382923","post")

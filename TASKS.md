@@ -2,7 +2,7 @@
 
 One line per task. Change only your own lines, plus new tasks for the other owner. Status is `next`, `working`, `review` or `done`. Marc sets the order.
 
-**Goal now:** four distinct waters with persistent supplies and the shared [art direction](docs/art-direction/README.md).
+**Goal now:** the whole story playable and pleasant from the first cast to the ending, in the shared [art direction](docs/art-direction/README.md).
 
 ## ChatGPT
 
@@ -14,6 +14,11 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | Four distinct maps and persistent supplies | Travel never resets pickups, each bundle gives 1–2 wood |
 | review | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
 | review | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
+| next | Open Sea: replace the simple coast in `sea_coast.gd` with a real one, with swell and weather | It feels large and a little dangerous, and all shore checks pass |
+| next | The boat changes with its four levels, `data.up.boat` | Each upgrade can be seen on the water |
+| next | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
+| next | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
+| next | Finn on the shore, near the fire | He is there from chapter 1 |
 
 ## Claude
 
@@ -24,8 +29,9 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | Fish book with a picture of all 32 species by water, best weights, and every catch shown on screen | Marc can see each fish he lands |
 | review | Fish while sitting on the pier, with the boat unlocked later | Casting works the same from both |
 | review | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
+| review | Story in five chapters, the hut as base, room for fish, upgrades for coins and wood, rod limits, map, and a playable Open Sea | The test plays from the first line to the ending |
 | next | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
 
 ## Later
 
-Aquarium and collection, small stories from people at the lake, one legendary fish per place, then stream, mountain lake and marsh.
+Sound and music. A Danish version. App id and signing, near the end and together with Marc.

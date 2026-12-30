@@ -125,7 +125,8 @@ func populate(area,levels):
 		camp=preload("res://lakeside.gd").new()
 		camp.build(self)
 	else:
-		preload("res://wild_banks.gd").new().populate(self,area)
+		if area==4:preload("res://sea_coast.gd").new().populate(self)
+		else:preload("res://wild_banks.gd").new().populate(self,area)
 	shallow_bed()
 	batch()
 	lake.terrain(self)

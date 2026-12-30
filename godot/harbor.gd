@@ -6,10 +6,11 @@ const World=preload("res://world.gd")
 const Menus=preload("res://menus.gd")
 const Save=preload("res://save.gd")
 const Gear=preload("res://gear.gd")
+const Progress=preload("res://progress.gd")
+const Story=preload("res://story.gd")
 const Checks=preload("res://checks.gd")
-const COST=[5,10,20]
+const DRIFTWOOD=.4 # Chance of wood with each catch
 const PIER_FISH=3 # Catches from the pier before Finn lends you his boat
-const NAMES=["Fishing hut","Workshop","Lighthouse"]
 var data=Save.DEFAULTS.duplicate(true)
 var world=World.new()
 var rod=Rod.new()
@@ -24,6 +25,7 @@ var nearest=INF
 var stalled=0.
 var test=false
 var gift=false
+var legend=""
 var mended=false
 var wearing=false
 var calm=false
@@ -49,6 +51,7 @@ func _ready():
 	menus.setup(self)
 	travel(data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
+	if not test and data.chapter==0:tell("prologue")
 	if test:
 		var checks=Checks.new()
 		checks.game=self
@@ -58,7 +61,7 @@ func _ready():
 
 func travel(area):
 	menus.close()
-	if area==loaded_area or (area!=0 and not data.boat):return
+	if area==loaded_area or (loaded_area>=0 and area!=0 and not (data.boat and Progress.is_open(data,area))):return
 	if loaded_area>=0:local_water.store_school(rod.school)
 	loaded_area=area
 	data.area=area
@@ -74,7 +77,6 @@ func travel(area):
 	var now=Time.get_unix_time_from_system()
 	world.restore_supplies(local_water.wood,now)
 	local_water.restore_school(rod,boat.position,now)
-	if data.stage==4 and area!=0: data.stage=5
 	save()
 	tell_mended()
 
@@ -90,6 +92,9 @@ func apply_gear():
 	rod.reach=kit.reach
 	rod.window=kit.window
 	rod.bait=data.bait
+	rod.kit=data.rod
+	rod.quick=Progress.value(data,"hut")
+	rod.odds=Progress.odds(data,data.area)
 
 func take_rod(i):
 	if not data.rods.has(i):
@@ -161,46 +166,75 @@ func board():
 
 # Runs when a catch has been put away.
 func put_away():
-	if gift:menus.say("Finn: You have the touch! Take my boat. Tap the water to sail.")
+	if gift:
+		gift=false
+		data.chapter=1
+		save()
+		tell("finn")
+	elif legend!="":
+		var scene={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}[legend]
+		legend=""
+		if scene=="ending":
+			data.chapter=Progress.DONE
+			save()
+		tell(scene)
 	elif wearing:menus.say("Your rod is getting worn. Finn mends it for free at Forest Lake.")
-	gift=false
 	wearing=false
 
-func finish():
-	data.stage=5
-	data.boat=true
+# Plays a scene from story.gd, then runs after.
+func tell(id,after=Callable()):
+	if not data.seen.has(id):data.seen.append(id)
 	save()
+	menus.show_story(id,after)
+
+# The way home from any water: straight into the hut.
+func go_home():
+	if rod.state!=Rod.IDLE:return
+	if data.area!=0:travel(0)
+	home()
+	menus.hut()
+
+func begin_chapter():
+	if not Progress.ready(data):return
+	data.chapter+=1
+	save()
+	tell("ch%d"%data.chapter,travel.bind(data.chapter-1))
+
+# Clears everything and starts the story again.
+func new_story():
+	data.clear()
+	data.merge(Save.DEFAULTS.duplicate(true))
+	loaded_area=-1
+	gift=false
+	legend=""
+	travel(0)
+	tell("prologue")
+
+func worth():
+	var total=0
+	for f in data.bag:total+=f.price
+	return int(total*data.rate*Progress.value(data,"light"))
 
 func sell(total):
 	if data.bag.is_empty():return
 	data.bag.clear()
 	data.coins+=total
-	if data.stage==3:data.stage=4
-	menus.close()
 	save()
-	menus.say("Sold for %d coins"%total)
+	menus.hut("Sold for %s coins"%Gear.coins(total))
 
-func construct(i):
-	if data.levels[i]:return
-	if data.wood<COST[i]:
-		menus.close()
-		menus.say("Gather %d more wood."%(COST[i]-data.wood))
-		return
-	data.levels[i]=1
-	data.wood-=COST[i]
-	if data.stage==1 and i==0:data.stage=2
-	menus.close()
+func upgrade(key):
+	if not Progress.buy(data,key):return
+	apply_gear()
 	if data.area==0:
-		world.rebuild(data.area,data.levels)
+		world.rebuild(0,data.levels)
 		rod.land=world.land
 	save()
-	menus.say(NAMES[i]+" complete!")
 
 func claim(i):
 	data.orders[i]+=1
 	data.coins+=500*data.orders[i]
 	save()
-	menus.market()
+	menus.orders()
 
 func change(key):
 	var values=[1,2,3,5,10,25]
@@ -209,29 +243,41 @@ func change(key):
 	menus.settings()
 
 func landed(id,weight):
-	var species=Fish.info(data.area,id).name
+	var area=data.area
+	var species=Fish.info(area,id).name
 	var fresh=not data.journal.has(species)
-	data.bag.append({"name":species,"price":roundi(6+weight*4)})
+	var giant=Fish.is_legend(weight)
+	var price=0 if giant else roundi(6+weight*4)
+	if giant:legend=species
+	else:data.bag.append({"name":species,"price":price})
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
-	data.totals[data.area]+=1
+	data.totals[area]+=1
+	data.dry[area]=0 if fresh else data.dry[area]+1
 	var used=data.wear
-	data.wear=minf(1.,used+Gear.WEAR*(1.+Fish.strength(weight,Fish.info(data.area,id).pull)))
+	data.wear=minf(1.,used+Gear.WEAR*(1.+Fish.strength(weight,Fish.info(area,id).pull)))
 	wearing=used<Gear.WORN and data.wear>=Gear.WORN
 	var before=data.best.get(species,0.)
 	data.best[species]=maxf(weight,before)
-	if data.stage==2:data.stage=3
+	# Now and then a piece of driftwood comes along, so wood never means waiting.
+	var drift=0
+	if rod.rng.randf()<DRIFTWOOD:drift=1+data.levels[1]
+	data.wood+=drift
 	if not data.boat and data.totals[0]>=PIER_FISH:
 		data.boat=true
 		gift=true
+	apply_gear()
 	save()
 	var news="New species!" if fresh else ""
-	if not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
-	menus.show_catch(data.area,id,weight,news,data.bag[-1].price*data.rate*(1+data.levels[2]))
+	if giant:news="A legend of the sea!"
+	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
+	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)
 
 func start_aim():
+	if Progress.is_full(data):
+		menus.say("Your %s is full. Go to the hut and sell your catch."%Progress.step(data,"bag").name.to_lower())
+		return
 	target=boat.position
-	rod.quick=1.+data.levels[0]
 	apply_gear()
 	rod.begin_aim()
 
@@ -246,7 +292,6 @@ func collect(obj):
 	if amount==0:return
 	obj.hide()
 	data.wood+=amount
-	if data.stage==0 and data.wood>=5:data.stage=1
 	menus.say("+%d wood"%amount)
 	save()
 
@@ -265,7 +310,7 @@ func _input(event):
 		if not (event is InputEventMouseButton and event.pressed):return
 		if on_button or (not menus.on_hud(event.position) and p!=null and rod.stand.distance_to(p)<1.9):
 			start_aim()
-			dragging=true
+			dragging=rod.state==Rod.AIM
 			get_viewport().set_input_as_handled()
 		return
 	get_viewport().set_input_as_handled()
@@ -301,7 +346,7 @@ func _unhandled_input(event):
 				target=obj.position*Vector3(1,0,1)
 				return
 		if world.is_home(p):
-			menus.build_menu()
+			go_home()
 			return
 		if board():target=world.land.sail_target(p)
 
@@ -314,9 +359,10 @@ func _process(dt):
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menus.is_open()
 	if moving:
-		var next=world.land.steer(boat.position.move_toward(target,dt*7))
+		var speed=Progress.value(data,"boat")
+		var next=world.land.steer(boat.position.move_toward(target,dt*speed))
 		# The nearest free spot can be across a cove. Never leap to it.
-		if next.distance_to(boat.position)>dt*7+.06:next=boat.position
+		if next.distance_to(boat.position)>dt*speed+.06:next=boat.position
 		# Held against the bank without getting closer: this is as near as it goes.
 		var left=next.distance_to(target)
 		if left<nearest-.04:

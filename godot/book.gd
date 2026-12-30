@@ -41,6 +41,14 @@ const NOTES=[
 	"Tests the bait again and again. Once hooked, it knows every root in the marsh.",
 	"A living lawnmower. Looks calm right up to the edge of the boat.",
 	"Older than the hills around it, in armour from another age.",
+	"Never alone and never still. Striped like the waves above it.",
+	"A knitting needle with opinions. Its bones are green, and nobody knows why.",
+	"Eats everything, including the bait of the person next to you.",
+	"Glides past without a sound, as if it had an appointment.",
+	"Warm blood, cold eyes, and faster than any boat Finn has owned.",
+	"Not a fish, and tired of explaining it. You kept his harpoons. He kept his peace.",
+	"Eight arms, one hobby: hats. Very careful with things that belong to others.",
+	"Woken for ten thousand years by people who wanted something. You did not.",
 ]
 var data
 var area=0
@@ -99,14 +107,17 @@ func button(page,words,rect,action,gold=false):
 
 func spread(page):
 	text(page,"Fish book",Rect2(30,14,200,58),30,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	var total="%d of %d species"%[Fish.known(data.journal),Fish.SPECIES.size()]
+	# The sea stays a secret until the story reaches it.
+	var tabs=5 if data.chapter>=5 or data.open or Fish.known_in(4,data.journal)>0 else 4
+	var total="%d of %d species"%[Fish.known(data.journal),tabs*8]
 	var older=Fish.older(data.journal)
 	if older:total+="   •   %d from earlier waters"%older
 	text(page,total,Rect2(240,14,650,58),20,FAINT)
 	button(page,"Back",Rect2(946,14,112,58),func():closed.emit(),true)
-	for i in 4:
+	var wide=1040./tabs
+	for i in tabs:
 		var words="%s   %d/8"%[Fish.PLACES[i],Fish.known_in(i,data.journal)]
-		button(page,words,Rect2(22+i*260,80,252,54),func():turned.emit(i,-1),i==area)
+		button(page,words,Rect2(22+i*wide,80,wide-8,54),func():turned.emit(i,-1),i==area)
 	for i in 8:
 		slot(page,i,Rect2(22+(i%4)*260,146+(i/4)*230,252,220))
 
@@ -139,7 +150,7 @@ func slot(page,i,rect):
 	if caught:
 		text(card,record(kind),Rect2(4,156,244,30),20,RUST)
 		text(card,"%d caught"%data.journal[kind.name],Rect2(4,184,244,26),16,FAINT)
-	else:text(card,Fish.rarity(i),Rect2(4,156,244,28),16,FAINT)
+	else:text(card,Fish.rarity(i,area),Rect2(4,156,244,28),16,FAINT)
 
 func record(kind):
 	return "Record "+Fish.grams(data.best[kind.name]) if data.best.has(kind.name) else "No record yet"
@@ -156,7 +167,7 @@ func portrait(page):
 	picture.position=Vector2(50,150)
 	picture.size=Vector2(580,350)
 	text(page,kind.name,Rect2(672,92,380,60),38,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	text(page,Fish.rarity(id),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	text(page,Fish.rarity(id,area),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,record(kind),Rect2(672,204,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,"%d caught"%data.journal.get(kind.name,0),Rect2(672,252,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,"Can reach "+Fish.grams(kind.max),Rect2(672,286,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)

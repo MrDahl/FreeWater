@@ -7,6 +7,7 @@ signal changed
 signal bait_taken
 
 const Fish = preload("res://fish.gd")
+const Gear = preload("res://gear.gd")
 enum {IDLE, AIM, FLY, WAIT, NIBBLE, BITE, FIGHT, LAND}
 const EXTRA_LINE = 5.0 # How far a fish can run beyond the longest cast
 const SNAP_GRACE = .4
@@ -31,6 +32,8 @@ var reach = 10.0 # These four come from the rod and bait in use, see gear.gd
 var strain = 1.0
 var window = 1.0
 var bait = 0
+var kit = 0
+var odds = PackedFloat32Array(Fish.CHANCE) # Set from progress.gd
 var aim = Vector3(0, 0, 6)
 var aim_ok = true
 var spot = Vector3.ZERO # Where the float or the hooked fish is
@@ -46,6 +49,7 @@ var running = false
 var phase = 0.0
 var over = 0.0
 var slack = 0.0
+var fray = 0.0 # A line that is too weak for the fish wears through
 var drift = Vector3.ZERO
 var lift = 1.1
 var time = 0.0
@@ -147,14 +151,16 @@ func shadow():
 	return {"node": n, "tail": tail, "id": 0, "kind": Fish.info(0, 0), "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
 
 func roll(f):
-	f.id = rng.rand_weighted(Fish.CHANCE)
+	f.id = rng.rand_weighted(odds)
 	f.kind = Fish.info(water, f.id)
 	f.weight = Fish.weigh(f.kind, rng.randf())
 	dress(f)
 
 # One of the three rarest species here, for the feast.
 func roll_rare(f):
-	f.id = [5, 6, 7][rng.rand_weighted(PackedFloat32Array([5, 3.5, 1.5]))]
+	var few = PackedFloat32Array([odds[5], odds[6], odds[7]])
+	# At sea the feast calls the next legend, or a tuna when there is none to call.
+	f.id = 5 + rng.rand_weighted(few) if few[0] + few[1] + few[2] > 0 else 4
 	f.kind = Fish.info(water, f.id)
 	f.weight = Fish.weigh(f.kind, rng.randf())
 	dress(f)
@@ -252,6 +258,7 @@ func hook():
 	phase = rng.randf_range(.7, 1.4)
 	over = 0.0
 	slack = 0.0
+	fray = 0.0
 	drift = Vector3.ZERO
 	splash(spot, 9)
 	buzz(70)
@@ -382,6 +389,7 @@ func away():
 func tick_fight(dt):
 	var p = power(quarry)
 	var temper = quarry.kind.temper
+	var burden = Gear.overload(kit, quarry.weight)
 	var fresh = .3 + .7 * stamina
 	phase -= dt
 	if phase <= 0:
@@ -394,7 +402,7 @@ func tick_fight(dt):
 		else:
 			phase = rng.randf_range(.9, 1.9) / temper + (1 - stamina) * 1.3
 	if held:
-		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p)) * strain
+		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p)) * strain * burden
 	else:
 		tension = move_toward(tension, .3 * p * fresh if running else 0.0, dt * 1.05)
 	tension = clampf(tension, 0, 1.08)
@@ -405,14 +413,15 @@ func tick_fight(dt):
 	var next = spot + move * dt
 	if next.distance_to(stand) < reach + EXTRA_LINE and land.open_water(stand, next): spot = next
 	elif held: spot -= away() * dt
-	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p))
+	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p) / quarry.kind.grit)
 	if fmod(time, .28 if running else .6) < dt: ripple(spot, 1.0 + p)
 	over = over + dt if tension >= 1 else maxf(0, over - dt * 2)
 	slack = slack + dt if tension <= .02 else 0.0
-	if over > SNAP_GRACE:
+	fray += dt * (burden - 1.0) * .07
+	if over > SNAP_GRACE or fray >= 1:
 		buzz(200)
 		splash(spot, 12)
-		lose("Snap! Let go while the fish is running.", true)
+		lose("Snap! Let go while the fish is running." if burden < 1.2 else "Snap! That one was too strong for your %s." % Gear.RODS[kit].name.to_lower(), true)
 	elif slack > SLACK_LIMIT:
 		lose("The line went slack and it slipped the hook.", true)
 	elif spot.distance_to(stand) < 1.9:
@@ -537,7 +546,7 @@ func draw(dt):
 			var p = tip.lerp(stop, t) - Vector3.UP * sag * sin(t * PI) + side * sin(t * PI * 5 + time * 46) * hum * sin(t * PI)
 			ribbon(last, p, .035, .035, tone)
 			last = p
-		if state == LAND:
+		if state == LAND and not Fish.is_legend(quarry.weight):
 			var big = quarry.node.scale.z
 			var wide = .19 * quarry.node.scale.x
 			var nose = Vector3(sin(clock * 11), .45, cos(clock * 11)).normalized() * .5 * big

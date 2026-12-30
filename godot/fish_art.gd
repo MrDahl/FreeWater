@@ -45,6 +45,13 @@ const SHAPES = [
 	{"deep": .185, "peak": .38, "top": 1.15, "low": .85, "neck": .42, "tail": "fork", "dorsal": [[.36, .74, .13, "carp"]], "anal": [.7, .78, .09, "soft"], "fins": "8d5c2c", "barbels": 2, "skin": [["scales", .24]]},
 	{"deep": .13, "peak": .38, "blunt": .5, "neck": .5, "tail": "fork", "dorsal": [[.42, .52, .13, "soft"]], "anal": [.74, .82, .08, "soft"], "fins": "6f6a4c", "skin": [["scales", .22]]},
 	{"deep": .088, "peak": .32, "top": 1.15, "low": .7, "blunt": 1.15, "neck": .28, "bill": .05, "tail": "shark", "dorsal": [[.76, .86, .09, "soft"]], "anal": [.8, .87, .06, "soft"], "fins": "6b675d", "barbels": 4, "skin": [["scutes", "d8d2bd"]]},
+
+	{"deep": .108, "peak": .4, "blunt": .8, "neck": .22, "tail": "deep", "dorsal": [[.34, .46, .1, "spiky"], [.6, .7, .06, "soft"]], "anal": [.62, .72, .06, "soft"], "fins": "5f7d78", "skin": [["bars", 13, -.15, .45]]},
+	{"deep": .046, "peak": .5, "neck": .4, "blunt": .8, "bill": .34, "tail": "fork", "dorsal": [[.74, .9, .06, "soft"]], "anal": [.72, .9, .06, "soft"], "fins": "7f9c86", "skin": [["sheen", "a8c9bd"]]},
+	{"deep": .135, "peak": .32, "blunt": .5, "neck": .26, "tail": "square", "dorsal": [[.29, .42, .12, "round"], [.46, .64, .1, "soft"], [.68, .84, .08, "soft"]], "anal": [.52, .68, .08, "soft"], "fins": "7b7448", "barbels": 1, "skin": [["spots", 46, "57522f", .009, -.9, .1]]},
+	{"deep": .098, "peak": .36, "blunt": .95, "neck": .26, "bill": .04, "tail": "shark", "dorsal": [[.4, .54, .15, "soft"], [.8, .86, .04, "soft"]], "anal": [.8, .86, .04, "soft"], "fins": "3a5e85", "eye": "20262b", "belly": "e6e9e6", "skin": []},
+	{"deep": .15, "peak": .4, "blunt": .8, "neck": .12, "tail": "moon", "dorsal": [[.34, .47, .09, "spiky"], [.52, .6, .15, "soft"]], "anal": [.6, .68, .14, "soft"], "fins": "c9a23f", "back_fins": "3a4a5c", "skin": [["sheen", "8fa3b3"], ["finlets", "e0b53c"]]},
+	{"monster": "whale"}, {"monster": "kraken"}, {"monster": "cthulhu"},
 ]
 const TAIL_AT = .82 # Where the body ends and the tail fin begins
 
@@ -61,6 +68,9 @@ static func paint(canvas, area, id, rect, unknown = null):
 	art.c = canvas
 	art.s = SHAPES[area * 8 + id]
 	art.shade = unknown
+	if art.s.has("monster"):
+		preload("res://monster_art.gd").paint(canvas, art.s.monster, rect, unknown)
+		return
 	art.unit = minf(rect.size.x / 1.04, rect.size.y / .72)
 	art.middle = rect.get_center()
 	art.dice.seed = area * 8 + id + 5
@@ -188,6 +198,12 @@ func tail_fin(color):
 		"none":
 			tri(up, down, point(.99, s.get("bend", 0.0) * .2), color)
 			return
+		"moon":
+			tri(mid, up, point(.96, -.2), color)
+			tri(mid, down, point(.96, .2), dark)
+			tri(mid, point(.96, -.2), point(.885, 0), color)
+			tri(mid, point(.96, .2), point(.885, 0), dark)
+			return
 		"shark":
 			quad(up, mid, point(.93, -.05), point(1.02, -.2), color)
 			tri(mid, down, point(.93, .1), dark)
@@ -304,6 +320,13 @@ func sheen(p, _back, _side):
 		var a = lerpf(.08, .98, i / 14.0)
 		var b = lerpf(.08, .98, (i + 1) / 14.0)
 		quad(at(a, -.2), at(b, -.2), at(b, .24), at(a, .24), Color(Color(p[1]), .5 + .08 * (i % 2)))
+
+func finlets(p, _back, _side):
+	for i in 6:
+		var t = .7 + i * .045
+		for way in [-1, 1]:
+			var a = at(t, way)
+			tri(a, at(t + .03, way), a + Vector2(.035, way * .026) * unit, Color(p[1]))
 
 func bands(p, _back, _side):
 	for i in 14:

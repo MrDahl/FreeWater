@@ -1,7 +1,7 @@
 extends RefCounted
 # Progress on disk. Add new keys to DEFAULTS; never rename or remove one that has shipped.
 const FILE="user://harbor.save"
-const DEFAULTS={"boat":false,"rods":[0],"rod":0,"baits":[0,0,0,0],"bait":0,"wear":0.0,"waters":{},"coins":10000,"wood":0,"xp":0,"stage":0,"area":0,"levels":[0,0,0],"bag":[],"journal":{},"best":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0],"totals":[0,0,0,0]}
+const DEFAULTS={"boat":false,"rods":[0],"rod":0,"baits":[0,0,0,0],"bait":0,"wear":0.0,"waters":{},"coins":200,"wood":0,"xp":0,"stage":0,"area":0,"levels":[1,0,0],"up":{"bag":0,"boat":0,"hut":0},"chapter":0,"seen":[],"dry":[0,0,0,0,0],"open":false,"bag":[],"journal":{},"best":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0,0],"totals":[0,0,0,0,0]}
 
 static func read():
 	var data=DEFAULTS.duplicate(true)
@@ -12,8 +12,20 @@ static func read():
 			if loaded is Dictionary:
 				# Everyone who played before the pier existed already has the boat.
 				if not loaded.has("boat"):loaded.boat=true
-				data.merge(loaded,true)
+				data.merge(upgrade(loaded),true)
 	return data
+
+# Saves from before the story keep every water and building they had.
+static func upgrade(old):
+	if not old.has("chapter"):
+		var built=old.get("levels",[0,0,0])
+		old.chapter=4
+		old.seen=["prologue","finn","ch2","ch3","ch4"]
+		old.up={"bag":1,"boat":2,"hut":2 if built[0] else 0}
+		old.levels=[1,built[1],built[2]]
+	for key in ["orders","totals","dry"]:
+		while old.has(key) and old[key].size()<5:old[key].append(0)
+	return old
 
 static func write(data):
 	var f=FileAccess.open(FILE,FileAccess.WRITE)
