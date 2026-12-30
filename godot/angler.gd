@@ -6,6 +6,7 @@ const BOOT = "384735"
 const SKIN = "e7aa78"
 var seated := false
 var legs := []
+var shins := []
 var arms := []
 var grip := Node3D.new()
 var torso := Node3D.new()
@@ -22,6 +23,7 @@ func setup(parts):
 		parts.part(Vector3(0,-.17,0),Vector3(.23,.39,.24),"565838","post")
 		var shin = Node3D.new()
 		leg.add_child(shin)
+		shins.append(shin)
 		shin.position.y = -.32
 		parts.root = shin
 		parts.part(Vector3(0,-.14,0),Vector3(.23,.32,.24),BOOT,"post")
@@ -58,7 +60,7 @@ func set_seated(value):
 		var leg = legs[i]
 		leg.position = Vector3((i*2-1)*.142,torso.position.y,0)
 		leg.rotation.x = -PI/2 if seated else 0.
-		leg.get_child(1).rotation.x = -leg.rotation.x
+		shins[i].rotation.x = -leg.rotation.x
 
 func handle(origin, direction):
 	return origin + Vector3.UP * (torso.position.y + .32) + direction * .48
