@@ -59,7 +59,7 @@ func _ready():
 	menus.setup(self)
 	travel(data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
-	if not test and data.chapter==0:tell("prologue")
+	if not test:resume_story()
 	if test:
 		var checks=Checks.new()
 		checks.game=self
@@ -175,19 +175,36 @@ func board():
 	menus.refresh()
 	return true
 
+# Catch records are saved before the player dismisses the card. Reconstruct the
+# pending conversation from that record, including saves made by older builds.
+func resume_story():
+	if data.chapter==0:
+		if data.boat and data.totals[0]>=PIER_FISH:
+			gift=true
+			put_away()
+		elif not data.seen.has("prologue"):
+			tell("prologue")
+	elif data.chapter==Progress.SEA+1:
+		for species in ["Cthulhu","Kraken","Moby Dick"]:
+			if not data.journal.has(species):continue
+			if not data.seen.has(SEA_SCENES[species]):
+				legend=species
+				put_away()
+			break
+
+const SEA_SCENES={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}
+
 # Runs when a catch has been put away.
 func put_away():
 	if gift:
 		gift=false
 		data.chapter=1
-		save()
 		tell("finn")
 	elif legend!="":
-		var scene={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}[legend]
+		var scene=SEA_SCENES[legend]
 		legend=""
 		if scene=="ending":
 			data.chapter=Progress.DONE
-			save()
 		tell(scene)
 	elif wearing:menus.say("Your rod is getting worn. Finn mends it for free at Forest Lake.")
 	wearing=false
