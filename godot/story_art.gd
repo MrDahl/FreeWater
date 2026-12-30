@@ -224,6 +224,21 @@ func pier():
 	rod_line(.46,.6,.3,.4,-.05)
 	for q in [[.18,.82],[.3,.9],[.66,.92]]:FishArt.paint(c,0,1,Rect2(p(q[0]-.05,q[1]-.04),Vector2(.1,.08)*r.size),Color(.12,.27,.31,.5))
 
+func bench():
+	sky("5f4b38","7d6349")
+	for i in 8:line(0,i*.1,1,i*.1,"513f2f",.006)
+	box(0,.68,1,.05,"a87f54")
+	box(0,.73,1,.28,"5a3e2a")
+	line(.5,0,.5,.12,"2c241c",.008)
+	poly([[.44,.2],[.56,.2],[.53,.12],[.47,.12]],"3f6e72")
+	poly([[.44,.2],[.56,.2],[.8,.68],[.2,.68]],Color(1,.88,.55,.16))
+	disc(.5,.205,.022,"ffe9a8")
+	var S=preload("res://scrap_art.gd")
+	for q in [[7,.42,.4,.26],[6,.27,.55,.13],[8,.62,.52,.17],[5,.75,.55,.13],[4,.08,.42,.27],[9,.86,.42,.26],[1,.2,.57,.1]]:
+		S.paint(c,q[0],Rect2(p(q[1],q[2]),Vector2(q[3]*.6,q[3])*r.size))
+	# A green ring on a cracked screen.
+	for i in 3:c.draw_arc(p(.498,.505),(.018+.018*i)*r.size.y,0,TAU,24,Color(.55,.95,.7,.9-.25*i),maxf(1,.005*r.size.y),true)
+
 func finn():
 	hut()
 	finn_at(.66,.82,1.25)

@@ -7,6 +7,9 @@ const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
 var game
 var data
+var scrap=false # Second page: things built from scrap
+const Scrap=preload("res://scrap.gd")
+const ScrapArt=preload("res://scrap_art.gd")
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -27,11 +30,33 @@ func fill():
 	page.size=Vector2(1080,616)
 	page.position=(size-page.size)/2
 	Book.paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
-	Book.text(page,"Workbench",Rect2(30,12,300,58),30,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(page,"%s coins   •   %d wood"%[Gear.coins(data.coins),data.wood],Rect2(330,12,420,58),23,Book.RUST)
+	button(page,"Workbench",Rect2(22,12,168,58),func():scrap=false;fill(),not scrap).name="Bench"
+	button(page,"Scrap",Rect2(198,12,130,58),func():scrap=true;fill(),scrap,not Progress.finds_scrap(data)).name="Scrap"
+	Book.text(page,"%s coins   •   %d wood"%[Gear.coins(data.coins),data.wood],Rect2(350,12,560,58),23,Book.RUST)
 	button(page,"Back",Rect2(946,12,112,58),func():closed.emit(),true)
-	var high=500./Progress.ORDER.size()
-	for i in Progress.ORDER.size():row(page,Progress.ORDER[i],Rect2(22,84+i*(high+4),1036,high-4))
+	var list=Progress.SCRAP if scrap else Progress.ORDER
+	var top=84
+	if scrap:
+		shelf(page,Rect2(22,82,1036,96))
+		top=186
+	var high=(600.-top)/list.size()
+	for i in list.size():row(page,list[i],Rect2(22,top+i*high,1036,high-7))
+
+# Everything found so far.
+func shelf(page,rect):
+	var p=Book.paper(page,rect,16,Color("d9c99f"))
+	for i in Scrap.ITEMS.size():
+		var n=data.scrap[i]
+		piece(p,i,Rect2(14+i*102,6,92,58),n==0)
+		Book.text(p,"×%d"%n,Rect2(14+i*102,64,92,26),17,Book.INK if n else Color("a3946a"))
+
+func piece(parent,id,rect,unknown):
+	var picture=Control.new()
+	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(picture)
+	picture.position=rect.position
+	picture.size=rect.size
+	picture.draw.connect(func():ScrapArt.paint(picture,id,Rect2(Vector2.ZERO,picture.size),unknown))
 
 func row(page,key,rect):
 	var track=Progress.TRACKS[key]
@@ -39,23 +64,34 @@ func row(page,key,rect):
 	var next=Progress.next(data,key)
 	var level=Progress.level(data,key)
 	var p=Book.paper(page,rect,16,Color("f6eedb"))
-	Book.text(p,track.title,Rect2(20,6,260,30),18,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(p,now.name,Rect2(20,32,270,34),24,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	var lift=0 if rect.size.y>90 else 6
+	Book.text(p,track.title,Rect2(20,6-lift,260,30),18,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.text(p,now.name,Rect2(20,32-lift*1.6,270,34),24,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var pips=Control.new()
 	pips.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	p.add_child(pips)
-	pips.position=Vector2(22,76)
+	pips.position=Vector2(22,rect.size.y-16)
 	pips.draw.connect(func():
 		for i in range(1,track.steps.size()):
 			pips.draw_rect(Rect2((i-1)*46,0,40,8),Color("5f7f55") if i<=level else Color("d5c8a6")))
 	if next==null:
-		Book.text(p,now.text,Rect2(300,6,480,84),20,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-		Book.text(p,"Finished",Rect2(810,6,210,84),21,Color("5f7f55"))
+		Book.text(p,now.text,Rect2(300,0,480,rect.size.y),20,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+		Book.text(p,"Finished",Rect2(810,0,210,rect.size.y),21,Color("5f7f55"))
 		return
-	Book.text(p,"Next: "+next.name,Rect2(300,16,480,34),22,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(p,next.text,Rect2(300,48,480,28),18,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.text(p,"Next: "+next.name,Rect2(300 if not scrap else 236,16-lift*1.6,480,34),22,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.text(p,next.text,Rect2(300 if not scrap else 236,48-lift*2,480,28),18,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	var ok=Progress.can_buy(data,key)
-	button(p,"%s coins\n%d wood"%[Gear.coins(next.coins),next.wood],Rect2(810,14,210,68),func():game.upgrade(key);fill(),ok,not ok).name="Up_"+key
+	var parts=next.get("parts",{})
+	var x=0
+	for id in parts:
+		piece(p,id,Rect2(600+x*56,4,48,rect.size.y-36),false)
+		Book.text(p,"%d/%d"%[mini(data.scrap[id],parts[id]),parts[id]],Rect2(596+x*56,rect.size.y-31,56,24),15,Color("4f7347") if data.scrap[id]>=parts[id] else Book.RUST)
+		x+=1
+	var words="%s coins\n%d wood"%[Gear.coins(next.coins),next.wood]
+	if scrap and data.levels[1]==0:words="Needs the\nworkshop"
+	button(p,words,Rect2(832,(rect.size.y-64)/2,190,64),func():
+		game.upgrade(key)
+		if game.menus.menu==self:fill(),ok,not ok).name="Up_"+key
 
 func button(page,words,rect,action,gold=false,off=false):
 	var b=Style.button(page,words,action,gold)

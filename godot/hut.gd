@@ -36,9 +36,9 @@ func fill():
 	Book.text(page,"%s coins   •   %d wood"%[Gear.coins(data.coins),data.wood],Rect2(24,50,352,28),19,Book.RUST,HORIZONTAL_ALIGNMENT_LEFT)
 	var c=clampi(data.chapter,0,6)
 	Book.text(page,("Chapter %d   •   "%c if c in range(1,6) else "")+Progress.CHAPTERS[c],Rect2(24,86,352,30),20,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-	var goals=Progress.goals(data)
+	var goals=Progress.goals(data) if not Progress.ready(data) else [["Everything is ready",true]]
 	for i in goals.size():
-		var y=118+i*28
+		var y=118+i*(28 if goals.size()<9 else 19)
 		var done=goals[i][1]
 		var tick=Control.new()
 		tick.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -49,6 +49,9 @@ func fill():
 			if done:tick.draw_polyline(PackedVector2Array([Vector2(4.5,10),Vector2(8,14),Vector2(14,6)]),Color("f6eedb"),2.4,true))
 		Book.text(page,goals[i][0],Rect2(54,y,322,28),17,Book.INK if not done else Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	var y=size.y-278
+	if data.hull>=.05 and goals.size()<10:
+		var cost=mini(Progress.patch_cost(data),data.wood)
+		button(page,"Patch the boat   %d%%   •   %s"%[roundi(100-data.hull*100),"%d wood"%cost if cost else "free"],Rect2(24,y-(124 if Progress.ready(data) else 62),352,54),func():game.patch();fill(),data.hull>=1).name="Patch"
 	if Progress.ready(data):
 		button(page,"Begin chapter %d"%(data.chapter+1),Rect2(24,y-64,352,58),game.begin_chapter,true)
 	var total=game.worth()
@@ -65,7 +68,7 @@ func fill():
 		message=""
 
 func can_upgrade():
-	for key in Progress.ORDER:
+	for key in Progress.ORDER+Progress.SCRAP:
 		if Progress.can_buy(data,key):return true
 	return false
 

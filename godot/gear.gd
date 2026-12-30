@@ -4,9 +4,9 @@ extends RefCounted
 const RODS = [
 	{"name": "Hazel rod", "price": 0, "limit": 5.0, "strain": 1.0, "reach": 10.0, "window": 1.0, "lines": ["Found behind the door", "Fish up to 5 kg"], "wood": "a9713f", "ring": "7a4a26"},
 	{"name": "Cedar rod", "price": 1200, "limit": 14.0, "strain": .86, "reach": 11.0, "window": 1.1, "lines": ["Fish up to 14 kg", "Casts 11 m"], "wood": "9d4f33", "ring": "e0b45c"},
-	{"name": "Carbon rod", "price": 5000, "limit": 30.0, "strain": .74, "reach": 12.5, "window": 1.2, "lines": ["Fish up to 30 kg", "Casts 12.5 m"], "wood": "3f4a4d", "ring": "7fb2ad"},
-	{"name": "Moonlight rod", "price": 12000, "limit": 60.0, "strain": .64, "reach": 14.0, "window": 1.35, "lines": ["Fish up to 60 kg", "Casts 14 m"], "wood": "6f83a3", "ring": "f3ecd0"},
-	{"name": "Leviathan rod", "price": 25000, "limit": 1e12, "strain": .6, "reach": 15.0, "window": 1.5, "lines": ["For what lives below", "Casts 15 m"], "wood": "5b2f3f", "ring": "c9a45a"},
+	{"name": "Carbon rod", "price": 4000, "limit": 30.0, "strain": .74, "reach": 12.5, "window": 1.2, "lines": ["Fish up to 30 kg", "Casts 12.5 m"], "wood": "3f4a4d", "ring": "7fb2ad"},
+	{"name": "Moonlight rod", "price": 9000, "limit": 60.0, "strain": .64, "reach": 14.0, "window": 1.35, "lines": ["Fish up to 60 kg", "Casts 14 m"], "wood": "6f83a3", "ring": "f3ecd0"},
+	{"name": "Leviathan rod", "price": 20000, "limit": 1e12, "strain": .6, "reach": 15.0, "window": 1.5, "lines": ["For what lives below", "Casts 15 m"], "wood": "5b2f3f", "ring": "c9a45a"},
 ]
 # Bait is used up when a fish bites, never by casting or winding in.
 const BAITS = [
