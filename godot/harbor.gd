@@ -1,11 +1,13 @@
 extends Node3D
 const Landscape=preload("res://scenery.gd")
 const Fish=preload("res://fish.gd")
+const Rod=preload("res://rod.gd")
+const Gauge=preload("res://gauge.gd")
 const HOME=Vector3(1,0,6)
 const FILE="user://harbor.save"
 const COST=[5,10,20]
 const NAMES=["Fishing hut","Workshop","Lighthouse"]
-const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Tap Cast, choose water, then tap Hook on a bite.","Open Market and sell your catch.","Visit another coast via Travel."]
+const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Slide from Cast to the water and let go. Pull when the line runs!","Open Market and sell your catch.","Visit another coast via Travel."]
 var data={"coins":10000,"wood":0,"xp":0,"stage":0,"area":0,"levels":[0,0,0],"bag":[],"journal":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0],"totals":[0,0,0,0]}
 var cam=Camera3D.new()
 var land=Landscape.new()
@@ -14,14 +16,15 @@ var ui=CanvasLayer.new()
 var surface=ShaderMaterial.new()
 var target=HOME
 var logs=[]
-var fish=[]
 var wake=[]
 var elapsed=0.0
-const Rod=preload("res://angling.gd")
-var rig=Rod.new()
-var tackle=preload("res://tackle.gd").new()
-var meter
-var hooked=-1
+var rod=Rod.new()
+var gauge=Gauge.new()
+var bottom
+var right
+var dragging=false
+var zoom=0.
+var focus=Vector3.ZERO
 var menu
 var info
 var hint
@@ -71,12 +74,9 @@ func _ready():
 	add_child(boat)
 	land.boat(boat)
 	land.root=self
-	add_child(tackle)
 	goal=land.part(Vector3.ZERO,Vector3(.83,.04,.83),"fff7a4","post")
 	for i in 12:
 		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6c9bf","post"))
-	for i in 15:
-		fish.append(land.part(Vector3.ZERO,Vector3(.21,.02,.72),"405f65","rock"))
 	for i in 12:
 		var obj=Node3D.new()
 		add_child(obj)
@@ -87,6 +87,11 @@ func _ready():
 			land.part(Vector3(side*.53,0,0),Vector3(.15,.43,1.12),"ffe89a")
 		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"e8bb6b","cone",Vector3(PI,0,0))
 		logs.append(obj)
+	add_child(rod)
+	rod.setup(cam,boat,land)
+	rod.caught.connect(landed)
+	rod.message.connect(say)
+	rod.changed.connect(refresh)
 	add_child(ui)
 	setup_ui()
 	travel(data.area)
@@ -94,8 +99,13 @@ func _ready():
 	if args.has("test"): run_tests.call_deferred()
 	if args.has("preview"): capture.call_deferred()
 
-func follow():
-	cam.position=boat.position+Vector3(-.8,0,-5.7)+cam.basis.z*46.0
+func follow(dt=1.):
+	# Lean in on the float while the line is out, ease back when it is home.
+	var close_up=0. if rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)
+	zoom=lerpf(zoom,close_up,minf(1,dt*2.6))
+	if close_up>0:focus=focus.lerp((rod.spot-boat.position)*.5,minf(1,dt*3))
+	cam.size=lerpf(24.5,16.5,zoom)
+	cam.position=boat.position+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*46.0
 
 func rebuild():
 	if land.get_parent():remove_child(land)
@@ -110,13 +120,14 @@ func travel(area):
 	data.area=area
 	boat.position=HOME
 	target=HOME
-	rig.reset()
 	for i in logs.size():
 		var p=[Vector2(7,5),Vector2(-10,6),Vector2(4,12),Vector2(-6,13),Vector2(11,-4),Vector2(-17,-8),Vector2(18,9),Vector2(-15,19),Vector2(6,-18),Vector2(25,-3),Vector2(-23,-17),Vector2(29,15)][i]
 		logs[i].position=Vector3(p.x,.29,p.y)
 		logs[i].visible=true
 	for w in wake:w.visible=false
 	rebuild()
+	rod.land=land
+	rod.restock(boat.position)
 	if data.stage==4 and area!=0: data.stage=5
 	save()
 
@@ -172,19 +183,13 @@ func setup_ui():
 	hint=label(top,"",19)
 	note=label(top,"",19)
 	note.visible=false
-	meter=ProgressBar.new()
-	top.add_child(meter)
-	meter.custom_minimum_size=Vector2(350,17)
-	meter.show_percentage=false
-	meter.add_theme_stylebox_override("background",skin("273d37",6))
-	meter.hide()
-	var right=VBoxContainer.new()
+	right=VBoxContainer.new()
 	hud.add_child(right)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.position=Vector2(hud.size.x-203,17)
 	button(right,"Settings",settings)
 	skip=button(right,"Skip guide",finish)
-	var bottom=HBoxContainer.new()
+	bottom=HBoxContainer.new()
 	hud.add_child(bottom)
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	bottom.position=Vector2(44,hud.size.y-82)
@@ -194,7 +199,11 @@ func setup_ui():
 	button(bottom,"Market",market)
 	button(bottom,"Journal",journal)
 	button(bottom,"Travel",destinations)
-	cast=button(hud,"Cast",fishing,true)
+	hud.add_child(gauge)
+	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	gauge.size=Vector2(460,92)
+	gauge.position=Vector2(hud.size.x-504,17)
+	cast=button(hud,"Cast",cast_key,true)
 	cast.custom_minimum_size=Vector2(168,76)
 	cast.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	cast.position=hud.size-Vector2(211,99)
@@ -205,8 +214,12 @@ func refresh():
 	skip.visible=data.stage<5
 	hint.visible=skip.visible
 	if skip.visible:hint.text="Finn   /   "+STEPS[data.stage]
-	cast.text=["Cast","Cancel","Cancel","Reel in","Hook!","Hold reel"][rig.phase]
-	meter.visible=rig.phase==Rod.Phase.FIGHT
+	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
+	cast.visible=cast.text!=""
+	var busy=rod.state!=Rod.IDLE
+	bottom.visible=not busy
+	right.visible=not busy
+	gauge.visible=rod.state==Rod.FIGHT
 
 func say(msg):
 	note.text=msg
@@ -225,8 +238,7 @@ func close():
 
 func panel(title):
 	close()
-	rig.reset()
-	refresh()
+	rod.reset()
 	hud.hide()
 	menu=ColorRect.new()
 	menu.color=Color("23352eb0")
@@ -318,83 +330,74 @@ func change(key):
 	save()
 	settings()
 
-func fishing():
-	match rig.phase:
-		Rod.Phase.IDLE:
-			target=boat.position
-			rig.aim(boat.position)
-			say("Tap open water to cast")
-		Rod.Phase.BITE:
-			hooked=randi_range(0,7)
-			rig.hook(1.0+hooked*.044)
-		Rod.Phase.FIGHT:
-			return
-		_:
-			rig.reset()
-			say("Line retrieved")
-	refresh()
+func landed(id,weight):
+	var species=Fish.STOCK[data.area*8+id]
+	var fresh=not data.journal.has(species)
+	data.bag.append({"name":species,"price":roundi(6+weight*4)})
+	data.xp+=data.boost*(5+id)
+	data.journal[species]=data.journal.get(species,0)+1
+	data.totals[data.area]+=1
+	if data.stage==2:data.stage=3
+	say("%s%s   •   %.2f kg"%["New!   " if fresh else "",species,weight])
+	save()
 
-func launch_at(point):
-	var offset=point-boat.position
-	if offset.length()<2.8:
-		say("Aim a little farther away")
+func start_aim():
+	target=boat.position
+	rod.quick=1.+data.levels[0]
+	rod.begin_aim()
+
+# Keyboard and controller: the button aims and throws straight ahead, then pulls.
+func cast_key():
+	if rod.state==Rod.IDLE:start_aim()
+	elif rod.state==Rod.AIM:rod.throw()
+
+func sea_point(screen):
+	return Plane(Vector3.UP,0).intersects_ray(cam.project_ray_origin(screen),cam.project_ray_normal(screen))
+
+# While fishing every touch belongs to the rod, so a thumb can never open a menu mid-fight.
+func _input(event):
+	if not menu and rod.state>Rod.AIM and event.is_action("ui_accept"):
+		if event.is_pressed() and not event.is_echo():rod.press()
+		elif not event.is_pressed():rod.release()
+		get_viewport().set_input_as_handled()
 		return
-	var end=boat.position+offset.limit_length(10.)
-	for i in range(1,21):
-		var p=boat.position.lerp(end,i/20.)
-		for v in land.coast:
-			var d=Vector2(p.x-v.x,p.z-v.y)
-			if v==land.coast[0]:d.x*=.8
-			if d.length()<v.z+.1 or (abs(p.x+3)<1.25 and p.z>0 and p.z<7.5):
-				say("Choose clear water away from the pier")
-				return
-	angle=atan2(-offset.x,-offset.z)
-	rig.launch(end,randf_range(2.,4.)/(1+data.levels[0]))
-	say("Watch the float…")
-	refresh()
-
-func tick_fishing(dt,held):
-	var before=rig.phase
-	var result=rig.tick(dt,held)
-	if before!=rig.phase:refresh()
-	if rig.phase==Rod.Phase.BITE and before!=rig.phase:say("A bite! Tap Hook!")
-	if rig.phase==Rod.Phase.FIGHT:
-		meter.value=rig.tension*100
-		var danger=rig.tension>.68
-		var tint="d5774c" if danger else "b9c982"
-		if meter.get_meta("tone","")!=tint:
-			meter.set_meta("tone",tint)
-			meter.add_theme_stylebox_override("fill",skin(tint,6))
-		var advice="Release to ease tension" if danger else ("Fish pulling!" if rig.surge() else "Hold reel to pull")
-		say("%s   •   %.1f m   •   Tension %d%%"%[advice,rig.distance,meter.value])
-	if result==Rod.Result.BROKEN:say("Line snapped. Cast again.")
-	if result==Rod.Result.MISSED:say("It got away")
-	if result==Rod.Result.LANDED:
-		var id=hooked
-		var species=Fish.STOCK[data.area*8+id]
-		var weight=randf_range(.4,2.4)*(id+1)
-		data.bag.append({"name":species,"price":roundi(6+weight*4)})
-		data.xp+=data.boost*(5+id)
-		data.journal[species]=data.journal.get(species,0)+1
-		data.totals[data.area]+=1
-		if data.stage==2:data.stage=3
-		say("%s   •   %.2f kg"%[species,weight])
-		save()
-	tackle.display(rig,boat.position+Vector3.UP*1.41+rig.direction*.34)
+	if menu or not (event is InputEventMouseButton or event is InputEventMouseMotion):return
+	if event is InputEventMouseButton and event.button_index!=MOUSE_BUTTON_LEFT:return
+	var on_button=cast.visible and cast.get_global_rect().has_point(event.position)
+	var p=sea_point(event.position)
+	if rod.state==Rod.IDLE:
+		if not (event is InputEventMouseButton and event.pressed):return
+		var over_hud=false
+		for box in [bottom,right]:over_hud=over_hud or box.get_global_rect().has_point(event.position)
+		if on_button or (not over_hud and p!=null and boat.position.distance_to(p)<1.9):
+			start_aim()
+			dragging=true
+			get_viewport().set_input_as_handled()
+		return
+	get_viewport().set_input_as_handled()
+	if rod.state==Rod.AIM:
+		var far=p!=null and not on_button and boat.position.distance_to(p)>1.9
+		if event is InputEventMouseMotion:
+			if dragging and far:rod.aim_at(p)
+		elif event.pressed:
+			if on_button:rod.reset()
+			else:
+				dragging=true
+				if far:rod.aim_at(p)
+		else:
+			if dragging and far:
+				rod.aim_at(p)
+				rod.throw()
+			dragging=false
+	elif event is InputEventMouseButton:
+		if event.pressed:rod.press()
+		else:rod.release()
 
 func _unhandled_input(event):
 	if menu:return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		if rig.phase==Rod.Phase.BITE:
-			fishing()
-			return
-		var ray=cam.project_ray_origin(event.position)
-		var p=Plane(Vector3.UP,0).intersects_ray(ray,cam.project_ray_normal(event.position))
+		var p=sea_point(event.position)
 		if p==null:return
-		if rig.phase==Rod.Phase.AIM:
-			launch_at(p)
-			return
-		if rig.phase!=Rod.Phase.IDLE:return
 		for obj in logs:
 			if obj.visible and obj.position.distance_to(p)<2.3:
 				target=obj.position*Vector3(1,0,1)
@@ -420,8 +423,6 @@ func _process(dt):
 	elapsed+=dt
 	notice-=dt
 	if notice<0:note.visible=false
-	if rig.phase==Rod.Phase.AIM:say("Tap open water to cast")
-	tick_fishing(minf(dt,.1),cast.button_pressed)
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menu
 	if moving:
@@ -449,12 +450,14 @@ func _process(dt):
 		obj.position.y=.24+.055*sin(elapsed*2+i)
 		obj.rotation.y=i*2.4+.12*sin(elapsed+i)
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)
-	for i in fish.size():
-		var a=elapsed*.49+i*.28
-		var o=fish[i]
-		o.position=Vector3(10-(i/5)*7+cos(a)*2.6,.027,9+(i/5)*3+sin(a)*1.6)
-		o.rotation.y=-a
-	follow()
+	follow(dt)
+	if not menu:rod.tick(dt)
+	rod.draw(dt)
+	if gauge.visible:
+		gauge.value=rod.tension
+		gauge.running=rod.running
+		gauge.metres=rod.spot.distance_to(boat.position)
+		gauge.queue_redraw()
 
 func capture():
 	await get_tree().create_timer(.7).timeout
@@ -463,16 +466,154 @@ func capture():
 	data.stage=5
 	travel(0)
 	await get_tree().create_timer(.6).timeout
-	get_viewport().get_texture().get_image().save_png("/tmp/village.png")
-	fishing()
-	launch_at(Vector3(8,0,7))
-	tick_fishing(.7,false)
-	tick_fishing(3.,false)
-	fishing()
-	tick_fishing(.9,true)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/tmp/fight.png")
+	await shot("village")
+	set_process(false)
+	rod.rng.seed=7
+	start_aim()
+	rod.aim_at(boat.position+Vector3(7,0,1.5))
+	run_for(.4)
+	await shot("aim")
+	rod.throw()
+	run_for(.35)
+	await shot("cast")
+	while rod.state!=Rod.NIBBLE:run_for(.05)
+	await shot("nibble")
+	rod.quarry.weight=16.
+	rod.quarry.id=6
+	rod.quarry.node.scale=Vector3.ONE*2.4
+	while rod.state!=Rod.BITE:run_for(.05)
+	run_for(.3)
+	await shot("bite")
+	rod.press()
+	while not (rod.running and rod.tension>.7):
+		if rod.state!=Rod.FIGHT:break
+		run_for(.05)
+	await shot("fight")
+	while rod.state==Rod.FIGHT:
+		rod.held=not rod.running and rod.tension<.7
+		run_for(.05)
+	run_for(.35)
+	await shot("landing")
+	run_for(.6)
+	await shot("caught")
 	get_tree().quit()
+
+func run_for(seconds):
+	for i in roundi(seconds*60):_process(1/60.)
+
+func shot(title):
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/%s.png"%title)
+
+func touch(pos,down):
+	var e=InputEventMouseButton.new()
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=down
+	e.position=pos
+	get_viewport().push_input(e,true)
+
+func slide(pos):
+	var e=InputEventMouseMotion.new()
+	e.position=pos
+	get_viewport().push_input(e,true)
+
+# Fights one fish. skill 0 only holds; 1 reacts late; 2 reads the fish well.
+func duel(weight,skill):
+	rod.reset()
+	rod.quarry=rod.school[0]
+	rod.quarry.weight=weight
+	rod.spot=boat.position+Vector3(5,0,5)
+	rod.quarry.pos=rod.spot
+	rod.hook()
+	var delay=.45 if skill==1 else .2
+	var seen=0.
+	var t=0.
+	while rod.state==Rod.FIGHT and t<120:
+		var relax=rod.running or rod.tension>(.88 if skill==1 else .75)
+		seen=seen+1/60. if relax else 0.
+		rod.held=skill==0 or seen<delay
+		rod.time+=1/60.
+		rod.tick_fight(1/60.)
+		t+=1/60.
+	var won=rod.state==Rod.LAND
+	rod.reset()
+	return [won,t]
+
+func odds(weight,skill,n=40):
+	var wins=0
+	var total=0.
+	for i in n:
+		var r=duel(weight,skill)
+		wins+=int(r[0])
+		if r[0]:total+=r[1]
+	return [wins/float(n),total/maxf(1,wins)]
+
+func test_fishing():
+	rod.rng.seed=42
+	# Slide from the button to open water and let go: the float lands under the finger.
+	var goal_pos=boat.position+Vector3(6,0,3)
+	touch(cast.get_global_rect().get_center(),true)
+	assert(rod.state==Rod.AIM)
+	slide(cam.unproject_position(goal_pos))
+	touch(cam.unproject_position(goal_pos),false)
+	assert(rod.state==Rod.FLY and rod.spot.distance_to(goal_pos)<.05)
+	run_for(.7)
+	assert(rod.state==Rod.WAIT)
+	# Winding in an empty line brings it home without a catch.
+	rod.quarry=null
+	rod.wait=99.
+	touch(Vector2(500,300),true)
+	run_for(3)
+	touch(Vector2(500,300),false)
+	assert(rod.state==Rod.IDLE and data.bag.is_empty())
+	# Every direction works; land is refused.
+	for i in 16:
+		var a=i*TAU/16
+		start_aim()
+		rod.aim_at(boat.position+Vector3(sin(a),0,cos(a))*7)
+		assert(absf(rod.aim.length()-7)<.01)
+		assert(rod.aim_ok==rod.open_water(boat.position,boat.position+rod.aim))
+		rod.reset()
+	start_aim()
+	rod.aim_at(Vector3(-3,0,-2))
+	rod.throw()
+	assert(rod.state==Rod.AIM)
+	rod.reset()
+	# A fish always comes, and pulling during a nibble scares it.
+	for i in 12:
+		start_aim()
+		rod.aim_at(boat.position+Vector3(8,0,2).rotated(Vector3.UP,-i*.1))
+		rod.throw()
+		var t=0.
+		while rod.state!=Rod.NIBBLE and t<30:
+			run_for(.1)
+			t+=.1
+		assert(rod.state==Rod.NIBBLE)
+		if i==0:
+			rod.press()
+			assert(rod.state==Rod.WAIT and rod.quarry==null)
+			rod.release()
+		else:
+			while rod.state==Rod.NIBBLE:run_for(.05)
+			assert(rod.state==Rod.BITE)
+			if i==1:
+				run_for(2.)
+				assert(rod.state==Rod.WAIT)
+			else:
+				rod.press()
+				assert(rod.state==Rod.FIGHT)
+		rod.reset()
+	print("weight   hold only      late player    good player  (win rate, seconds)")
+	var table={}
+	for w in [.5,2.,5.,10.,19.2]:
+		table[w]=[odds(w,0),odds(w,1),odds(w,2)]
+		print("%5.1f kg  "%w,"   ".join(table[w].map(func(o):return "%3d%% %5.1fs"%[o[0]*100,o[1]])))
+	assert(table[.5][0][0]>.95)
+	assert(table[19.2][0][0]<.05)
+	assert(table[19.2][2][0]>.8)
+	assert(table[19.2][1][0]<table[2.][1][0])
+	assert(table[19.2][2][1]>table[.5][2][1]*3)
 
 func run_tests():
 	assert(hud.get_rect().encloses(cast.get_rect()))
@@ -480,17 +621,12 @@ func run_tests():
 	assert(data.stage==1 and data.wood==5)
 	construct(0)
 	assert(data.levels[0]==1 and data.wood==0)
-	fishing()
-	launch_at(Vector3(-3,0,5))
-	assert(rig.phase==Rod.Phase.AIM)
-	launch_at(Vector3(8,0,8))
-	for i in 200:
-		tick_fishing(.05,false)
-		if rig.phase==Rod.Phase.BITE:break
-	fishing()
-	for i in 600:
-		tick_fishing(.05,rig.tension<.65)
-		if rig.phase==Rod.Phase.IDLE:break
+	test_fishing()
+	rod.quarry=rod.school[0]
+	rod.state=Rod.LAND
+	rod.clock=0.
+	run_for(1.)
+	assert(rod.state==Rod.IDLE)
 	assert(data.bag.size()==1 and data.stage==3)
 	market()
 	menu.get_child(0).get_child(2).pressed.emit()
@@ -502,20 +638,5 @@ func run_tests():
 	settings()
 	destinations()
 	close()
-	var sim=Rod.new()
-	sim.aim(HOME)
-	sim.launch(HOME+Vector3.RIGHT*10,1.)
-	sim.tick(1.,false)
-	sim.tick(1.,false)
-	assert(sim.tick(5.,false)==Rod.Result.MISSED)
-	sim.aim(HOME)
-	sim.launch(HOME+Vector3.RIGHT*10,1.)
-	sim.tick(1.,false)
-	sim.tick(1.,false)
-	sim.hook(1.25)
-	for i in 100:
-		if sim.tick(.05,true)==Rod.Result.BROKEN:break
-	assert(sim.phase==Rod.Phase.IDLE and sim.distance>1.25)
-	assert(data.bag.is_empty())
 	print("HARBOR_TEST_OK")
 	get_tree().quit()
