@@ -15,7 +15,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | Angler in a yellow raincoat, able to sit on the pier or stand in the boat | He faces the cast and holds the rod |
 | review | Campfire, rowing boat, canoe, wood pile, signs and tackle box | Props stay out of the casting area |
 | review | Preserve interrupted story milestones, boat cargo and a fully upgraded sea finale | Reloading a catch resumes once, and the final chart and gear are both required |
-| next | Open Sea: replace the simple coast in `sea_coast.gd` with a real one, with swell and weather | It feels large and a little dangerous, and all shore checks pass |
+| review | Open Sea: replace the simple coast in `sea_coast.gd` with a real one, with swell and weather | It feels large and a little dangerous, and all shore checks pass |
 | review | The boat changes with its four levels, `data.up.boat` | Each upgrade can be seen on the water |
 | review | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
 | next | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |

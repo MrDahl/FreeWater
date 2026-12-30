@@ -48,6 +48,11 @@ func capture():
 		game.travel(area)
 		await get_tree().create_timer(.35).timeout
 		await shot("water%d"%area)
+		if area==4:
+			game.set_process(false)
+			game.world.surface.set_shader_parameter("sea_time",16.)
+			await shot("shower")
+			game.set_process(true)
 	await get_tree().create_timer(.6).timeout
 	await shot("village")
 	game.set_process(false)
@@ -406,6 +411,7 @@ func test_waters():
 	for area in [1,2,3,4,0]:
 		game.travel(area)
 		var land=game.world.land
+		assert(game.world.surface.get_shader_parameter("open_sea")== (area==4))
 		assert(not land.is_land(boat.position,.83))
 		assert(not layouts.has(land.lake.outline))
 		layouts.append(land.lake.outline)
