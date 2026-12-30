@@ -49,15 +49,28 @@ jobs:
         with:
           name: Harbor-preview
           path: /tmp/*.png
-      - name: Export and sign a disposable debug APK
+      - name: Export and sign a test APK
         if: github.event_name == 'workflow_dispatch'
+        env:
+          TEST_KEY: ${{ secrets.TEST_KEY }}
         run: |
+          # Every build counts as newer than the last, so Android installs it on top.
+          sed -i "s/^version\/code=.*/version\/code=$((1000 + GITHUB_RUN_NUMBER))/" export_presets.cfg
           /tmp/godot --headless --verbose --export-debug Android /tmp/unsigned.apk
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          keytool -genkeypair -keystore /tmp/debug.jks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FreeWater Debug"
+          # The same key every time keeps the saved game. It is only for testing, never for a shop.
+          if [ -n "$TEST_KEY" ]; then
+            printf '%s' "$TEST_KEY" | base64 -di > "$RUNNER_TEMP/test.p12"
+            echo "Signed with the fixed test key." > /tmp/signed
+          else
+            keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/test.p12" -storepass freewater -alias test -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=FreeWater Test"
+            echo "Signed with a key made for this build only, so the old version must be removed first." > /tmp/signed
+          fi
+          cat /tmp/signed >> "$GITHUB_STEP_SUMMARY"
           "$tools/zipalign" -f -P 16 4 /tmp/unsigned.apk /tmp/aligned.apk
-          "$tools/apksigner" sign --ks /tmp/debug.jks --ks-pass pass:android --out /tmp/FreeWater-Harbor.apk /tmp/aligned.apk
-          "$tools/apksigner" verify /tmp/FreeWater-Harbor.apk
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:freewater --out /tmp/FreeWater-Harbor.apk /tmp/aligned.apk
+          rm "$RUNNER_TEMP/test.p12"
+          "$tools/apksigner" verify --print-certs /tmp/FreeWater-Harbor.apk
           "$tools/aapt" dump badging /tmp/FreeWater-Harbor.apk | head -40 || true
           "$tools/aapt" dump permissions /tmp/FreeWater-Harbor.apk > /tmp/permissions
           if grep -q android.permission.INTERNET /tmp/permissions; then exit 1; fi
@@ -65,4 +78,30 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         with:
           name: FreeWater-Harbor
-          path: /tmp/FreeWater-Harbor.apk
+          path: |
+            /tmp/FreeWater-Harbor.apk
+            /tmp/signed
+  # One test release that is always the newest build of main, at a link that never changes.
+  publish:
+    needs: harbor
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FreeWater-Harbor
+      - name: Replace the test release
+        run: |
+          mv FreeWater-Harbor.apk FreeWater.apk
+          printf 'Test build %s of FreeWater, from commit %s. Not a finished game.\n\n%s\n' "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:7}" "$(cat signed)" > notes
+          if gh release view test > /dev/null 2>&1; then
+            gh release upload test FreeWater.apk --clobber
+            gh release edit test --title "FreeWater test build $GITHUB_RUN_NUMBER" --notes-file notes --prerelease
+          else
+            gh release create test FreeWater.apk --target "$GITHUB_SHA" --title "FreeWater test build $GITHUB_RUN_NUMBER" --notes-file notes --prerelease
+          fi
