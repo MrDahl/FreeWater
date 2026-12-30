@@ -1,6 +1,7 @@
 extends RefCounted
 
 static func run(land):
+	test_camp()
 	var home=Vector3(1,0,6)
 	assert(not land.is_land(home))
 	assert(land.is_land(Vector3(-3,0,-5)))
@@ -25,3 +26,16 @@ static func run(land):
 	var center=Vector2i((Vector2(0,16)-land.lake.DEPTH_RECT.position)*land.lake.TEXELS_PER_METRE)
 	assert(depth.get_pixelv(center).r>.99)
 	print("LAKE_TEST_OK")
+
+static func test_camp():
+	var shore = preload("res://scenery.gd").new()
+	shore.root = shore
+	var camp = preload("res://lakeside.gd").new()
+	camp.build(shore)
+	camp.light(shore)
+	for item in shore.get_children():
+		for corner in 8:
+			var p = item.transform * item.get_aabb().get_endpoint(corner)
+			assert(shore.is_land(p,0.),"Camp extends into playable water at %s"%p)
+	shore.free()
+	print("CAMP_OK")

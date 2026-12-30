@@ -2,6 +2,7 @@ extends Node3D
 var materials = {}
 var meshes = {}
 var root: Node3D
+var camp
 var rng = RandomNumberGenerator.new()
 var lake=preload("res://forest_lake.gd").new()
 
@@ -121,11 +122,14 @@ func populate(area,levels):
 	if area==0:
 		forest()
 		buildings(levels)
+		camp=preload("res://lakeside.gd").new()
+		camp.build(self)
 	else:
 		preload("res://wild_banks.gd").new().populate(self,area)
 	shallow_bed()
 	batch()
 	lake.terrain(self)
+	if camp:camp.light(self)
 
 func buildings(levels):
 	var lots=[Vector3(-3,.82,-5),Vector3(-7.3,.82,-5),Vector3(-11.5,.82,-5.7)]
