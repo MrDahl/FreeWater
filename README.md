@@ -8,7 +8,7 @@ Tap a bundle with a gold marker to sail to it. Five pieces of wood repair the fi
 
 
 - A workshop doubles the wood in each bundle. The lighthouse doubles the market payout.
-- Four fishing areas share the island layout and building progress. Each coast has its own fish list and palette.
+- Four waters share one map and building progress for now. Each has eight freshwater species with their own size, strength and temper. The journal keeps your best weights.
 - Adjust XP, sales and wood in Settings. Travel and construction take no real-world time.
 - Tap open water to steer around headlands. Route planning is manual.
 

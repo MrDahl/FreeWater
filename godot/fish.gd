@@ -1,5 +1,76 @@
 extends RefCounted
-const PLACES = ["Pearl Cove", "Pine Reach", "Frost Sound", "Ember Bay"]
-const STOCK = ["Damselfish", "Bonefish", "Trevally", "Reef ray", "Moon wrasse", "Coral grouper", "Copper fin", "Sun chaser", "Perch", "White bass", "Brown trout", "Pike", "Lake eel", "Burbot", "Golden carp", "Reed giant", "Capelin", "Chum salmon", "Halibut", "Cod", "Wolf eel", "Skate", "Ice char", "Aurora whale", "Mullet", "Snook", "Mackerel", "Dorado", "Lanternfish", "Blue shark", "Sailfish", "Ember squid"]
-# Relative odds for the eight species in each place, common to rare.
+# Every water and the fish that live in it, from common to rare.
+const PLACES = ["Forest Lake", "Alder Brook", "Mountain Lake", "Mist Marsh"]
+# Relative odds for the eight species in each place.
 const CHANCE = [24.0, 20.0, 16.0, 13.0, 10.0, 8.0, 6.0, 3.0]
+# name, lightest and heaviest in kg, pull (strength for its weight),
+# temper (how often it bolts), body width, back colour, side colour
+const SPECIES = [
+	["Roach", .1, .9, .9, 1.0, 1.0, "5d6f6a", "c9cdbb"],
+	["Perch", .15, 1.8, 1.05, 1.1, 1.1, "56683b", "c9b45f"],
+	["Rudd", .1, 1.2, .9, 1.0, 1.15, "7a6a35", "d9a441"],
+	["Bream", .5, 4.0, .8, .7, 1.45, "6a5a3c", "b5975c"],
+	["Tench", .6, 4.0, 1.0, .75, 1.25, "3f4a2c", "85823f"],
+	["Zander", .8, 8.0, .95, .9, .85, "566151", "b9b88f"],
+	["Pike", 1.5, 12.0, 1.1, 1.25, .75, "4b5c33", "a3a865"],
+	["Wels catfish", 6.0, 40.0, 1.0, .6, .95, "38393a", "77705f"],
+
+	["Gudgeon", .03, .15, .9, 1.0, .85, "6d6247", "b7a57b"],
+	["Dace", .08, .5, 1.0, 1.2, .85, "66756f", "ccd2c4"],
+	["Brown trout", .2, 3.5, 1.15, 1.4, 1.0, "6b5530", "c39a4c"],
+	["Grayling", .2, 1.6, 1.1, 1.2, 1.0, "5b6675", "a9a7b5"],
+	["Chub", .4, 3.5, 1.0, .9, 1.05, "5e6048", "b9ad79"],
+	["Eel", .3, 3.0, 1.2, .8, .45, "3b3a2c", "8b8453"],
+	["Barbel", .8, 6.0, 1.2, .9, .9, "6b5c39", "b99a59"],
+	["Atlantic salmon", 2.5, 18.0, 1.15, 1.4, .95, "4d5d6b", "b9c0c4"],
+
+	["Vendace", .04, .3, .9, 1.1, .85, "57707c", "cfd8d6"],
+	["Whitefish", .3, 3.0, .95, 1.0, .95, "5f6f70", "c5cbc0"],
+	["Brook trout", .2, 2.5, 1.1, 1.3, 1.0, "4c5a3a", "c57a4a"],
+	["Rainbow trout", .4, 6.0, 1.15, 1.5, 1.0, "5b6b55", "c98a86"],
+	["Burbot", .4, 5.0, .85, .6, .8, "544a35", "9a855a"],
+	["Arctic char", .4, 5.0, 1.15, 1.3, .95, "4a5b5c", "cf6f45"],
+	["Lake trout", 1.5, 14.0, 1.05, 1.0, .95, "56605a", "a7a88f"],
+	["Ferox trout", 4.0, 20.0, 1.2, 1.2, 1.05, "57452c", "a67d42"],
+
+	["Weatherfish", .03, .15, .8, 1.1, .45, "5d4c2f", "b8924f"],
+	["White bream", .1, .8, .85, .8, 1.4, "6a7470", "c9ccbd"],
+	["Crucian carp", .2, 2.0, .95, .8, 1.5, "6f5a2b", "c79c43"],
+	["Ide", .4, 3.5, 1.0, 1.0, 1.1, "5c6054", "c4a767"],
+	["Asp", .8, 7.0, 1.15, 1.5, .85, "56686b", "c2cbc4"],
+	["Common carp", 1.5, 18.0, 1.1, .8, 1.35, "67522c", "b58a42"],
+	["Grass carp", 2.0, 22.0, 1.1, 1.1, 1.0, "5a5f3e", "a9a56f"],
+	["Sturgeon", 8.0, 45.0, 1.05, .7, .8, "4b4a45", "9b9483"],
+]
+
+static func info(area, id):
+	var s = SPECIES[area * 8 + id]
+	return {"name": s[0], "min": s[1], "max": s[2], "pull": s[3], "temper": s[4], "width": s[5], "back": Color(s[6]), "side": Color(s[7])}
+
+# Most fish are on the small side. A real giant is rare.
+static func weigh(kind, luck):
+	return lerpf(kind.min, kind.max, pow(luck, 1.8))
+
+# From .05 for a minnow to 1 for a giant.
+static func strength(weight, pull = 1.0):
+	return clampf(sqrt(weight / 30.0) * pull, .05, 1.0)
+
+# Length of the shadow, so size can be judged before casting.
+static func length(weight):
+	return lerpf(.55, 2.9, clampf(pow(weight / 30.0, .42), 0, 1))
+
+static func grams(weight):
+	return "%d g" % roundi(weight * 1000) if weight < 1 else "%.2f kg" % weight
+
+static func known(journal):
+	var n = 0
+	for s in SPECIES: n += int(journal.has(s[0]))
+	return n
+
+# Catches from before the lake had freshwater fish are kept in the journal.
+static func older(journal):
+	var names = SPECIES.map(func(s): return s[0])
+	var n = 0
+	for title in journal:
+		if not names.has(title): n += journal[title]
+	return n
