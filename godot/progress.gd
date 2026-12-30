@@ -4,6 +4,7 @@ extends RefCounted
 const Fish=preload("res://fish.gd")
 const Gear=preload("res://gear.gd")
 const Scrap=preload("res://scrap.gd")
+const Quests=preload("res://quests.gd")
 const SEA=4 # The last place in fish.gd
 const DONE=6 # data.chapter after the ending
 const CHAPTERS=["Log off","Forest Lake","Alder Brook","Mountain Lake","Mist Marsh","The Open Sea","Offline"]
@@ -56,8 +57,8 @@ const TOUGH=[8.0,20.0,60.0,400.0]
 const NEEDS={
 	1:{"boat":1},
 	2:{"boat":2,"hut":1},
-	3:{"bag":1,"rod":2},
-	4:{"bag":2,"boat":3,"hut":2,"work":1,"light":1,"rod":3,"fenders":1,"sonar":1},
+	3:{"bag":1,"rod":2,"work":1,"sonar":1},
+	4:{"bag":2,"boat":3,"hut":2,"light":1,"rod":3,"fenders":1},
 }
 
 static func level(data,key):
@@ -98,7 +99,7 @@ static func buy(data,key):
 
 # Parts that are still missing for the next step of anything.
 static func wanted(data):
-	var list=[]
+	var list=Quests.scrap_wanted(data)
 	for key in SCRAP:
 		var n=next(data,key)
 		if n==null:continue
@@ -134,7 +135,8 @@ static func goals(data):
 	if c>=DONE:return [["Nothing left to do but fish",true]]
 	var area=c-1
 	var found=Fish.known_in(area,data.journal)
-	var list=[["%d of 8 species in %s"%[found,Fish.PLACES[area]],found==8]]
+	var list=[["%d of 8 species in %s"%[found,Fish.PLACES[area]],found==8],
+		["%s: %d of 6 pieces"%[Quests.MAPS[area],Quests.bits(data.puzzle[area])],Quests.complete(data,area)]]
 	for key in NEEDS.get(c,{}):
 		var want=NEEDS[c][key]
 		var title=Gear.RODS[want].name if key=="rod" else TRACKS[key].steps[want].name
@@ -167,12 +169,14 @@ static func odds(data,area):
 		var chance=Fish.CHANCE[id]
 		var caught=data.journal.has(Fish.info(area,id).name)
 		if not caught:chance*=1.+.15*data.dry[area]
+		if id in Quests.fish_wanted(data,area):chance*=1.7
 		if area==SEA and id>=5 and not may_meet(data,id):chance=0.
 		list.append(chance)
 	return list
 
 static func may_meet(data,id):
-	if data.journal.has(Fish.info(SEA,id).name):return false
+	# The legends show themselves once the old chart of the deep is whole.
+	if data.journal.has(Fish.info(SEA,id).name) or not Quests.complete(data,SEA):return false
 	for before in range(0,id):
 		if not data.journal.has(Fish.info(SEA,before).name):return false
 	return true

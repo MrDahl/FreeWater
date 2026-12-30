@@ -5,6 +5,7 @@ const Fish=preload("res://fish.gd")
 const Save=preload("res://save.gd")
 const Progress=preload("res://progress.gd")
 const Scrap=preload("res://scrap.gd")
+const Quests=preload("res://quests.gd")
 const Story=preload("res://story.gd")
 var game
 var duel_rod=4 # Tests of the fight itself use the rod without a limit
@@ -119,6 +120,42 @@ func capture():
 	await shot("scrap")
 	menus.hut()
 	await shot("hut_patch")
+	data.quests[9]=[1,true,3]
+	data.quests[10]=[1,true,0]
+	data.quests[11]=[2,false,0]
+	data.puzzle[3]=48
+	game.travel(3)
+	menus.talk(2)
+	await shot("talk_done")
+	data.quests[11]=[1,false,0]
+	menus.talk(2)
+	await shot("talk")
+	data.quests[11]=[2,false,0]
+	menus.quests()
+	await get_tree().process_frame
+	await shot("quests")
+	menus.close()
+	data.quests[7]=[1,true,1]
+	data.up.sonar=1
+	game.travel(2)
+	menus.refresh()
+	boat.position=game.people.marks[1]
+	game.target=boat.position
+	run_for(.1)
+	await shot("marks")
+	for area in 5:
+		game.travel(area)
+		data.quests[area*3]=[1,false,0]
+		game.people.refresh(data)
+		boat.position=game.people.spots[0]+Vector3(0,0,3)
+		game.target=boat.position
+		run_for(.1)
+		await shot("people%d"%area)
+	menus.show_story("legends")
+	menu.page=1
+	menu.show_page()
+	await get_tree().create_timer(.6).timeout
+	await shot("harbour")
 	menus.show_story("sonar")
 	await get_tree().create_timer(.7).timeout
 	await shot("bench")
@@ -318,6 +355,13 @@ func test_species():
 			print("%-16s %8.1f kg   late %3d%%   good %3d%% %5.1fs"%[kind.name,kind.max,late[0]*100,good[0]*100,good[1]])
 			assert(good[0]>.8)
 	assert(names.size()==40)
+	# Favours and map pieces survive a trip to the disk.
+	var kept=Save.DEFAULTS.duplicate(true)
+	kept.quests[7]=[1,true,5]
+	kept.puzzle[2]=9
+	kept=bytes_to_var(var_to_bytes(kept))
+	assert(Quests.have(kept,2,1)==2 and Quests.scanned(kept,2,0) and not Quests.scanned(kept,2,1))
+	assert(Quests.owns(kept,2,2) and not Quests.owns(kept,2,3) and not Quests.complete(kept,2))
 	# Old saves keep their catches, and new keys are filled in.
 	var old=Save.DEFAULTS.duplicate(true)
 	old.merge({"journal":{"Damselfish":3,"Pike":2}},true)
@@ -647,7 +691,13 @@ func test_story():
 		data.coins=99999
 		data.wood=99
 		data.scrap.fill(99)
+		if area==2:
+			game.upgrade("work")
+			game.upgrade("sonar")
+		help_everyone(area)
+		if area==3:assert(data.seen.has("legends"))
 		for key in Progress.NEEDS[area+1]:
+			if Progress.level(data,key)>=Progress.NEEDS[area+1][key]:continue
 			assert(not Progress.ready(data))
 			# Nothing is built from scrap before the workshop stands.
 			if key in Progress.SCRAP:assert(data.levels[1]==1)
@@ -670,6 +720,12 @@ func test_story():
 	for id in 5:
 		game.landed(id,Fish.info(4,id).min)
 		menus.close()
+	# Nothing stirs before the old chart is whole.
+	assert(Progress.odds(data,4)[5]==0)
+	data.wood=99
+	data.scrap.fill(99)
+	help_everyone(4)
+	data.bag.clear()
 	var held=data.bag.size()
 	for id in [5,6,7]:
 		odd=Progress.odds(data,4)
@@ -684,6 +740,123 @@ func test_story():
 	for id in Story.SCENES:
 		for page in Story.pages(id):assert(load("res://story_art.gd").new().has_method(page[0]))
 	print("STORY_OK")
+
+# Does all six favours in a water through the real screens, then lays the map.
+func help_everyone(area):
+	game.travel(area)
+	assert(data.area==area and not Quests.complete(data,area))
+	for round in 2:
+		for who in 3:
+			var quest=Quests.current(data,area,who)
+			boat.position=game.people.spots[who]+Vector3(2.8,0,0)
+			game.target=boat.position
+			game.visit(who)
+			assert(menu.get_script()==menus.Talk)
+			menu.find_child("Accept",true,false).pressed.emit()
+			assert(Quests.active(data,area,who))
+			menus.close()
+			match quest.kind:
+				"fish":
+					assert(not Quests.done(data,area,who))
+					# The wrong fish, or one too small, does not count.
+					game.landed((quest.id+1)%8 if area<4 else (quest.id+1)%5,Fish.info(area,quest.id).min)
+					if quest.has("kg"):game.landed(quest.id,quest.kg-.05)
+					menus.close()
+					game.legend=""
+					assert(Quests.have(data,area,who)==0)
+					for n in Quests.need(quest):
+						data.bag.clear()
+						game.landed(quest.id,quest.get("kg",Fish.info(area,quest.id).max))
+						menus.close()
+				"scan":
+					assert(game.people.rings[0].visible)
+					for mark in 3:
+						boat.position=game.people.marks[mark]
+						assert(game.can_ping())
+						game.ping()
+					assert(not game.people.rings[0].visible)
+			assert(Quests.done(data,area,who))
+			var coins=data.coins
+			menus.talk(who)
+			menu.find_child("Deliver",true,false).pressed.emit()
+			assert(data.coins==coins+quest.coins and Quests.owns(data,area,who*2+round))
+			menu.find_child("Map",true,false).pressed.emit()
+			if menu.get_script()==menus.StoryCard:menu.closed.emit()
+			assert(menu.get_script()==menus.QuestLog and menu.loose.has(who*2+round))
+			# Drag the piece home. Dropped far away it stays loose.
+			var log=menu
+			var piece=who*2+round
+			var hold=(log.cell(piece)+Vector2(.5,.5))*log.CELL+log.loose[piece]
+			for goal_spot in [hold+Vector2(3,3),hold-log.loose[piece]+Vector2(20,-15)]:
+				var from=(log.cell(piece)+Vector2(.5,.5))*log.CELL+log.loose[piece]
+				var down=InputEventMouseButton.new()
+				down.button_index=MOUSE_BUTTON_LEFT
+				down.pressed=true
+				down.position=from*log.SCALE
+				log.drag(down)
+				assert(log.dragging==piece)
+				var move=InputEventMouseMotion.new()
+				move.position=goal_spot*log.SCALE
+				log.drag(move)
+				var up=InputEventMouseButton.new()
+				up.button_index=MOUSE_BUTTON_LEFT
+				up.position=move.position
+				log.drag(up)
+			assert(Quests.placed(data,area,piece) and log.loose.is_empty())
+			menus.close()
+	assert(Quests.complete(data,area) and Quests.pieces(data,area)==6)
+
+# Everybody can be reached, in every water, without crossing land or each other.
+func test_people():
+	data.boat=true
+	data.open=true
+	data.chapter=maxi(1,data.chapter)
+	rod.sit(false)
+	for area in 5:
+		game.travel(area)
+		var land=game.world.land
+		var places=game.people.spots+game.people.marks
+		assert(places.size()==6)
+		var closest=INF
+		for i in 6:
+			assert(not land.is_land(places[i],2.))
+			for j in i:closest=minf(closest,places[i].distance_to(places[j]))
+		var reached=0
+		for who in 3:
+			boat.position=game.World.HOME
+			# Sails like a person: toward the boat, and around the corner if the bank is in the way.
+			for leg in 14:
+				if menus.is_open():break
+				game.visit(who)
+				var t=0.
+				while not menus.is_open() and boat.position.distance_to(game.target)>.12 and t<30:
+					game._process(1/30.)
+					t+=1/30.
+				if menus.is_open():break
+				var best=null
+				for a in 24:
+					var p=boat.position+Vector3(sin(a*TAU/24),0,cos(a*TAU/24))*(3.+leg%4*2)
+					if land.open_water(boat.position,p) and not land.is_land(p,1.) and (best==null or (land.open_water(p,places[who]) and p.distance_to(places[who])<best.distance_to(places[who]))):best=p
+				if best!=null:
+					game.target=best
+					game.visiting=-1
+					for n in 120:game._process(1/30.)
+			reached+=int(menus.is_open())
+			if menus.is_open():assert(menu.who==who)
+			menus.close()
+		print("%s: reached %d of 3 people, nearest neighbours %.1f m"%[Fish.PLACES[area],reached,closest])
+		assert(reached==3 and closest>4)
+	for area in 5:
+		for who in 3:
+			var someone=Quests.PEOPLE[area][who]
+			assert(game.people.has_method(someone.boat[2]) and someone.quests.size()==2)
+			for quest in someone.quests:
+				assert(quest.ask.length()<235 and quest.thanks.length()<235)
+				if quest.has("kg"):assert(quest.kg>Fish.info(area,quest.id).min and quest.kg<Fish.info(area,quest.id).max*.75)
+				if quest.kind=="scan":assert(area>=2)
+				if quest.kind=="scrap":assert(area>=1 and Scrap.FINDS[area][quest.id]>0)
+	game.travel(0)
+	print("PEOPLE_OK")
 
 # Plays the whole game on paper with the real prices and odds. Prints hours and catches.
 func test_pace(times=15):
@@ -700,6 +873,7 @@ func test_pace(times=15):
 			for area in 5:
 				var catches=0
 				while not (Progress.ready(d) if area<4 else Fish.known_in(4,d.journal)==8):
+					clock+=favours(d,area,dice)
 					assert(catches<1500)
 					if Progress.is_full(d):
 						clock+=35
@@ -721,6 +895,7 @@ func test_pace(times=15):
 					catches+=1
 					d.dry[area]=d.dry[area]+1 if d.journal.has(kind.name) else 0
 					d.journal[kind.name]=1
+					Quests.caught(d,area,id,kg)
 					if not Fish.is_legend(kg):d.bag.append(roundi(6+kg*4))
 					if dice.randf()<game.DRIFTWOOD:d.wood+=1+d.levels[1]
 				each[area].append(catches)
@@ -874,6 +1049,21 @@ func real_fight(kind,weight,with_rod):
 	data.hull=0.
 	return [won,hurt]
 
+# Sailing between the boats, handing things over and laying the pieces.
+func favours(d,area,dice):
+	var time=0.
+	for who in 3:
+		if Quests.done(d,area,who):
+			Quests.place(d,area,Quests.deliver(d,area,who))
+			time+=45
+		if Quests.current(d,area,who)!=null and not Quests.active(d,area,who):
+			Quests.accept(d,area,who)
+			time+=20
+	if Quests.scanner(d,area)>=0 and d.up.get("sonar",0)>0:
+		for i in 3:Quests.scan(d,area,i)
+		time+=70
+	return time
+
 func shop_like_a_person(d,area):
 	var rod_wanted=[1,1,2,3,4][area]
 	while d.rods.max()<rod_wanted and d.coins>=game.Gear.RODS[d.rods.max()+1].price:
@@ -945,10 +1135,11 @@ func run_tests():
 	assert(not logs[0].visible)
 	game.travel(1)
 	menus.journal()
-	for screen in [menus.upgrades,menus.shop,menus.map,menus.orders,menus.settings]:
+	for screen in [menus.upgrades,menus.shop,menus.map,menus.quests,menus.settings]:
 		screen.call()
 		assert(menus.is_open())
 	menus.close()
+	test_people()
 	test_story()
 	test_scrap()
 	test_pace()

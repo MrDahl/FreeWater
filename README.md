@@ -4,7 +4,7 @@ A landscape, offline fishing adventure for Android. The active project lives in 
 
 ## The story
 
-An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. It has an ending, and takes about four to six hours in all.
+An old programmer sells everything and moves into a small hut by a lake. He learns to fish, meets Finn, borrows a boat, and works his way through five waters to the open sea and what lives there. It has an ending, and takes about four to six hours in all. From the first chapter people talk about the board in the harbour of Freewater, where the last line waits for a legend.
 
 ## How it plays
 
@@ -12,7 +12,8 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - After three fish, Finn lends you his boat. **Sit on pier** and **Take the boat** switch between them.
 - **Hut** is the base. Sell the catch, upgrade, buy tackle, choose a water on the map, and see what the next chapter asks for.
 - The backpack holds 10 fish. Upgrades give room for 20 and 40.
-- A chapter is done when you have caught all eight species there and have the upgrades it asks for. Species you miss grow more likely the longer you look.
+- Three people wait in their boats in every water, marked with **!**. Tap one to sail over. They ask for fish, scrap, wood or, from chapter 3, a scan of marked spots with the sonar. Every favour gives a piece of the torn map to the next water. Lay the pieces yourself under **Quests**. At sea, the old chart brings out the legends.
+- A chapter is done when you have caught all eight species there, the map is whole and you have the upgrades it asks for. Species you miss grow more likely the longer you look.
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
 - The three legends of the sea come one at a time, in order.
@@ -21,7 +22,7 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - The sonar charges with every catch and calls a big fish up beside the boat.
 - **Settings** has a sale multiplier, extra coins, and a switch that opens all waters. **Start a new story** erases progress.
 
-Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.gd`. The test plays the whole story and prints how long it takes. Older saves keep their coins, catches, rods and waters, and continue at chapter 4.
+Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.gd` and `quests.gd`. The test plays the whole story and prints how long it takes. Older saves keep their coins, catches, rods and waters, and continue at chapter 4.
 
 ## Testing and Android
 
