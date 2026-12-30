@@ -5,7 +5,7 @@ const HOME=Vector3(1,0,6)
 const FILE="user://harbor.save"
 const COST=[5,10,20]
 const NAMES=["Fishing hut","Workshop","Lighthouse"]
-const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Tap Cast, then Hook when the float dips.","Open Market and sell your catch.","Visit another coast via Travel."]
+const STEPS=["Tap a floating log to sail over and collect wood.","Open Build and repair your fishing hut.","Tap Cast, choose water, then tap Hook on a bite.","Open Market and sell your catch.","Visit another coast via Travel."]
 var data={"coins":10000,"wood":0,"xp":0,"stage":0,"area":0,"levels":[0,0,0],"bag":[],"journal":{},"rate":5,"boost":3,"yield":5,"orders":[0,0,0,0],"totals":[0,0,0,0]}
 var cam=Camera3D.new()
 var land=Landscape.new()
@@ -17,8 +17,11 @@ var logs=[]
 var fish=[]
 var wake=[]
 var elapsed=0.0
-var state=0
-var timer=0.0
+const Rod=preload("res://angling.gd")
+var rig=Rod.new()
+var tackle=preload("res://tackle.gd").new()
+var meter
+var hooked=-1
 var menu
 var info
 var hint
@@ -26,7 +29,6 @@ var note
 var skip
 var cast
 var hud
-var bob
 var goal
 var notice=0.
 var test=false
@@ -45,15 +47,15 @@ func _ready():
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("f1faff")
-	env.ambient_light_energy=.46
+	env.ambient_light_energy=.48
 	cam.environment=env
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=24.5
-	cam.rotation_degrees=Vector3(-49,0,0)
+	cam.rotation_degrees=Vector3(-43,-19,0)
 	add_child(cam)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-49,-35,0)
-	sun.light_energy=.59
+	sun.light_energy=.46
 	sun.light_color=Color("fff3db")
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=72
@@ -69,21 +71,21 @@ func _ready():
 	add_child(boat)
 	land.boat(boat)
 	land.root=self
-	bob=land.part(Vector3.ZERO,Vector3(.32,.54,.32),"ff4817","post")
+	add_child(tackle)
 	goal=land.part(Vector3.ZERO,Vector3(.83,.04,.83),"fff7a4","post")
 	for i in 12:
-		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6f9ee","post"))
+		wake.append(land.part(Vector3.ZERO,Vector3.ONE,"b6c9bf","post"))
 	for i in 15:
-		fish.append(land.part(Vector3.ZERO,Vector3(.21,.02,.72),"126581","rock"))
+		fish.append(land.part(Vector3.ZERO,Vector3(.21,.02,.72),"405f65","rock"))
 	for i in 12:
 		var obj=Node3D.new()
 		add_child(obj)
 		land.root=obj
 		for j in 3:
-			land.part(Vector3(0,0,.33*(j-1)),Vector3(.37,1.98,.37),"bc6a34","post",Vector3(0,0,PI/2))
+			land.part(Vector3(0,0,.33*(j-1)),Vector3(.37,1.98,.37),"946c49","post",Vector3(0,0,PI/2))
 		for side in [-1,1]:
 			land.part(Vector3(side*.53,0,0),Vector3(.15,.43,1.12),"ffe89a")
-		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"ffd25c","cone",Vector3(PI,0,0))
+		land.part(Vector3(0,.98,0),Vector3(.44,.55,.44),"e8bb6b","cone",Vector3(PI,0,0))
 		logs.append(obj)
 	add_child(ui)
 	setup_ui()
@@ -93,7 +95,7 @@ func _ready():
 	if args.has("preview"): capture.call_deferred()
 
 func follow():
-	cam.position=boat.position+Vector3(-.8,34.51,23.35)
+	cam.position=boat.position+Vector3(-.8,0,-5.7)+cam.basis.z*46.0
 
 func rebuild():
 	if land.get_parent():remove_child(land)
@@ -101,14 +103,14 @@ func rebuild():
 	land=Landscape.new()
 	add_child(land)
 	land.populate(data.area,data.levels)
-	surface.set_shader_parameter("deep_color",[Vector3(.018,.31,.58),Vector3(.03,.31,.37),Vector3(.13,.33,.61),Vector3(.25,.21,.53)][data.area])
+	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.24,.39,.39),Vector3(.32,.44,.55),Vector3(.37,.40,.48)][data.area])
 
 func travel(area):
 	close()
 	data.area=area
 	boat.position=HOME
 	target=HOME
-	state=0
+	rig.reset()
 	for i in logs.size():
 		var p=[Vector2(7,5),Vector2(-10,6),Vector2(4,12),Vector2(-6,13),Vector2(11,-4),Vector2(-17,-8),Vector2(18,9),Vector2(-15,19),Vector2(6,-18),Vector2(25,-3),Vector2(-23,-17),Vector2(29,15)][i]
 		logs[i].position=Vector3(p.x,.29,p.y)
@@ -143,8 +145,8 @@ func button(parent,title,action,gold=false):
 	b.custom_minimum_size=Vector2(0,58)
 	b.add_theme_font_size_override("font_size",21)
 	for k in ["normal","hover","pressed","focus"]:
-		b.add_theme_stylebox_override(k,skin(("ffd36a" if gold else "093c4af0") if k!="pressed" else "398785"))
-		b.add_theme_color_override("font_"+("color" if k=="normal" else k+"_color"),Color("133749" if gold else "fff9ec"))
+		b.add_theme_stylebox_override(k,skin(("dfb875" if gold else "30473eee") if k!="pressed" else "637961"))
+		b.add_theme_color_override("font_"+("color" if k=="normal" else k+"_color"),Color("343a30" if gold else "fff9ec"))
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -153,8 +155,8 @@ func label(parent,title,size=20):
 	var l=Label.new()
 	l.text=title
 	l.add_theme_font_size_override("font_size",size)
-	l.add_theme_color_override("font_color",Color("fffbec"))
-	l.add_theme_stylebox_override("normal",skin("093b49e6"))
+	l.add_theme_color_override("font_color",Color("f6ecd6"))
+	l.add_theme_stylebox_override("normal",skin("30473ee8"))
 	parent.add_child(l)
 	return l
 
@@ -170,6 +172,12 @@ func setup_ui():
 	hint=label(top,"",19)
 	note=label(top,"",19)
 	note.visible=false
+	meter=ProgressBar.new()
+	top.add_child(meter)
+	meter.custom_minimum_size=Vector2(350,17)
+	meter.show_percentage=false
+	meter.add_theme_stylebox_override("background",skin("273d37",6))
+	meter.hide()
 	var right=VBoxContainer.new()
 	hud.add_child(right)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -197,7 +205,8 @@ func refresh():
 	skip.visible=data.stage<5
 	hint.visible=skip.visible
 	if skip.visible:hint.text="Finn   /   "+STEPS[data.stage]
-	cast.text=["Cast","Reel in","Hook!"][state]
+	cast.text=["Cast","Cancel","Cancel","Reel in","Hook!","Hold reel"][rig.phase]
+	meter.visible=rig.phase==Rod.Phase.FIGHT
 
 func say(msg):
 	note.text=msg
@@ -216,11 +225,11 @@ func close():
 
 func panel(title):
 	close()
-	state=0
+	rig.reset()
 	refresh()
 	hud.hide()
 	menu=ColorRect.new()
-	menu.color=Color("032b3eb0")
+	menu.color=Color("23352eb0")
 	ui.add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box=VBoxContainer.new()
@@ -310,8 +319,58 @@ func change(key):
 	settings()
 
 func fishing():
-	if state==2:
-		var id=randi_range(0,7)
+	match rig.phase:
+		Rod.Phase.IDLE:
+			target=boat.position
+			rig.aim(boat.position)
+			say("Tap open water to cast")
+		Rod.Phase.BITE:
+			hooked=randi_range(0,7)
+			rig.hook(1.0+hooked*.044)
+		Rod.Phase.FIGHT:
+			return
+		_:
+			rig.reset()
+			say("Line retrieved")
+	refresh()
+
+func launch_at(point):
+	var offset=point-boat.position
+	if offset.length()<2.8:
+		say("Aim a little farther away")
+		return
+	var end=boat.position+offset.limit_length(10.)
+	for i in range(1,21):
+		var p=boat.position.lerp(end,i/20.)
+		for v in land.coast:
+			var d=Vector2(p.x-v.x,p.z-v.y)
+			if v==land.coast[0]:d.x*=.8
+			if d.length()<v.z+.1 or (abs(p.x+3)<1.25 and p.z>0 and p.z<7.5):
+				say("Choose clear water away from the pier")
+				return
+	angle=atan2(-offset.x,-offset.z)
+	rig.launch(end,randf_range(2.,4.)/(1+data.levels[0]))
+	say("Watch the float…")
+	refresh()
+
+func tick_fishing(dt,held):
+	var before=rig.phase
+	var result=rig.tick(dt,held)
+	if before!=rig.phase:refresh()
+	if rig.phase==Rod.Phase.BITE and before!=rig.phase:say("A bite! Tap Hook!")
+	if rig.phase==Rod.Phase.FIGHT:
+		meter.value=rig.tension*100
+		var danger=rig.tension>.68
+		var tint="d5774c" if danger else "b9c982"
+		if meter.get_meta("tone","")!=tint:
+			meter.set_meta("tone",tint)
+			meter.add_theme_stylebox_override("fill",skin(tint,6))
+		var advice="Release to ease tension" if danger else ("Fish pulling!" if rig.surge() else "Hold reel to pull")
+		say("%s   •   %.1f m   •   Tension %d%%"%[advice,rig.distance,meter.value])
+	if result==Rod.Result.BROKEN:say("Line snapped. Cast again.")
+	if result==Rod.Result.MISSED:say("It got away")
+	if result==Rod.Result.LANDED:
+		var id=hooked
 		var species=Fish.STOCK[data.area*8+id]
 		var weight=randf_range(.4,2.4)*(id+1)
 		data.bag.append({"name":species,"price":roundi(6+weight*4)})
@@ -320,27 +379,22 @@ func fishing():
 		data.totals[data.area]+=1
 		if data.stage==2:data.stage=3
 		say("%s   •   %.2f kg"%[species,weight])
-		state=0
 		save()
-	elif state==0:
-		state=1
-		target=boat.position
-		timer=randf_range(2.,4.)/(1+data.levels[0])
-		say("Watch the float…")
-	else:
-		state=0
-		say("Line retrieved")
-	refresh()
+	tackle.display(rig,boat.position+Vector3.UP*1.41+rig.direction*.34)
 
 func _unhandled_input(event):
 	if menu:return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		if state:
+		if rig.phase==Rod.Phase.BITE:
 			fishing()
 			return
 		var ray=cam.project_ray_origin(event.position)
 		var p=Plane(Vector3.UP,0).intersects_ray(ray,cam.project_ray_normal(event.position))
 		if p==null:return
+		if rig.phase==Rod.Phase.AIM:
+			launch_at(p)
+			return
+		if rig.phase!=Rod.Phase.IDLE:return
 		for obj in logs:
 			if obj.visible and obj.position.distance_to(p)<2.3:
 				target=obj.position*Vector3(1,0,1)
@@ -366,13 +420,8 @@ func _process(dt):
 	elapsed+=dt
 	notice-=dt
 	if notice<0:note.visible=false
-	if state:
-		timer-=dt
-		if timer<=0:
-			state=2 if state==1 else 0
-			timer=4.
-			say("A bite! Tap Hook!" if state else "It got away")
-			refresh()
+	if rig.phase==Rod.Phase.AIM:say("Tap open water to cast")
+	tick_fishing(minf(dt,.1),cast.button_pressed)
 	var delta_pos=target-boat.position
 	var moving=delta_pos.length()>.12 and not menu
 	if moving:
@@ -405,8 +454,6 @@ func _process(dt):
 		var o=fish[i]
 		o.position=Vector3(10-(i/5)*7+cos(a)*2.6,.027,9+(i/5)*3+sin(a)*1.6)
 		o.rotation.y=-a
-	bob.visible=state>0
-	bob.position=boat.position+Vector3(0,.22 if state==1 else .03,-3.45).rotated(Vector3.UP,angle)
 	follow()
 
 func capture():
@@ -417,6 +464,14 @@ func capture():
 	travel(0)
 	await get_tree().create_timer(.6).timeout
 	get_viewport().get_texture().get_image().save_png("/tmp/village.png")
+	fishing()
+	launch_at(Vector3(8,0,7))
+	tick_fishing(.7,false)
+	tick_fishing(3.,false)
+	fishing()
+	tick_fishing(.9,true)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/fight.png")
 	get_tree().quit()
 
 func run_tests():
@@ -426,8 +481,16 @@ func run_tests():
 	construct(0)
 	assert(data.levels[0]==1 and data.wood==0)
 	fishing()
-	_process(3.)
+	launch_at(Vector3(-3,0,5))
+	assert(rig.phase==Rod.Phase.AIM)
+	launch_at(Vector3(8,0,8))
+	for i in 200:
+		tick_fishing(.05,false)
+		if rig.phase==Rod.Phase.BITE:break
 	fishing()
+	for i in 600:
+		tick_fishing(.05,rig.tension<.65)
+		if rig.phase==Rod.Phase.IDLE:break
 	assert(data.bag.size()==1 and data.stage==3)
 	market()
 	menu.get_child(0).get_child(2).pressed.emit()
@@ -439,5 +502,20 @@ func run_tests():
 	settings()
 	destinations()
 	close()
+	var sim=Rod.new()
+	sim.aim(HOME)
+	sim.launch(HOME+Vector3.RIGHT*10,1.)
+	sim.tick(1.,false)
+	sim.tick(1.,false)
+	assert(sim.tick(5.,false)==Rod.Result.MISSED)
+	sim.aim(HOME)
+	sim.launch(HOME+Vector3.RIGHT*10,1.)
+	sim.tick(1.,false)
+	sim.tick(1.,false)
+	sim.hook(1.25)
+	for i in 100:
+		if sim.tick(.05,true)==Rod.Result.BROKEN:break
+	assert(sim.phase==Rod.Phase.IDLE and sim.distance>1.25)
+	assert(data.bag.is_empty())
 	print("HARBOR_TEST_OK")
 	get_tree().quit()
