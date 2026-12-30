@@ -334,6 +334,43 @@ func new_story():
 	travel(0)
 	tell("prologue")
 
+# For testing, and for anyone whose game was lost: a fresh start at a later chapter.
+func start_at(chapter):
+	data.clear()
+	data.merge(Save.DEFAULTS.duplicate(true))
+	data.chapter=chapter
+	data.boat=true
+	data.coins=600
+	data.wood=6
+	data.seen=["prologue","finn"]
+	data.totals[0]=PIER_FISH
+	for before in range(1,chapter):
+		data.seen.append("ch%d"%(before+1))
+		data.puzzle[before-1]=Quests.ALL
+		data.totals[before-1]=8
+		for who in 3:data.quests[(before-1)*3+who]=[2,false,0]
+		for id in 8:
+			var kind=Fish.info(before-1,id)
+			data.journal[kind.name]=1
+			data.best[kind.name]=kind.min
+		for key in Progress.NEEDS[before]:
+			var want=Progress.NEEDS[before][key]
+			match key:
+				"rod":data.rods=range(want+1)
+				"work":data.levels[1]=1
+				"light":data.levels[2]=1
+				_:data.up[key]=maxi(want,data.up.get(key,0))
+	data.rod=data.rods.max()
+	if chapter>2:data.seen.append("scrap")
+	if chapter>3:data.seen.append("sonar")
+	if chapter>4:data.seen.append("legends")
+	loaded_area=-1
+	gift=false
+	legend=""
+	travel(chapter-1)
+	save()
+	menus.close()
+
 func worth():
 	var total=0
 	for f in data.bag:total+=f.price

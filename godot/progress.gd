@@ -13,42 +13,46 @@ const CHAPTERS=["Log off","Forest Lake","Alder Brook","Mountain Lake","Mist Mars
 # Each upgrade is a list of steps. The first step is what you start with.
 const TRACKS={
 	"bag":{"title":"Room for fish","steps":[
-		{"name":"Backpack","coins":0,"wood":0,"value":10,"text":"Room for 10 fish"},
-		{"name":"Duffel bag","coins":700,"wood":6,"value":20,"text":"Room for 20 fish"},
-		{"name":"Old chest","coins":2500,"wood":10,"value":40,"text":"Room for 40 fish"}]},
+		{"name":"Two hands","coins":0,"wood":0,"value":5,"text":"Room for 5 fish"},
+		{"name":"Plastic bag","coins":120,"wood":0,"value":8,"text":"Room for 8 fish. Rustles"},
+		{"name":"Cooler bag","coins":400,"wood":0,"value":11,"text":"Room for 11 fish, and a sandwich"},
+		{"name":"Backpack","coins":900,"wood":2,"value":15,"text":"Room for 15 fish"},
+		{"name":"Picnic basket","coins":1700,"wood":5,"value":19,"text":"Room for 19 fish. No picnic"},
+		{"name":"Duffel bag","coins":2800,"wood":5,"value":24,"text":"Room for 24 fish"},
+		{"name":"Old chest","coins":4500,"wood":13,"value":29,"text":"Room for 29 fish"}]},
 	"boat":{"title":"The boat","steps":[
-		{"name":"Finn's old boat","coins":0,"wood":0,"value":7.0,"hold":0,"text":"She floats, mostly"},
-		{"name":"Patched hull","coins":500,"wood":6,"value":8.5,"hold":2,"text":"Faster hull, room for 2 more fish"},
-		{"name":"Lake cruiser","coins":2000,"wood":9,"value":10.0,"hold":4,"text":"Stronger hull, 4 extra fish"},
-		{"name":"Sea cutter","coins":6500,"wood":14,"value":11.5,"hold":8,"text":"Offshore hull, 8 extra fish"}]},
+		{"name":"Finn's old boat","coins":0,"wood":0,"value":7.0,"hold":2,"text":"She floats, mostly. Room for 2 fish"},
+		{"name":"Patched hull","coins":650,"wood":8,"value":8.5,"hold":4,"text":"Faster hull, room for 2 more fish"},
+		{"name":"Lake cruiser","coins":2600,"wood":12,"value":10.0,"hold":6,"text":"Stronger hull, room for 2 more fish"},
+		{"name":"Sea cutter","coins":8500,"wood":18,"value":11.5,"hold":8,"text":"Offshore hull, room for 2 more fish"}]},
 	"hut":{"title":"The hut","steps":[
 		{"name":"Drafty hut","coins":0,"wood":0,"value":1.0,"text":"It leans a little to the left"},
-		{"name":"Warm stove","coins":500,"wood":6,"value":1.25,"text":"Rested hands: bites come sooner"},
-		{"name":"Proper home","coins":2200,"wood":10,"value":1.6,"text":"Well rested: bites come much sooner"}]},
+		{"name":"Warm stove","coins":650,"wood":8,"value":1.25,"text":"Rested hands: bites come sooner"},
+		{"name":"Proper home","coins":2900,"wood":13,"value":1.6,"text":"Well rested: bites come much sooner"}]},
 	"work":{"title":"Workshop","steps":[
 		{"name":"Not built","coins":0,"wood":0,"value":1,"text":"A pile of planks"},
-		{"name":"Workshop","coins":900,"wood":8,"value":2,"text":"Every bundle gives 2 wood"}]},
+		{"name":"Workshop","coins":1200,"wood":10,"value":2,"text":"Every bundle gives 2 wood"}]},
 	"light":{"title":"Lighthouse","steps":[
 		{"name":"Not built","coins":0,"wood":0,"value":1,"text":"A pile of bricks"},
-		{"name":"Lighthouse","coins":3000,"wood":10,"value":2,"text":"Buyers find you: double prices"}]},
+		{"name":"Lighthouse","coins":3900,"wood":13,"value":2,"text":"Buyers find you: double prices"}]},
 	# Built from scrap, once the workshop stands. parts is {number in scrap.gd: how many}.
 	"fenders":{"title":"Around the boat","steps":[
 		{"name":"Bare hull","coins":0,"wood":0,"value":1.0,"text":"Every big fish leaves a mark"},
-		{"name":"Tyre fenders","coins":300,"wood":2,"parts":{4:3,3:2},"value":.5,"text":"Big fish do half the damage"},
-		{"name":"Full tyre ring","coins":1500,"wood":4,"parts":{4:6,3:4},"value":.2,"text":"Big fish hardly leave a mark"}]},
+		{"name":"Tyre fenders","coins":400,"wood":3,"parts":{4:3,3:2},"value":.5,"text":"Big fish do half the damage"},
+		{"name":"Full tyre ring","coins":1950,"wood":5,"parts":{4:6,3:4},"value":.2,"text":"Big fish hardly leave a mark"}]},
 	"sonar":{"title":"On the wheelhouse","steps":[
 		{"name":"Nothing yet","coins":0,"wood":0,"value":0,"text":"Only his own two eyes"},
-		{"name":"Homemade sonar","coins":600,"wood":1,"parts":{6:3,7:1,8:1,5:3},"value":4,"text":"Calls a big fish up from the deep"},
-		{"name":"Deep sonar","coins":2500,"wood":2,"parts":{6:5,9:3,8:2,5:4},"value":10,"text":"Calls the biggest ones there are"}]},
+		{"name":"Homemade sonar","coins":800,"wood":1,"parts":{6:3,7:1,8:1,5:3},"value":4,"text":"Calls a big fish up from the deep"},
+		{"name":"Deep sonar","coins":3250,"wood":3,"parts":{6:5,9:3,8:2,5:4},"value":10,"text":"Calls the biggest ones there are"}]},
 	"lamp":{"title":"Over the water","steps":[
 		{"name":"Nothing yet","coins":0,"wood":0,"value":0.0,"text":"It gets dark early"},
-		{"name":"Bottle lantern","coins":200,"wood":1,"parts":{2:5,5:2},"value":3.0,"text":"Fish notice the float from farther away"}]},
+		{"name":"Bottle lantern","coins":260,"wood":1,"parts":{2:5,5:2},"value":3.0,"text":"Fish notice the float from farther away"}]},
 	"lures":{"title":"In the tackle box","steps":[
 		{"name":"Nothing yet","coins":0,"wood":0,"value":0.0,"text":"Bait is used at every bite"},
-		{"name":"Tin can shiners","coins":200,"wood":0,"parts":{1:7},"value":.4,"text":"Bait often survives the bite"}]},
+		{"name":"Tin can shiners","coins":260,"wood":0,"parts":{1:7},"value":.4,"text":"Bait often survives the bite"}]},
 	"worms":{"title":"Behind the hut","steps":[
 		{"name":"Nothing yet","coins":0,"wood":0,"value":0,"text":"A good spot in the shade"},
-		{"name":"Boot garden","coins":100,"wood":1,"parts":{0:5},"value":3,"text":"3 free worms for every 10 fish you catch"}]},
+		{"name":"Boot garden","coins":130,"wood":1,"parts":{0:5},"value":3,"text":"3 free worms for every 10 fish you catch"}]},
 }
 const ORDER=["bag","boat","hut","work","light"]
 const SCRAP=["fenders","sonar","lamp","lures","worms"]
@@ -56,10 +60,10 @@ const SCRAP=["fenders","sonar","lamp","lures","worms"]
 const TOUGH=[8.0,20.0,60.0,400.0]
 # What you need before leaving each water, besides all eight species.
 const NEEDS={
-	1:{"boat":1},
-	2:{"boat":2,"hut":1},
-	3:{"bag":1,"rod":2,"work":1,"sonar":1},
-	4:{"bag":2,"boat":3,"hut":2,"light":1,"rod":3,"fenders":1},
+	1:{"bag":3,"boat":1},
+	2:{"bag":4,"boat":2,"hut":1},
+	3:{"bag":5,"rod":2,"work":1,"sonar":1},
+	4:{"bag":6,"boat":3,"hut":2,"light":1,"rod":3,"fenders":1},
 }
 
 static func level(data,key):

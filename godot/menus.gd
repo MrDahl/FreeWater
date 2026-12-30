@@ -261,9 +261,15 @@ func settings(sure=false):
 	Style.button(b,"All waters open   /   "+("On" if data.open else "Off"),func():data.open=not data.open;game.save();settings())
 	Style.button(b,"Steady boat   /   "+("On" if game.calm else "Off"),func():game.calm=not game.calm;settings())
 	Style.button(b,"Time of day   /   "+("Passes" if data.passing else "Stands still"),func():data.passing=not data.passing;game.save();settings())
-	Style.label(b,"Opening all waters needs a boat, and skips ahead of the story.",17)
+	Style.button(b,"Start at a later chapter",later)
 	if sure:Style.button(b,"Tap again to erase everything and start over",game.new_story,true)
 	else:Style.button(b,"Start a new story",settings.bind(true))
+
+func later():
+	var b=panel("Start at a later chapter")
+	Style.label(b,"This replaces the game you are playing now.",19)
+	for chapter in range(1,6):Style.button(b,"Chapter %d   •   %s"%[chapter,preload("res://progress.gd").CHAPTERS[chapter]],game.start_at.bind(chapter))
+	Style.button(b,"Back",settings,true)
 
 func is_open():
 	return is_instance_valid(menu)
