@@ -19,6 +19,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | next | The hut on the shore changes with `data.up.hut` | Three clear stages, from drafty to proper home |
 | next | Moby Dick, Kraken and Cthulhu in the water instead of a large fish shadow | You know which one it is before it bites |
 | next | Tyres, sonar and lantern on the boat, and visible damage from `data.hull`. A simple version is in `boat_fittings.gd` | You can see at a glance how the boat is doing |
+| next | Nicer boats and people in `people_boats.gd`: `build`, `figure` and the cargo functions. Keep names and places | You can tell all fifteen apart from the camera |
 | next | Finn on the shore, near the fire | He is there from chapter 1 |
 
 ## Claude
@@ -32,6 +33,7 @@ One line per task. Change only your own lines, plus new tasks for the other owne
 | review | Something to spend coins on: rods, bait and free repairs at the hut | A new player always earns more than a trip costs |
 | review | Story in five chapters, the hut as base, room for fish, upgrades for coins and wood, rod limits, map, and a playable Open Sea | The test plays from the first line to the ending |
 | review | Scrap from the bottom, what it becomes, a boat that can be hurt, and the sonar | Cthulhu cannot be landed without tyres, and nobody can get stuck |
+| review | Three people in boats in every water, thirty favours, and torn maps to lay as a puzzle | The test helps everyone, lays every piece and reaches the ending |
 | next | Day and night inside the game, with the campfire passing time | No fish needs the real clock |
 
 ## Later

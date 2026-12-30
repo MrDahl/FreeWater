@@ -6,7 +6,7 @@ const SCENES={
 		["city","For forty-one years he wrote code. The last bug took eleven days to find. It was a missing comma."],
 		["screen","That night he saw himself in the dark screen, and did not know the old man looking back."],
 		["boxes","So he sold everything. The flat, the car, the three monitors. The office chair he gave away. Nobody wanted that chair."],
-		["road","The advert was short. \"Small hut by a lake. Needs love. No signal.\" He read the last two words twice, and packed a bag."],
+		["road","The advert was short. \"Small hut by a lake, near Freewater. Needs love. No signal.\" He read the last two words twice, and packed a bag."],
 		["hut","The hut leaned a little to the left. So did he, these days. It felt like a good match."],
 		["pier","There was a rod behind the door and a loaf of bread on the table. How hard could it be?"]]},
 	"finn":{"title":"Chapter 1   •   Forest Lake","pages":[
@@ -31,6 +31,10 @@ const SCENES={
 		["marsh","\"Take the lantern,\" said Finn. \"The marsh is kind, but it likes to rearrange things.\""],
 		["marsh","He understood the marsh at once. No map, no comments, a hundred years of small changes, and somehow it all worked."],
 		["fire","That night Finn looked toward the coast for a long time. \"I went out there once,\" he said. \"I came back. That is the short version.\""]]},
+	"legends":{"title":"What the captain saw","pages":[
+		["tales","\"There are three,\" said Captain Brandt. \"The white one took my ship. The red one took my anchor. The third one only looked at me, and I went home and sold my nets.\""],
+		["harbour","\"In the harbour in Freewater hangs a board with the name of every great fisherman. The last line is empty. It has always been empty.\""],
+		["harbour","\"Meet all three and come back, and you are not a fisherman any longer. You are the Legend of Freewater.\" He looked at the old man in the yellow coat. \"Strange. I believe you might.\""]]},
 	"ch5":{"title":"Chapter 5   •   The Open Sea","pages":[
 		["finn","The hut stood straight. The boat was new from keel to mast. Finn walked around it all and found nothing to complain about, which clearly bothered him."],
 		["sea","\"There are three of them,\" he said at last. \"A white one, a red one, and one we do not talk about. Fish the sea first. They come when you know it.\""],
@@ -46,6 +50,7 @@ const SCENES={
 		["deep","\"PLEASE,\" it said, in a voice like a harbour. \"FOR TEN THOUSAND YEARS THEY CALL AND CALL. I ONLY WANT SOME QUIET.\""],
 		["deep","He knew that feeling exactly. So he told it about the little hut, and the lake, and the trick with the phone."],
 		["end","Now there are three of them by the fire most evenings. One of them has to sit in the water."],
+		["harbour","On the board in Freewater harbour there is a name on the last line now. He asked if they could use a smaller font."],
 		["end","Nobody says much. The fish are biting.\n\nThe End. The water is still there whenever you are."]]},
 }
 

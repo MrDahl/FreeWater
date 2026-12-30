@@ -10,12 +10,15 @@ const Progress=preload("res://progress.gd")
 const Scrap=preload("res://scrap.gd")
 const PING_FISH=4 # Catches it takes to charge the sonar
 const GARDEN_FISH=10
+const Quests=preload("res://quests.gd")
 const Story=preload("res://story.gd")
 const Checks=preload("res://checks.gd")
 const DRIFTWOOD=.4 # Chance of wood with each catch
 const PIER_FISH=3 # Catches from the pier before Finn lends you his boat
 var data=Save.DEFAULTS.duplicate(true)
 var world=World.new()
+var people=preload("res://people_boats.gd").new()
+var visiting=-1 # Whose boat he is sailing to
 var rod=Rod.new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
@@ -43,6 +46,7 @@ func _ready():
 	if not test:data=Save.read()
 	Engine.max_fps=60
 	add_child(world)
+	add_child(people)
 	world.setup()
 	boat=world.boat
 	boat.add_child(fittings)
@@ -79,6 +83,8 @@ func travel(area):
 	world.rebuild(area,data.levels)
 	rod.land=world.land
 	rod.water=area
+	people.arrive(area,world.land,data)
+	visiting=-1
 	if area==0:mend()
 	apply_gear()
 	rod.sit(not data.boat)
@@ -181,6 +187,7 @@ func put_away():
 		gift=false
 		data.chapter=1
 		save()
+		people.refresh(data)
 		tell("finn")
 	elif legend!="":
 		var scene={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}[legend]
@@ -224,14 +231,19 @@ func haul():
 	var i=Scrap.find(data,data.area,rod.rng,Progress.wanted(data))
 	data.scrap[i]+=1
 	save()
+	people.refresh(data)
 	menus.show_scrap(i,data.scrap[i])
 	if not data.seen.has("scrap") and not test:tell("scrap")
 
 func can_ping():
+	if Progress.level(data,"sonar")>0 and not rod.seated and people.mark_near(boat.position,data)>=0:return true
 	return Progress.level(data,"sonar")>0 and not rod.seated and data.ping>=PING_FISH
 
 func ping():
 	if not can_ping() or rod.state!=Rod.IDLE:return
+	if people.mark_near(boat.position,data)>=0:
+		scan()
+		return
 	apply_gear()
 	if rod.call_up(Progress.value(data,"sonar"))==null:
 		menus.say("Only an echo. Try a little farther out.")
@@ -285,11 +297,50 @@ func upgrade(key):
 	save()
 	if key=="sonar" and not data.seen.has("sonar") and not test:tell("sonar")
 
-func claim(i):
-	data.orders[i]+=1
-	data.coins+=500*data.orders[i]
+func accept_quest(area,who):
+	Quests.accept(data,area,who)
+	apply_gear()
 	save()
-	menus.orders()
+	people.refresh(data)
+
+func deliver_quest(area,who):
+	var piece=Quests.deliver(data,area,who)
+	apply_gear()
+	save()
+	people.refresh(data)
+	return piece
+
+# After the last favour, Captain Brandt tells what is out there.
+func after_talk(area,who,look):
+	var go_on=func():
+		if look:menus.quests()
+		else:menus.close()
+	if area==3 and who==2 and Quests.state(data,3,2)[0]==2 and not data.seen.has("legends"):tell("legends",go_on)
+	else:go_on.call()
+
+func piece_placed(area):
+	apply_gear()
+	save()
+	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:menus.say("The chart is whole. Something moves in the deep.")
+
+# Sails up beside someone, or talks at once when already there.
+func visit(who):
+	if not board():return
+	if people.spots[who].distance_to(boat.position)<3.4:
+		menus.talk(who)
+		return
+	visiting=who
+	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*2.7
+	target=world.land.sail_target(side)
+
+func scan():
+	var mark=people.mark_near(boat.position,data)
+	if mark<0 or rod.seated or Progress.level(data,"sonar")==0:return
+	Quests.scan(data,data.area,mark)
+	rod.ripple(boat.position,7.)
+	save()
+	people.refresh(data)
+	menus.say("Ping...   ...   ...   something answers." if Quests.scanner(data,data.area)>=0 else "All three marks scanned. Someone will want to hear about this.")
 
 func change(key):
 	var values=[1,2,3,5,10,25]
@@ -298,6 +349,7 @@ func change(key):
 	menus.settings()
 
 func landed(id,weight):
+	var asked=""
 	var area=data.area
 	var species=Fish.info(area,id).name
 	var fresh=not data.journal.has(species)
@@ -309,6 +361,10 @@ func landed(id,weight):
 	data.journal[species]=data.journal.get(species,0)+1
 	data.totals[area]+=1
 	data.ping=mini(PING_FISH,data.ping+1)
+	for who in Quests.caught(data,area,id,weight):
+		asked=Quests.PEOPLE[area][who].name
+		if Quests.done(data,area,who):asked+=" will be happy"
+	people.refresh(data)
 	if Progress.level(data,"worms")>0:
 		data.garden+=1
 		if data.garden>=GARDEN_FISH:
@@ -332,6 +388,7 @@ func landed(id,weight):
 	var news="New species!" if fresh else ""
 	if giant:news="A legend of the sea!"
 	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
+	if asked!="" and news=="":news="For "+asked if not asked.ends_with("happy") else asked+"!"
 	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)
 
 func start_aim():
@@ -404,6 +461,11 @@ func _unhandled_input(event):
 		if can_sit() and absf(p.x+3)<1.5 and p.z>2 and p.z<8:
 			sit_down()
 			return
+		visiting=-1
+		var someone=people.near(p,2.4)
+		if someone>=0 and data.chapter>0:
+			visit(someone)
+			return
 		for obj in world.logs:
 			if obj.visible and obj.position.distance_to(p)<2.3:
 				if not board():return
@@ -427,6 +489,8 @@ func _process(dt):
 		var next=world.land.steer(boat.position.move_toward(target,dt*speed))
 		# The nearest free spot can be across a cove. Never leap to it.
 		if next.distance_to(boat.position)>dt*speed+.06:next=boat.position
+		var kept=people.give_way(next)
+		if kept!=next:next=kept if not world.land.is_land(kept,.5) and kept.distance_to(boat.position)<dt*speed*2+.1 else boat.position
 		# Held against the bank without getting closer: this is as near as it goes.
 		var left=next.distance_to(target)
 		if left<nearest-.04:
@@ -439,6 +503,14 @@ func _process(dt):
 	jolt=move_toward(jolt,0,dt*1.6)
 	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)
+	people.animate(dt)
+	if visiting>=0 and not menus.is_open() and rod.state==Rod.IDLE:
+		if people.spots[visiting].distance_to(boat.position)<3.4:
+			var who=visiting
+			visiting=-1
+			target=boat.position
+			menus.talk(who)
+		elif not moving:visiting=-1
 	local_water.refresh(world.logs,boat,Time.get_unix_time_from_system())
 	for obj in world.logs:
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)

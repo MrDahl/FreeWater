@@ -224,6 +224,43 @@ func pier():
 	rod_line(.46,.6,.3,.4,-.05)
 	for q in [[.18,.82],[.3,.9],[.66,.92]]:FishArt.paint(c,0,1,Rect2(p(q[0]-.05,q[1]-.04),Vector2(.1,.08)*r.size),Color(.12,.27,.31,.5))
 
+func harbour():
+	sky("e9b98a","f6e3bd",.55)
+	ridge(.5,.12,.18,"9fae93",6)
+	for i in 6:
+		var x=.03+i*.105
+		var h=[.2,.26,.18,.24,.2,.28][i]
+		box(x,.62-h,.095,h,["b8452f","e6dfc8","6f83a3","d9a34a","7d8d5c","c7583a"][i])
+		poly([[x-.008,.62-h],[x+.0475,.62-h-.1],[x+.103,.62-h]],"5a4636")
+		for k in 2:box(x+.018+k*.04,.62-h+.05,.02,.045,"ffe2a0")
+	water(.62,"5b8a92")
+	box(0,.6,.7,.045,"8a6a4a")
+	for i in 7:box(.02+i*.105,.64,.014,.1,"5a3c28")
+	rowboat(.2,.8,.7,"3f6e72")
+	rowboat(.44,.88,.8,"c7583a")
+	# The board with the names. The last line waits.
+	poly([[.66,1.01],[.67,.9],[1.01,.86],[1.01,1.01]],"94a85f")
+	box(.7,.2,.018,.75,"4a2f1e")
+	box(.93,.2,.018,.75,"4a2f1e")
+	box(.68,.2,.29,.44,"6b4a30")
+	box(.695,.225,.26,.39,"3f2d20")
+	poly([[.66,.2],[.825,.1],[.99,.2]],"5a3c28")
+	for i in 5:line(.72,.275+i*.055,.72+[.17,.12,.19,.14,.16][i],.275+i*.055,"d9c48f",.014)
+	line(.72,.565,.93,.565,Color("d9c48f",.35),.004)
+	old_man(.63,.7,.75)
+
+func tales():
+	sky("2b3a4a","8a6f6a",.35)
+	water(.35,"24485a")
+	for i in 6:box(0,.42+i*.1,1,.1,Color(.03,.08,.11,.13+.09*i))
+	Monster.paint(c,"whale",Rect2(p(.02,.42),Vector2(.4,.34)*r.size),Color("16303c"))
+	Monster.paint(c,"kraken",Rect2(p(.6,.4),Vector2(.38,.44)*r.size),Color("142a35"))
+	Monster.paint(c,"cthulhu",Rect2(p(.27,.52),Vector2(.46,.5)*r.size),Color("0d1d26"))
+	for x in [.473,.527]:disc(x,.71,.008,Color("d9d27a",.7))
+	rowboat(.5,.39,.7,"e6dfc8")
+	line(.5,.36,.5,.12,"5a3c28",.012)
+	poly([[.505,.13],[.505,.33],[.57,.33]],"f3ecd8")
+
 func bench():
 	sky("5f4b38","7d6349")
 	for i in 8:line(0,i*.1,1,i*.1,"513f2f",.006)

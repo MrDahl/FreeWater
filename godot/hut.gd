@@ -59,9 +59,11 @@ func fill():
 	button(page,"Upgrades",Rect2(24,y+66,172,58),func():game.menus.upgrades(),can_upgrade()).name="Upgrades"
 	button(page,"Tackle",Rect2(204,y+66,172,58),func():game.menus.shop()).name="Tackle"
 	button(page,"Map",Rect2(24,y+132,172,58),func():game.menus.map(),false,not data.boat).name="Map"
-	button(page,"Finn's orders",Rect2(204,y+132,172,58),func():game.menus.orders()).name="Orders"
+	button(page,"Quests",Rect2(204,y+132,172,58),func():game.menus.quests(true),false,data.chapter<1).name="Quests"
 	button(page,"Fish book",Rect2(24,y+198,172,58),func():game.menus.journal(true)).name="Book"
 	button(page,"Go fishing",Rect2(204,y+198,172,58),func():closed.emit(),total==0).name="Out"
+	var rank=Style.label(self,"In Freewater they call you:   "+preload("res://quests.gd").RANKS[c],17)
+	rank.position=Vector2(28,22)
 	if message!="":
 		var note=Style.label(self,message,20)
 		note.position=Vector2(28,size.y-76)

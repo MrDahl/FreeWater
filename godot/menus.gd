@@ -14,6 +14,8 @@ const Upgrades=preload("res://upgrades.gd")
 const Map=preload("res://map.gd")
 const Scrap=preload("res://scrap.gd")
 const ScrapArt=preload("res://scrap_art.gd")
+const QuestLog=preload("res://quest_log.gd")
+const Talk=preload("res://talk.gd")
 const StoryCard=preload("res://story_card.gd")
 var game
 var data
@@ -26,6 +28,7 @@ var note
 var cast
 var seat
 var sonar
+var log_button
 var find
 var find_time=0.
 var bottom
@@ -61,6 +64,7 @@ func setup(harbor):
 	bottom.add_theme_constant_override("separation",10)
 	Style.button(bottom,"Hut",game.go_home)
 	Style.button(bottom,"Fish book",journal)
+	log_button=Style.button(bottom,"Quests",quests)
 	sonar=Style.button(bottom,"Sonar",game.ping,true)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -93,10 +97,15 @@ func refresh():
 	bottom.visible=not busy
 	right.visible=not busy
 	sonar.visible=Progress.level(data,"sonar")>0 and not rod.seated
-	sonar.disabled=not game.can_ping()
-	sonar.text="Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH]
+	log_button.visible=data.chapter>0
+	show_sonar()
 	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
+
+func show_sonar():
+	if not sonar.visible:return
+	sonar.disabled=not game.can_ping()
+	sonar.text="Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
 
 func show_seat():
 	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit())
@@ -199,20 +208,19 @@ func panel(title):
 	Style.button(bar,"Back",leave,true)
 	return box
 
-# Small rewards for fishing in every water.
-func orders():
-	var b=panel("Finn's orders")
-	Style.label(b,"\"A few people in town asked for fish. I said I knew a man.\"",19)
-	for i in 5:
-		if not Progress.is_open(data,i):continue
-		var n=data.orders[i]
-		if n>=3:
-			Style.label(b,"%s   •   All orders delivered"%Fish.PLACES[i],20)
-			continue
-		var goal_count=[2,5,10][n]
-		var text="%s   •   %d/%d caught   /   Claim %d coins"%[Fish.PLACES[i],data.totals[i],goal_count,500*(n+1)]
-		var btn=Style.button(b,text,game.claim.bind(i),data.totals[i]>=goal_count)
-		btn.disabled=data.totals[i]<goal_count
+# The people on the water, and the map they are giving him piece by piece.
+func quests(from_hut=false):
+	indoors=from_hut
+	var screen=QuestLog.new()
+	screen.area=data.area if not from_hut else clampi(data.chapter-1,0,4)
+	open_screen(screen)
+
+func talk(who):
+	indoors=false
+	var screen=Talk.new()
+	screen.area=data.area
+	screen.who=who
+	open_screen(screen)
 
 func journal(from_hut=false):
 	indoors=from_hut
@@ -263,6 +271,7 @@ func tick(dt):
 	find_time-=dt
 	if find_time<0 and is_instance_valid(find):find.queue_free()
 	show_seat()
+	show_sonar()
 	if gauge.visible:
 		gauge.value=rod.tension
 		gauge.running=rod.running
