@@ -26,7 +26,7 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 | Area | Owner | Files in `godot/` |
 | --- | --- | --- |
 | Land, water, light, camera, characters, props, look of the interface | ChatGPT | `world.gd`, `scenery.gd`, `forest_lake.gd`, `lake_checks.gd`, `sea_coast.gd`, `boat_fittings.gd`, `sea.gdshader`, `ui_style.gd` |
-| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd`, `book.gd`, `catch_card.gd`, `fish_art.gd`, `fish_picture.gd`, `gear.gd`, `shop.gd`, `progress.gd`, `story.gd`, `story_card.gd`, `story_art.gd`, `monster_art.gd`, `hut.gd`, `hut_art.gd`, `upgrades.gd`, `map.gd`, `scrap.gd`, `scrap_art.gd`, `quests.gd`, `quest_log.gd`, `talk.gd`, `people_art.gd`, `people_boats.gd` (ChatGPT may restyle the shapes), `map_art.gd` |
+| Fishing, species, economy, quests, menus, saving, tests | Claude | `rod.gd`, `fish.gd`, `gauge.gd`, `harbor.gd`, `menus.gd`, `save.gd`, `checks.gd`, `book.gd`, `catch_card.gd`, `fish_art.gd`, `fish_picture.gd`, `gear.gd`, `shop.gd`, `progress.gd`, `story.gd`, `story_card.gd`, `story_art.gd`, `monster_art.gd`, `hut.gd`, `hut_art.gd`, `upgrades.gd`, `map.gd`, `scrap.gd`, `scrap_art.gd`, `quests.gd`, `quest_log.gd`, `talk.gd`, `people_art.gd`, `people_boats.gd` (ChatGPT may restyle the shapes), `map_art.gd`, `daytime.gd`, `daylight.gd`, `campfire.gd` |
 | Project settings, export, workflows, documentation | Shared | `project.godot`, `export_presets.cfg`, `.github/`, `*.md` |
 
 Need a change in the other's area? Keep it to a few lines and name it in the pull request, or add a task for the owner. Never reformat or reorganise files you do not own.
@@ -38,6 +38,7 @@ Fishing and sailing know nothing about the shape of the shore. They only call th
 - `scenery.gd`: `is_land(point, margin)`, `open_water(a, b)`, `sail_target(point)` and `steer(next)`.
 - `forest_lake.gd` holds the shape of the lake, and `lake_checks.gd` tests it. `checks.gd` runs both.
 - `people_boats.gd` finds places for the three boats and the sonar marks by itself, using `is_land`, `open_water`, `lake.supplies` and `HOME`. `map_art.gd` draws the maps from `bank` and `outline` in `forest_lake.gd`. `checks.gd` sails to everyone in every water, so redrawing a shore is safe while the tests pass.
+- `daylight.gd` lays dusk and night over the finished picture and cuts light into it around `FIRE`, the hut, the lighthouse, the boats and the float. Draw the world in full daylight, and move the places in `lamps` if a building moves.
 - `world.gd`: `cam`, `land`, `boat`, `logs`, `HOME`, `setup()`, `rebuild(area, levels, hut_level=0)`, `fit_boat(level)`, `restore_supplies(wood, now)`, `sea_point(screen)`, `is_home(point)`, `follow(...)` and `animate(...)`.
 
 Supply restoration reads per-water expiry timestamps. Home only returns the boat to its landing. Each destination uses its own shoreline and supply slots. Water is the plane y = 0. Changing one of these names or meanings needs a line in the pull request and an update here.

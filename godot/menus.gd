@@ -16,6 +16,8 @@ const Scrap=preload("res://scrap.gd")
 const ScrapArt=preload("res://scrap_art.gd")
 const QuestLog=preload("res://quest_log.gd")
 const Talk=preload("res://talk.gd")
+const Campfire=preload("res://campfire.gd")
+const Daytime=preload("res://daytime.gd")
 const StoryCard=preload("res://story_card.gd")
 var game
 var data
@@ -24,6 +26,7 @@ var gauge=Gauge.new()
 var hud
 var info
 var hint
+var hours
 var note
 var cast
 var seat
@@ -57,6 +60,8 @@ func setup(harbor):
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.position=Vector2(hud.size.x-203,17)
 	Style.button(right,"Settings",settings)
+	hours=Style.label(right,"",19)
+	hours.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	bottom=HBoxContainer.new()
 	hud.add_child(bottom)
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -90,6 +95,7 @@ func refresh():
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
 	if data.hull>=.25 and not rod.seated:info.text+="     Hull %d%%"%roundi(100-data.hull*100)
 	hint.text=Progress.hint(data)
+	hours.text=["Dawn","Day","Dusk","Night"][Daytime.part(data.hour)]
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	cast.visible=cast.text!=""
@@ -166,6 +172,8 @@ func upgrades(scrap=false):
 	var screen=Upgrades.new()
 	screen.scrap=scrap
 	open_screen(screen)
+
+func campfire():open_screen(Campfire.new())
 
 func map():open_screen(Map.new())
 
@@ -252,6 +260,7 @@ func settings(sure=false):
 	Style.button(b,"Add 10,000 coins",func():data.coins+=10000;game.save();close())
 	Style.button(b,"All waters open   /   "+("On" if data.open else "Off"),func():data.open=not data.open;game.save();settings())
 	Style.button(b,"Steady boat   /   "+("On" if game.calm else "Off"),func():game.calm=not game.calm;settings())
+	Style.button(b,"Time of day   /   "+("Passes" if data.passing else "Stands still"),func():data.passing=not data.passing;game.save();settings())
 	Style.label(b,"Opening all waters needs a boat, and skips ahead of the story.",17)
 	if sure:Style.button(b,"Tap again to erase everything and start over",game.new_story,true)
 	else:Style.button(b,"Start a new story",settings.bind(true))
