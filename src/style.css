@@ -1,0 +1,156 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #051e26;
+  color: #f5fcf8;
+  font: 15px system-ui;
+  display: grid;
+  place-items: center;
+}
+main {
+  width: min(100vw, 540px);
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#2bb7b6, #01445b);
+}
+#sea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.night #sea {
+  filter: brightness(0.62) hue-rotate(26deg);
+}
+header,
+nav,
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+header {
+  position: relative;
+  padding: 8px 12px;
+  background: #062c34d9;
+  font-size: 13px;
+}
+header strong {
+  font-size: 17px;
+}
+button {
+  background: #072e36ef;
+  color: white;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 20px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.55;
+}
+aside {
+  position: absolute;
+  left: 14px;
+  top: 69px;
+  display: grid;
+  gap: 8px;
+  text-shadow: 0 2px 6px #002c38;
+}
+#radar {
+  position: absolute;
+  right: 14px;
+  top: 70px;
+  width: 86px;
+  background: #062e3ccd;
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+  pointer-events: none;
+}
+footer {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(transparent, #062c34ef 62%);
+  padding: 30px 14px max(14px, env(safe-area-inset-bottom));
+  text-align: center;
+  pointer-events: none;
+}
+footer button {
+  pointer-events: auto;
+}
+nav button {
+  flex: 1;
+  background: none;
+  font-size: 14px;
+  padding: 12px 0;
+  color: #b9e5e0;
+}
+#cast,
+section button,
+.here {
+  background: #ffcf69;
+  color: #143337;
+}
+#cast {
+  width: 100%;
+  font-size: 19px;
+  padding: 15px;
+  margin: 12px 0 5px;
+  border-radius: 16px;
+}
+#status {
+  font-weight: 600;
+  text-shadow: 0 1px 5px #002e33;
+}
+dialog {
+  border: none;
+  background: #0a3740;
+  color: white;
+  border-radius: 22px;
+  padding: 20px;
+  width: min(94%, 460px);
+  max-height: 86dvh;
+}
+dialog::backdrop {
+  background: #00191f99;
+}
+h2 {
+  margin: 0;
+  font-size: 19px;
+}
+section .row {
+  padding: 14px 0;
+  border-bottom: 1px solid #ffffff20;
+}
+small {
+  display: block;
+  color: #a6d9d4;
+  margin: 5px 0;
+}
+input {
+  width: 96px;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+#result {
+  background: #063640ea;
+  padding: 12px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+#fish {
+  width: 100%;
+  max-width: 290px;
+  display: block;
+  margin: auto;
+}

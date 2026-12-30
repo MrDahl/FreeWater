@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>FreeWater</title>
+  </head>
+  <body>
+    <main>
+      <canvas id="sea"></canvas>
+      <header>
+        <strong>FreeWater</strong><span id="wallet"></span
+        ><button id="options">Settings</button>
+      </header>
+      <aside>
+        <h2 id="place"></h2>
+        <button id="clock"></button><button id="dock">⚓ Marina</button>
+      </aside>
+      <canvas width="180" height="180" id="radar"></canvas>
+      <footer>
+        <div id="result" hidden>
+          <canvas width="300" height="96" id="fish"></canvas
+          ><strong id="landing"></strong>
+        </div>
+        <div id="status" role="status"></div>
+        <button id="cast">Cast line</button>
+        <nav>
+          <button id="travel">Travel</button><button id="market">Market</button
+          ><button id="jobs">Quests</button><button id="book">Journal</button>
+        </nav>
+      </footer>
+      <dialog id="panel">
+        <div class="row">
+          <h2 id="heading"></h2>
+          <button id="close">Close</button>
+        </div>
+        <section></section>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
