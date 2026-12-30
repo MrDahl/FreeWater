@@ -20,7 +20,7 @@ static func dark(hour):
 	return clampf(maxf(smoothstep(18.6,21.6,hour),1.-smoothstep(4.4,6.8,hour)),0,1)
 
 # The colour of the light, laid over everything.
-const TINTS=[[0.,"4c5f96"],[4.3,"4f6299"],[5.6,"c39aa8"],[6.8,"ffdcc4"],[8.6,"ffffff"],[16.5,"ffffff"],[18.8,"ffcb94"],[20.2,"c08a94"],[21.8,"5a689e"],[24.,"4c5f96"]]
+const TINTS=[[0.,"5b6fa8"],[4.3,"5f72aa"],[5.6,"c39aa8"],[6.8,"ffdcc4"],[8.6,"ffffff"],[16.5,"ffffff"],[18.8,"ffcb94"],[20.2,"c08a94"],[21.8,"6676ad"],[24.,"5b6fa8"]]
 static func tint(hour):
 	for i in TINTS.size()-1:
 		if hour<=TINTS[i+1][0]:

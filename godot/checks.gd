@@ -90,7 +90,7 @@ func capture():
 	await shot("nibble")
 	rod.quarry.id=6
 	rod.quarry.kind=Fish.info(0,6)
-	rod.quarry.weight=11.
+	rod.quarry.weight=3.2
 	rod.dress(rod.quarry)
 	while rod.state!=Rod.BITE:run_for(.05)
 	run_for(.3)
@@ -255,6 +255,7 @@ func capture():
 		for dot in rod.dots:dot.hide()
 		cam.position = boat.position + Vector3(.35,1.9,.45) + cam.basis.z*46.
 		await shot("seated" if sitting else "standing")
+	print("PREVIEW_OK")
 	get_tree().quit()
 
 func start_aim_from_pier():
@@ -266,8 +267,9 @@ func run_for(seconds):
 	for i in roundi(seconds*60):game._process(1/60.)
 
 func shot(title):
-	RenderingServer.render_loop_enabled=true
+	# Let the layout settle first, then draw exactly one frame.
 	await get_tree().process_frame
+	RenderingServer.render_loop_enabled=true
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/%s.png"%title)
 	RenderingServer.render_loop_enabled=false
@@ -821,6 +823,12 @@ func test_story():
 	assert(rod.silhouettes.models.size()==3)
 	var ordinary=rod.school[0]
 	assert(ordinary.body.visible and ordinary.tail.visible and not ordinary.legend.visible)
+	# At night a legend carries its own light, and other fish do not.
+	var dim=game.daylight.lamps(game).size()
+	ordinary.id=6
+	ordinary.node.show()
+	assert(game.daylight.lamps(game).size()==dim+1)
+	rod.roll(ordinary)
 	print("LEGENDS_OK")
 	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")

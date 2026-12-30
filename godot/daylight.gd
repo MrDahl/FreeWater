@@ -65,6 +65,10 @@ func lamps(game):
 	var rod=game.rod
 	var list=[[rod.stand+Vector3.UP,7.5 if game.data.up.get("lamp",0)>0 else 4.2,.85]]
 	if rod.state>game.Rod.AIM:list.append([rod.spot,3.4,.8])
+	# The legends shine a little from below, so he can tell who is coming before the bite.
+	if game.data.area==4:
+		for f in rod.school:
+			if f.id>=5 and f.node.visible:list.append([f.node.position,6.5,.6+.1*sin(time*1.3)])
 	if game.data.area==0:
 		var flicker=.12*sin(time*7.)+.07*sin(time*12.3)
 		list.append([preload("res://lakeside.gd").FIRE+Vector3.UP*.6,6.+flicker*2.,.95+flicker*.4])
