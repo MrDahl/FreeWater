@@ -91,6 +91,7 @@ func rebuild(area,levels,hut_level=0):
 	if not depth_maps.has(area):
 		depth_maps[area]=ImageTexture.create_from_image(land.lake.depth_map())
 	surface.set_shader_parameter("bank_depth",depth_maps[area])
+	surface.set_shader_parameter("open_sea",area==4)
 	surface.set_shader_parameter("depth_rect",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
 	surface.set_shader_parameter("deep_color",[Vector3(.28,.43,.50),Vector3(.20,.46,.39),Vector3(.14,.37,.57),Vector3(.26,.34,.27),Vector3(.10,.24,.36)][area])
 
@@ -109,6 +110,7 @@ func is_home(p):
 	return land.lake.area==0 and Rect2(-14,-8,16,10).has_point(Vector2(p.x,p.z)) and land.is_land(p,0)
 
 func animate(elapsed,moving,target,angle):
+	if land.lake.area==4:surface.set_shader_parameter("sea_time",elapsed)
 	if land.camp:land.camp.animate(elapsed)
 	goal.visible=moving
 	goal.position=target+Vector3.UP*.04
