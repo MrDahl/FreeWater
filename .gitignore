@@ -16,3 +16,7 @@ assets/
 .signpass
 *.zip
 .DS_Store
+
+.godot/
+*.uid
+*.apk.idsig

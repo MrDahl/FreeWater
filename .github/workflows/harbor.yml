@@ -1,0 +1,57 @@
+name: FreeWater Godot
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  harbor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: godot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Godot and Android template
+        run: |
+          version=4.5.1
+          base=https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable
+          curl -fsSL --retry 3 "$base"_linux.x86_64.zip -o /tmp/editor.zip
+          unzip -q /tmp/editor.zip -d /tmp
+          mv /tmp/Godot_v*-stable_linux.x86_64 /tmp/godot
+          chmod +x /tmp/godot
+          curl -fsSL --retry 3 "$base"_export_templates.tpz -o /tmp/templates.zip
+          templates="$HOME/.local/share/godot/export_templates/$version.stable"
+          mkdir -p "$templates" ~/.config/godot
+          unzip -qj /tmp/templates.zip templates/android_debug.apk -d "$templates"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.5.tres
+          /tmp/godot --headless --import
+      - name: Test gameplay and render preview
+        run: |
+          timeout 45 /tmp/godot --headless -- test 2>&1 | tee /tmp/tests
+          grep HARBOR_TEST_OK /tmp/tests
+          ! grep 'ERROR:' /tmp/tests
+          timeout 60 xvfb-run -a /tmp/godot --audio-driver Dummy -- preview 2>&1 | tee /tmp/render
+          test -s /tmp/village.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Harbor-preview
+          path: /tmp/*.png
+      - name: Export and sign a disposable debug APK
+        run: |
+          /tmp/godot --headless --export-debug Android /tmp/unsigned.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/debug.jks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FreeWater Debug"
+          "$tools/zipalign" -f -P 16 4 /tmp/unsigned.apk /tmp/aligned.apk
+          "$tools/apksigner" sign --ks /tmp/debug.jks --ks-pass pass:android --out /tmp/FreeWater-Harbor.apk /tmp/aligned.apk
+          "$tools/apksigner" verify /tmp/FreeWater-Harbor.apk
+          "$tools/aapt" dump badging /tmp/FreeWater-Harbor.apk | head -40 || true
+          "$tools/aapt" dump permissions /tmp/FreeWater-Harbor.apk > /tmp/permissions
+          if grep -q android.permission.INTERNET /tmp/permissions; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeWater-Harbor
+          path: /tmp/FreeWater-Harbor.apk

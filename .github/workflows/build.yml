@@ -1,5 +1,5 @@
-name: Android debug build
-on: [push, pull_request, workflow_dispatch]
+name: Legacy web Android build
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
