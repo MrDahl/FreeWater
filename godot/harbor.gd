@@ -125,11 +125,13 @@ func landed(id,weight):
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
 	data.totals[data.area]+=1
-	var record=not fresh and weight>data.best.get(species,INF)
-	data.best[species]=maxf(weight,data.best.get(species,0.))
+	var before=data.best.get(species,0.)
+	data.best[species]=maxf(weight,before)
 	if data.stage==2:data.stage=3
-	menus.say("%s%s   •   %s"%["New!   " if fresh else ("Record!   " if record else ""),species,Fish.grams(weight)])
 	save()
+	var news="New species!" if fresh else ""
+	if not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
+	menus.show_catch(data.area,id,weight,news,data.bag[-1].price*data.rate*(1+data.levels[2]))
 
 func start_aim():
 	target=boat.position
