@@ -4,20 +4,34 @@ extends CanvasLayer
 const Daytime=preload("res://daytime.gd")
 const Quests=preload("res://quests.gd")
 const MOST=10
-var sheet=ColorRect.new()
+const SMALL=6. # The light is soft, so it is worked out on a sheet this many times smaller
+var sheet=TextureRect.new()
+var small=SubViewport.new()
+var lights=ColorRect.new()
 var paint=ShaderMaterial.new()
 var shown=-1. # The hour on screen. It runs quickly through the hours he spent by the fire.
 var time=0.
 
 func _ready():
 	layer=0
+	small.disable_3d=true
+	small.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	add_child(small)
+	small.add_child(lights)
 	add_child(sheet)
+	sheet.texture=small.get_texture()
+	sheet.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	sheet.stretch_mode=TextureRect.STRETCH_SCALE
+	sheet.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	var over=CanvasItemMaterial.new()
+	over.blend_mode=CanvasItemMaterial.BLEND_MODE_MUL
+	sheet.material=over
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sheet.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	paint.shader=Shader.new()
 	paint.shader.code="""
 shader_type canvas_item;
-render_mode blend_mul, unshaded;
+render_mode unshaded;
 uniform vec3 tint = vec3(1.0);
 uniform vec2 area = vec2(1152.0, 648.0);
 uniform int count = 0;
@@ -33,7 +47,7 @@ void fragment() {
 	COLOR = vec4(mix(tint, vec3(1.0, 0.95, 0.82), min(lit, 1.0)), 1.0);
 }
 """
-	sheet.material=paint
+	lights.material=paint
 
 func tick(game,dt):
 	time+=dt
@@ -43,7 +57,12 @@ func tick(game,dt):
 	shown=hour if gap<.05 or gap>23.9 else fposmod(shown+minf(gap,dt*(3.+gap*1.6)),24.)
 	var tone=Daytime.tint(shown)
 	sheet.visible=tone!=Color.WHITE
+	small.render_target_update_mode=SubViewport.UPDATE_ALWAYS if sheet.visible else SubViewport.UPDATE_DISABLED
 	if not sheet.visible:return
+	var fit=Vector2i((sheet.size/SMALL).ceil())
+	if small.size!=fit:
+		small.size=fit
+		lights.size=fit
 	var dark=Daytime.dark(shown)
 	var cam=game.world.cam
 	var view=sheet.size

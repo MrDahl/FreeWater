@@ -29,11 +29,15 @@ const OPEN=[
 # Planting is worked out once for each water, and remembered.
 static var planted={}
 
+static func plant(area,where):
+	if not planted.has(area):
+		var garden=load("res://flora.gd").new()
+		garden.plan(area,where)
+		planted[area]=garden.green.beds
+	return planted[area]
+
 func populate(scene,area,where):
-	if planted.has(area):green.beds=planted[area]
-	else:
-		plan(area,where)
-		planted[area]=green.beds
+	green.beds=plant(area,where)
 	green.grow(scene)
 
 func plan(area,where):

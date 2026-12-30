@@ -6,22 +6,27 @@ uniform float sea_time = 0.;
 uniform vec3 deep_color = vec3(.28,.43,.50);
 uniform sampler2D bank_depth : filter_linear, repeat_disable;
 uniform vec4 depth_rect;
+uniform sampler2D grain : filter_linear, repeat_enable;
+uniform bool sparkle = true;
+// Broad, slow things are worked out at the corners of the sheet, not at every point.
 varying vec2 p;
+varying vec2 warp;
+varying float cloud;
+varying float front;
 
 float hash(vec2 v) {
-	return fract(sin(dot(mod(v,256.0),vec2(12.9898,78.233)))*4375.21);
+	return texelFetch(grain,ivec2(mod(v,256.)),0).r;
 }
+// The same soft noise as before, but the four corners come from one look in the picture.
 float noise(vec2 v) {
-	vec2 a=floor(v),b=fract(v);
-	b=b*b*(3.0-2.0*b);
-	return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+1.0),b.x),b.y);
+	vec2 a=floor(v),b=v-a;
+	return texture(grain,(a+b*b*(3.-2.*b)+.5)/256.).r;
 }
 // Keep the casting plane flat. Cross swells carry broken crests shoreward.
 // Broad moving showers follow the same wind, independent of the lighting clock.
 vec3 offshore(vec2 pos, float depth, vec3 base, float detail) {
 	float t=sea_time;
 	float rain=smoothstep(.22,.86,sin(t*.096+pos.x*.057+pos.y*.031));
-	float front=noise(pos*.084+vec2(.08,.02)*t);
 	float phase=pos.y*1.9+pos.x*.52+1.65*t+front*2.4;
 	float long_wave=sin(phase);
 	float cross_wave=sin(pos.y*2.44-pos.x*.72+t*2.21);
@@ -40,27 +45,34 @@ vec3 offshore(vec2 pos, float depth, vec3 base, float detail) {
 
 void vertex() {
 	p=VERTEX.xz;
+	warp=.18*vec2(noise(p*.31),noise(p*.31+7.));
+	cloud=.13*smoothstep(.52,.78,noise(p*.055+vec2(.021,.013)*TIME));
+	front=open_sea?noise(p*.084+vec2(.08,.02)*sea_time):0.;
 }
 void fragment() {
 	float depth=texture(bank_depth,(p-depth_rect.xy)/depth_rect.zw).r;
 	// Broad, quiet facets like folded paper, lit from one side.
 	vec2 slow=p+vec2(.10,.06)*TIME;
-	vec2 tile=vec2(p.x+.5*p.y,p.y*.87)*.46+.18*vec2(noise(p*.31),noise(p*.31+7.));
+	vec2 tile=vec2(p.x+.5*p.y,p.y*.87)*.46+warp;
 	float face=step(1.,fract(tile.x)+fract(tile.y));
-	float facets=(hash(floor(tile)+face*.37)-.5)*(.75+.25*sin(TIME*.5+hash(floor(tile))*6.3));
+	float own=hash(floor(tile)*2.+face);
+	float facets=(own-.5)*(.75+.25*sin(TIME*.5+own*6.3));
 	vec2 drift=p+vec2(.13,.08)*TIME;
 	float waves=noise(drift*vec2(.55,1.3))-.5;
 	float slope=smoothstep(.05,.95,depth+.05*waves+.02*facets);
 	vec3 shallow=mix(vec3(.62,.70,.60),deep_color*1.2+vec3(.06,.10,.06),smoothstep(.0,.5,depth+.03*waves));
 	vec3 water=mix(shallow,deep_color,slope);
-	float cloud=smoothstep(.52,.78,noise(p*.055+vec2(.021,.013)*TIME));
 	float ripple=depth+.012*waves+.010*sin(TIME*1.1+p.x*1.1+p.y*.7);
 	float foam=(1.-smoothstep(.001,.011,abs(ripple-.022)))*smoothstep(-.38,.2,waves);
 	foam+=.45*(1.-smoothstep(.001,.009,abs(ripple-.085)))*smoothstep(-.05,.35,waves);
 	// Long soft streaks, and here and there a wink of sun.
-	float glint=smoothstep(.80,.98,noise(slow*vec2(.9,4.6))+.04*sin(TIME*1.3+p.x+p.y));
-	float wink=smoothstep(.955,.99,noise(slow*vec2(5.3,9.1)+TIME*.35))*smoothstep(.1,.4,depth);
-	ALBEDO=(water+.065*facets+.035*waves)*(1.-.13*cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
+	float glint=0.;
+	float wink=0.;
+	if (sparkle) {
+		glint=smoothstep(.80,.98,noise(slow*vec2(.9,4.6))+.04*sin(TIME*1.3+p.x+p.y));
+		wink=smoothstep(.955,.99,noise(slow*vec2(5.3,9.1)+TIME*.35))*smoothstep(.1,.4,depth);
+	}
+	ALBEDO=(water+.065*facets+.035*waves)*(1.-cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
 	if (open_sea) { ALBEDO=offshore(p,depth,ALBEDO,waves); }
 	ALPHA=mix(.1,1.,smoothstep(.0,.72,depth+.03*waves))+.6*foam;
 }

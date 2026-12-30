@@ -27,6 +27,8 @@ func arrive(where,land,data):
 		node.rotation.y=[.6,-1.1,2.4][who]+where
 		build(node,Quests.PEOPLE[where][who])
 		boats.append(node)
+		var smudge=get_parent().world.float_shadow(node,Vector2(4.,5.))
+		smudge.position=Vector3(0,.03,0)
 		var sign=Label3D.new()
 		sign.font_size=150
 		sign.outline_size=40

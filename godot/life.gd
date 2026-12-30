@@ -90,7 +90,7 @@ func arrive(where,shape):
 		many.transform_format=MultiMesh.TRANSFORM_3D
 		many.use_colors=true
 		many.mesh=QuadMesh.new()
-		many.instance_count=34 if area==1 else 90
+		many.instance_count=ceili((34 if area==1 else 90)*preload("res://quality.gd").now().weather)
 		falling.multimesh=many
 		var m=StandardMaterial3D.new()
 		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED

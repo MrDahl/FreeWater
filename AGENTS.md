@@ -25,13 +25,13 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 
 | Area | Files in `godot/` |
 | --- | --- |
-| Land, water, light, camera, characters, props, look of the interface | `world.gd`, `scenery.gd`, `forest_lake.gd` (the outline), `shore.gd` (the ground), `flora.gd` (what grows where), `greenery.gd` (plants, rocks), `life.gd` (animals, smoke, weather), `wild_banks.gd`, `sea_coast.gd`, `lakeside.gd`, `fish_look.gd`, `boat_fittings.gd`, `angler.gd`, `finn.gd`, `people_boats.gd`, `legend_water.gd`, `daylight.gd`, the `.gdshader` files, `ui_style.gd` |
+| Land, water, light, camera, characters, props, look of the interface | `world.gd`, `scenery.gd`, `forest_lake.gd` (the outline), `shore.gd` (the ground), `flora.gd` (what grows where), `greenery.gd` (plants, rocks), `life.gd` (animals, smoke, weather), `wild_banks.gd`, `sea_coast.gd`, `lakeside.gd`, `fish_look.gd`, `weld.gd`, `quality.gd`, `boat_fittings.gd`, `angler.gd`, `finn.gd`, `people_boats.gd`, `legend_water.gd`, `daylight.gd`, the `.gdshader` files, `ui_style.gd` |
 | Fishing, species, economy, time, saving | `harbor.gd` (the game itself), `rod.gd`, `fish.gd`, `gear.gd`, `progress.gd`, `scrap.gd`, `quests.gd`, `daytime.gd`, `water_state.gd`, `save.gd` |
 | Screens | `menus.gd`, `gauge.gd`, `book.gd`, `catch_card.gd`, `shop.gd`, `hut.gd`, `upgrades.gd`, `map.gd`, `quest_log.gd`, `talk.gd`, `campfire.gd`, `story_card.gd` |
 | Words and pictures | `story.gd`, `story_art.gd`, `fish_art.gd`, `fish_picture.gd`, `monster_art.gd`, `hut_art.gd`, `scrap_art.gd`, `people_art.gd`, `map_art.gd` |
 | Tests | `checks.gd`, `lake_checks.gd`, `legend_checks.gd` |
 
-Keep the art direction that is already there. A phone draws all of this: stay below about 600,000 triangles and 600 draw calls in a picture. Bake shapes into one mesh, and let `greenery.gd` draw many copies.
+Keep the art direction that is already there. A phone draws all of this: stay below about 350,000 triangles and 220 draw calls in a picture. Join shapes with `weld.gd`, and let `greenery.gd` draw many copies. No shadow maps: they make the phone draw everything twice, so soft shadows are painted by `shore.gd` and `float_shadow`. Randomness in shaders comes from the picture in `quality.gd`, not from sums for every point.
 
 ## Where the two halves meet
 
