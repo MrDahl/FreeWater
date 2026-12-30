@@ -1,0 +1,542 @@
+extends Node3D
+# Fishing: free aiming, a living line, nibbles, bites and the fight.
+# One verb runs it all: hold to pull, let go to give line.
+signal caught(id, weight)
+signal message(text)
+signal changed
+
+const Fish = preload("res://fish.gd")
+enum {IDLE, AIM, FLY, WAIT, NIBBLE, BITE, FIGHT, LAND}
+const REACH = 10.0
+const MAX_LINE = 15.0
+const SNAP_GRACE = .4
+const SLACK_LIMIT = 3.2
+
+var land
+var cam: Camera3D
+var boat: Node3D
+var state = IDLE
+var held = false
+var quick = 1.0 # Fishing hut multiplier
+var aim = Vector3(0, 0, 6)
+var aim_ok = true
+var spot = Vector3.ZERO # Where the float or the hooked fish is
+var from = Vector3.ZERO
+var clock = 0.0
+var wait = 0.0
+var nibbles = 0
+var nibble_pulse = 0.0
+var quarry = null
+var tension = 0.0
+var stamina = 1.0
+var running = false
+var phase = 0.0
+var over = 0.0
+var slack = 0.0
+var drift = Vector3.ZERO
+var lift = 1.1
+var time = 0.0
+var school = []
+var rings = []
+var drops = []
+var dots = []
+var float_node = Node3D.new()
+var target_ring
+var reach_ring
+var alert = Label3D.new()
+var strand = ImmediateMesh.new()
+var rng = RandomNumberGenerator.new()
+
+func setup(camera, vessel, scenery):
+	cam = camera
+	boat = vessel
+	land = scenery
+	rng.randomize()
+	var painted = StandardMaterial3D.new()
+	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	painted.vertex_color_use_as_albedo = true
+	painted.vertex_color_is_srgb = true
+	painted.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var line = MeshInstance3D.new()
+	line.mesh = strand
+	line.material_override = painted
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
+	add_child(float_node)
+	ball(float_node, Vector3(0, .12, 0), Vector3(.5, .34, .5), Color("fff6e4"))
+	ball(float_node, Vector3(0, .32, 0), Vector3(.46, .42, .46), Color("d45339"))
+	ball(float_node, Vector3(0, .62, 0), Vector3(.13, .42, .13), Color("e5b963"))
+	target_ring = ring(.09)
+	reach_ring = ring(.012)
+	for i in 9: rings.append({"node": ring(.07), "age": 9.0, "size": 1.0})
+	for i in 16: drops.append({"node": ball(self, Vector3.ZERO, Vector3.ONE * .17, Color("e9fffb")), "vel": Vector3.ZERO, "age": 9.0})
+	for i in 11: dots.append(ball(self, Vector3.ZERO, Vector3.ONE * .19, Color("fffbe6")))
+	alert.text = "!"
+	alert.font_size = 190
+	alert.outline_size = 46
+	alert.pixel_size = .012
+	alert.modulate = Color("ffd23f")
+	alert.outline_modulate = Color("7a1c0c")
+	alert.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	alert.no_depth_test = true
+	add_child(alert)
+	for i in 26: school.append(shadow())
+
+func flat(color):
+	var m = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	if color.a < 1: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m
+
+func ball(parent, pos, size, color):
+	var o = MeshInstance3D.new()
+	o.mesh = SphereMesh.new()
+	o.mesh.radial_segments = 12
+	o.mesh.rings = 6
+	o.material_override = flat(color)
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(o)
+	o.position = pos
+	o.scale = size
+	return o
+
+func ring(thickness):
+	var o = MeshInstance3D.new()
+	o.mesh = TorusMesh.new()
+	o.mesh.outer_radius = 1.0
+	o.mesh.inner_radius = 1.0 - thickness
+	o.mesh.rings = 40
+	o.mesh.ring_segments = 4
+	o.material_override = flat(Color(1, 1, 1, .9))
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	o.visible = false
+	add_child(o)
+	return o
+
+# ---- Fish ----
+
+func shadow():
+	var n = Node3D.new()
+	add_child(n)
+	var tint = Color(.0, .13, .25, .55)
+	var body = ball(n, Vector3.ZERO, Vector3(.34, .02, 1.0), tint)
+	var tail = MeshInstance3D.new()
+	tail.mesh = PrismMesh.new()
+	tail.material_override = body.material_override
+	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tail.rotation = Vector3(-PI / 2, 0, 0)
+	tail.scale = Vector3(.34, .3, .02)
+	tail.position = Vector3(0, 0, .56)
+	n.add_child(tail)
+	return {"node": n, "tail": tail, "id": 0, "weight": 1.0, "anchor": Vector3.ZERO, "pos": Vector3.ZERO, "seed": rng.randf() * TAU, "angle": 0.0, "shy": 0.0}
+
+static func strength(weight):
+	return clampf(pow(weight / 19.2, .6), .05, 1.0)
+
+func roll(f):
+	f.id = rng.rand_weighted(Fish.CHANCE)
+	f.weight = rng.randf_range(.4, 2.4) * (f.id + 1)
+	f.node.scale = Vector3.ONE * lerpf(.75, 2.7, strength(f.weight))
+
+func place(f, centre, near, far):
+	for i in 30:
+		var a = rng.randf() * TAU
+		var p = centre + Vector3(sin(a), 0, cos(a)) * rng.randf_range(near, far)
+		if p.length() < 42 and not is_land(p, 1.4):
+			f.anchor = p
+			f.pos = p
+			return true
+	return false
+
+func restock(home):
+	reset()
+	for i in school.size():
+		roll(school[i])
+		school[i].shy = 0.0
+		if not place(school[i], home, 4.0, 11.0 if i < 8 else 34.0): place(school[i], home, 3.0, 40.0)
+
+func is_land(p, margin = .5):
+	for i in land.coast.size():
+		var v = land.coast[i]
+		var d = Vector2((p.x - v.x) / (1.25 if i == 0 else 1.0), p.z - v.y)
+		if d.length() < v.z + margin: return true
+	return p.x > -4.5 and p.x < -1.5 and p.z > 0 and p.z < 7.8
+
+func open_water(a, b):
+	if is_land(b): return false
+	for i in range(1, 12):
+		var p = a.lerp(b, i / 12.0)
+		for j in land.coast.size():
+			var v = land.coast[j]
+			if Vector2((p.x - v.x) / (1.25 if j == 0 else 1.0), p.z - v.y).length() < v.z + .2: return false
+	return true
+
+# ---- Input ----
+
+func begin_aim():
+	if state != IDLE: return
+	state = AIM
+	held = false
+	aim = flat_dir(Vector3(0, 0, 1).rotated(Vector3.UP, boat.rotation.y + PI)) * 5.0
+	check_aim()
+	changed.emit()
+
+func aim_at(world):
+	var d = world - boat.position
+	d.y = 0
+	aim = flat_dir(d) * clampf(d.length(), 2.2, REACH)
+	check_aim()
+
+func check_aim():
+	aim_ok = open_water(boat.position, boat.position + aim)
+
+func flat_dir(d):
+	d.y = 0
+	return d.normalized() if d.length() > .01 else Vector3(0, 0, 1)
+
+func throw():
+	if state != AIM: return
+	check_aim()
+	if not aim_ok:
+		message.emit("That's land. Aim at open water.")
+		return
+	from = rod_tip()
+	spot = boat.position + aim
+	state = FLY
+	clock = 0.0
+	held = false
+	changed.emit()
+
+func press():
+	held = true
+	if state == NIBBLE:
+		lose("Too soon! It was only nibbling.", false)
+	elif state == BITE:
+		hook()
+
+func release():
+	held = false
+
+func reset():
+	if quarry: quarry.anchor = quarry.pos
+	quarry = null
+	state = IDLE
+	held = false
+	tension = 0.0
+	alert.visible = false
+	changed.emit()
+
+func hook():
+	state = FIGHT
+	clock = 0.0
+	tension = .25
+	stamina = 1.0
+	running = false
+	phase = rng.randf_range(.7, 1.4)
+	over = 0.0
+	slack = 0.0
+	drift = Vector3.ZERO
+	splash(spot, 9)
+	buzz(70)
+	changed.emit()
+
+func lose(text, line_in):
+	message.emit(text)
+	if quarry:
+		quarry.shy = 6.0
+		quarry.anchor = quarry.pos + flat_dir(quarry.pos - boat.position) * 4
+		if is_land(quarry.anchor, 1.4): quarry.anchor = quarry.pos
+	quarry = null
+	if line_in: reset()
+	else:
+		state = WAIT
+		wait = rng.randf_range(1.2, 2.2)
+		changed.emit()
+
+func buzz(ms):
+	if OS.has_feature("mobile"): Input.vibrate_handheld(ms)
+
+# ---- Simulation ----
+
+func tick(dt):
+	time += dt
+	clock += dt
+	nibble_pulse = move_toward(nibble_pulse, 0, dt * 3.2)
+	match state:
+		FLY:
+			if clock >= .62:
+				state = WAIT
+				wait = rng.randf_range(.5, 1.2) / quick
+				clock = 0.0
+				splash(spot, 6)
+				for f in school:
+					if f.pos.distance_to(spot) < 1.0: f.shy = 3.0
+				changed.emit()
+		WAIT: tick_wait(dt)
+		NIBBLE: tick_nibble(dt)
+		BITE:
+			spot += drift * dt
+			if fmod(time, .3) < dt: ripple(spot, 1.5)
+			wait -= dt
+			if wait <= 0: lose("It let go. Pull when the line starts to run!", false)
+		FIGHT: tick_fight(dt)
+		LAND:
+			if clock > .75:
+				var f = quarry
+				var id = f.id
+				var weight = f.weight
+				quarry = null
+				roll(f)
+				place(f, boat.position, 9.0, 24.0)
+				reset()
+				caught.emit(id, weight)
+	tick_school(dt)
+
+func tick_wait(dt):
+	if held:
+		# Winding in an empty line also moves the float to a better place.
+		spot = spot.move_toward(boat.position, dt * 4.5)
+		if fmod(time, .25) < dt: ripple(spot, .6)
+		if spot.distance_to(boat.position) < 1.7:
+			reset()
+			return
+	if quarry:
+		if quarry.pos.distance_to(spot) < .3 + quarry.node.scale.x * .55:
+			state = NIBBLE
+			nibbles = rng.randi_range(1, 3)
+			wait = rng.randf_range(.3, .7)
+			if held: lose("The moving float scared it.", false)
+			else: changed.emit()
+		return
+	wait -= dt
+	if wait > 0: return
+	var best = 5.5
+	for f in school:
+		var d = f.pos.distance_to(spot)
+		if f.shy <= 0 and d < best and open_water(f.pos, spot):
+			best = d
+			quarry = f
+	if quarry == null and clock > 5.5 / quick:
+		# Nothing in sight: something rises from the deep.
+		var far = school[0]
+		for f in school:
+			if f.pos.distance_to(boat.position) > far.pos.distance_to(boat.position): far = f
+		if far.pos.distance_to(spot) > 12:
+			roll(far)
+			if place(far, spot, 3.0, 4.5):
+				far.shy = 0.0
+				quarry = far
+
+func tick_nibble(dt):
+	wait -= dt
+	if wait > 0: return
+	if nibbles > 0:
+		nibbles -= 1
+		nibble_pulse = 1.0
+		ripple(spot, .9)
+		buzz(20)
+		wait = rng.randf_range(.45, 1.05) / sqrt(quick)
+	else:
+		state = BITE
+		clock = 0.0
+		wait = lerpf(1.7, 1.15, strength(quarry.weight))
+		drift = away().rotated(Vector3.UP, rng.randf_range(-.8, .8)) * 1.5
+		splash(spot, 10)
+		buzz(130)
+		changed.emit()
+
+func away():
+	return flat_dir(spot - boat.position)
+
+func tick_fight(dt):
+	var p = strength(quarry.weight)
+	var fresh = .3 + .7 * stamina
+	phase -= dt
+	if phase <= 0:
+		running = not running
+		if running:
+			phase = lerpf(.35, 1.5, p) * fresh * rng.randf_range(.8, 1.2)
+			drift = away().rotated(Vector3.UP, rng.randf_range(-1.1, 1.1))
+			splash(spot, 5 + int(7 * p))
+			if p > .3: buzz(45)
+		else:
+			phase = rng.randf_range(.9, 1.9) + (1 - stamina) * 1.3
+	if held:
+		tension += dt * (lerpf(.35, 2.05, p) * fresh if running else lerpf(.12, .5, p))
+	else:
+		tension = move_toward(tension, .3 * p * fresh if running else 0.0, dt * 1.05)
+	tension = clampf(tension, 0, 1.08)
+	var move = Vector3.ZERO
+	if running: move += drift * lerpf(.6, 3.9, p) * fresh * (.55 if held else 1.0)
+	else: move += away().cross(Vector3.UP) * sin(time * 2.3) * .8
+	if held: move -= away() * lerpf(4.4, 2.3, p) * lerpf(1, 1.15 - .85 * stamina, p) * (.35 if running else 1.0)
+	var next = spot + move * dt
+	if next.distance_to(boat.position) < MAX_LINE and open_water(boat.position, next): spot = next
+	elif held: spot -= away() * dt
+	if tension > .12: stamina = maxf(0, stamina - dt * lerpf(.5, .07, p))
+	if fmod(time, .28 if running else .6) < dt: ripple(spot, 1.0 + p)
+	over = over + dt if tension >= 1 else maxf(0, over - dt * 2)
+	slack = slack + dt if tension <= .02 else 0.0
+	if over > SNAP_GRACE:
+		buzz(200)
+		splash(spot, 12)
+		lose("Snap! Let go while the fish is running.", true)
+	elif slack > SLACK_LIMIT:
+		lose("The line went slack and it slipped the hook.", true)
+	elif spot.distance_to(boat.position) < 1.9:
+		state = LAND
+		clock = 0.0
+		from = spot
+		splash(spot, 14)
+		buzz(90)
+		changed.emit()
+
+func tick_school(dt):
+	for f in school:
+		f.shy = maxf(0, f.shy - dt)
+		var goal = f.anchor + Vector3(cos(time * .33 + f.seed) * 2.2, 0, sin(time * .47 + f.seed) * 1.5)
+		var speed = .9
+		if f == quarry:
+			if state == WAIT:
+				goal = spot
+				speed = 1.9 * quick
+			elif state == NIBBLE:
+				goal = spot + (f.pos - spot).normalized() * (.5 + .45 * (1 - nibble_pulse))
+				speed = 2.2
+			else:
+				goal = spot
+				speed = 9.0
+		elif f.shy > 0: speed = 3.4
+		var step = f.pos.move_toward(goal, dt * speed)
+		if f != quarry and is_land(step, .9): f.anchor = f.pos.lerp(f.anchor, .5) if not is_land(f.pos, 1.2) else f.anchor
+		else:
+			var d = step - f.pos
+			if d.length() > .002: f.angle = lerp_angle(f.angle, atan2(-d.x, -d.z), minf(1, dt * 6))
+			f.pos = step
+		f.node.position = f.pos + Vector3.UP * .035
+		f.node.rotation.y = f.angle
+		var busy = f == quarry and state >= BITE
+		f.tail.rotation.y = sin(time * (17 if busy else 5) + f.seed) * .5
+		f.node.visible = not (f == quarry and state == LAND)
+
+# ---- Drawing ----
+
+func ripple(pos, size):
+	var oldest = rings[0]
+	for r in rings:
+		if r.age > oldest.age: oldest = r
+	oldest.age = 0.0
+	oldest.size = size
+	oldest.node.position = Vector3(pos.x, .05, pos.z)
+
+func splash(pos, count):
+	ripple(pos, 1.8)
+	for d in drops:
+		if count <= 0: break
+		if d.age < .7: continue
+		count -= 1
+		d.age = 0.0
+		d.node.position = Vector3(pos.x, .1, pos.z)
+		d.vel = Vector3(rng.randf_range(-1.7, 1.7), rng.randf_range(2.6, 5), rng.randf_range(-1.7, 1.7))
+
+func rod_dir():
+	if state == AIM: return flat_dir(aim)
+	if state == IDLE: return flat_dir(Vector3(0, 0, -1).rotated(Vector3.UP, boat.rotation.y))
+	return away()
+
+func rod_point(t):
+	var d = rod_dir()
+	var bend = tension * .75 if state == FIGHT else (.35 if state == BITE else 0.0)
+	var p = boat.position + Vector3(0, 1.45, 0) + (d * cos(lift) + Vector3.UP * sin(lift)) * 2.9 * t
+	return p + (d * .9 - Vector3.UP * 1.3) * bend * t * t
+
+func rod_tip():
+	return rod_point(1.0)
+
+func ribbon(a, b, w1, w2, color):
+	var side = (b - a).cross(cam.global_basis.z).normalized()
+	for v in [a - side * w1, a + side * w1, b + side * w2, a - side * w1, b + side * w2, b - side * w2]:
+		strand.surface_set_color(color)
+		strand.surface_add_vertex(v)
+
+func draw(dt):
+	lift = lerpf(lift, {AIM: 2.2, FLY: .55, WAIT: .75, NIBBLE: .75, BITE: .7, FIGHT: 1.15, LAND: 1.5}.get(state, 1.1), minf(1, dt * 11))
+	var active = state >= FLY
+	float_node.visible = active and state != LAND
+	var end = spot
+	if state == FLY:
+		var t = clampf(clock / .62, 0, 1)
+		end = from.lerp(spot, t) + Vector3.UP * sin(t * PI) * 3.0
+		float_node.rotation.x = t * 9
+	elif state == LAND:
+		var t = clampf(clock / .75, 0, 1)
+		end = from.lerp(boat.position + Vector3.UP * .8, t) + Vector3.UP * sin(t * PI) * 2.6
+	else:
+		var bob = .05 * sin(time * 2.6)
+		if state == NIBBLE: bob -= nibble_pulse * .33
+		if state == BITE: bob = -.52 + .1 * sin(time * 25)
+		if state == FIGHT: bob = -.4 + .1 * sin(time * 14)
+		end += Vector3.UP * bob
+		float_node.rotation = Vector3(sin(time * 2) * .12 + nibble_pulse * .5, 0, .5 if state >= BITE else 0.0)
+	float_node.position = end
+	alert.visible = state == BITE
+	alert.position = spot + Vector3.UP * (2.0 + .25 * absf(sin(time * 9)))
+	strand.clear_surfaces()
+	strand.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6: ribbon(rod_point(i / 6.0), rod_point((i + 1) / 6.0), .085 - i * .01, .075 - i * .01, Color("5b3420") if i < 2 else Color("b9793d"))
+	if active:
+		var tip = rod_tip()
+		var tight = 1.0 if state in [BITE, FIGHT, LAND] else 0.0
+		var sag = lerpf(1.1, 0, tight) if state != FLY else .3
+		var tone = Color("fffdf2").lerp(Color("ff3a20"), clampf((tension - .5) * 2, 0, 1) if state == FIGHT else 0.0)
+		var hum = (.05 + tension * .07) if state in [BITE, FIGHT] else 0.0
+		var side = away().cross(Vector3.UP)
+		var last = tip
+		var stop = end + Vector3.UP * (.5 if state != LAND else 0.0)
+		for i in range(1, 15):
+			var t = i / 14.0
+			var p = tip.lerp(stop, t) - Vector3.UP * sag * sin(t * PI) + side * sin(t * PI * 5 + time * 46) * hum * sin(t * PI)
+			ribbon(last, p, .035, .035, tone)
+			last = p
+		if state == LAND:
+			var big = quarry.node.scale.x
+			var nose = Vector3(sin(clock * 11), .45, cos(clock * 11)).normalized() * .5 * big
+			ribbon(end - nose, end, .03, .2 * big, Color("be8342"))
+			ribbon(end, end + nose, .2 * big, .02, Color("d8a156"))
+			ribbon(end - nose * 1.45, end - nose * .9, .2 * big, .03, Color("b35b37"))
+	strand.surface_end()
+	draw_aim()
+	for r in rings:
+		r.age += dt
+		r.node.visible = r.age < .9
+		if r.node.visible:
+			var k = .25 + r.age * r.size * 1.3
+			r.node.scale = Vector3(k, .2, k)
+			r.node.material_override.albedo_color.a = .8 * (1 - r.age / .9)
+	for d in drops:
+		d.age += dt
+		d.node.visible = d.age < .7
+		d.vel.y -= 12 * dt
+		d.node.position += d.vel * dt
+
+func draw_aim():
+	var on = state == AIM
+	target_ring.visible = on
+	reach_ring.visible = on
+	for d in dots: d.visible = on
+	if not on: return
+	var tone = Color("fff6b8") if aim_ok else Color("ff5236")
+	var goal = boat.position + aim
+	target_ring.position = goal + Vector3.UP * .07
+	var k = .85 + .1 * sin(time * 6)
+	target_ring.scale = Vector3(k, .3, k)
+	target_ring.material_override.albedo_color = tone
+	reach_ring.position = boat.position + Vector3.UP * .05
+	reach_ring.scale = Vector3(REACH, .3, REACH)
+	reach_ring.material_override.albedo_color.a = .45
+	var tip = boat.position + Vector3.UP * 1.6
+	for i in dots.size():
+		var t = (i + 1.0) / (dots.size() + 1)
+		dots[i].position = tip.lerp(goal, t) + Vector3.UP * sin(t * PI) * 2.2
+		dots[i].material_override.albedo_color = tone

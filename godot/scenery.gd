@@ -31,18 +31,37 @@ func part(pos, size, tint, kind="box", rot=Vector3.ZERO):
 	obj.scale=size
 	return obj
 
-func palm(p,h):
-	for i in 5:
-		part(p+Vector3(i*.106,.35+i*.61,0)*h,Vector3(.42-i*.032,.69,.38)*h,["975337","b46e40"][i%2],"rock",Vector3(0,0,-.17))
-	for i in 9:
-		var a=i*TAU/9
-		var axis=Vector3(sin(a),0,cos(a))
-		var c=["388c44","77bb32","a0cf40"][i%3]
-		var tip=p+Vector3(.46,3.2,0)*h
-		part(tip+axis*.65*h,Vector3(.64,.16,1.53)*h,c,"rock",Vector3(-.26,a,0))
-		part(tip+(axis*1.78+Vector3.UP*.08)*h,Vector3(.49,.12,1.1)*h,c,"rock",Vector3(.55,a,0))
-	for i in 3:
-		part(p+Vector3(.26+.2*i,2.95,.23)*h,Vector3.ONE*.35*h,"844625","rock")
+func willow(p,h):
+	part(p+Vector3.UP*1.35*h,Vector3(.61,3.2,.58)*h,"704c36","rock",Vector3(0,0,-.12))
+	for j in 7:
+		var a=j*TAU/7.
+		var q=p+Vector3(sin(a)*.95,2.77+sin(j*3.4)*.37,cos(a)*.96)*h
+		part(q,Vector3(1.95,1.94,1.85)*h,["829454","72844c","94a264"][j%3],"rock",Vector3(.18,a,.17))
+		for k in 4:
+			var d=a+k*.21-.31
+			var length=1.1+.77*abs(sin(j+k))
+			part(q+Vector3(sin(d)*.81,-length*.48,cos(d)*.81)*h,Vector3(.29,length,.33)*h,"77894e","cone",Vector3(PI,d,0))
+
+func bank():
+	for side in [-1,1]:
+		for i in 7:
+			var p=Vector3(-3+side*(3.25+.39*i),.04,2.57-i*.23)
+			for k in 4:
+				part(p+Vector3(.18*k,.4,0),Vector3(.11,.88+.13*k,.09),"75834b","cone",Vector3(.25*k,0,.38-.21*k))
+			if i%2==0:
+				part(p+Vector3.UP*.62,Vector3(.043,1.3,.043),"6d7744","post")
+				part(p+Vector3.UP*1.31,Vector3(.135,.46,.135),"75452e","post")
+			var lily=p+Vector3(sin(i)*.45,0,1.1+.64*cos(i*2.7))
+			part(lily,Vector3(.79,.055,.65),"798d4f","post")
+			if i%3==0:
+				for j in 5:
+					var a=j*TAU/5
+					part(lily+Vector3(sin(a)*.13,.12,cos(a)*.13),Vector3(.14,.28,.19),"f1cbbd","rock",Vector3(.84,a,0))
+	for x in [-4.16,-1.84]:
+		part(Vector3(x,1.46,6.99),Vector3(.14,2.05,.14),"765037")
+		part(Vector3(x,2.57,6.99),Vector3(.48,.16,.48),"39423e","post")
+		part(Vector3(x,2.8,6.99),Vector3(.33,.4,.33),"ffd68a","post")
+		part(Vector3(x,3.11,6.99),Vector3(.56,.29,.56),"39423e","cone")
 
 func house(p,roof,wall):
 	part(p+Vector3(0,.95,0),Vector3(3.1,1.9,2.42),wall)
@@ -57,14 +76,16 @@ func house(p,roof,wall):
 	part(p+Vector3(0,.8,1.24),Vector3(.82,1.62,.12),"644333")
 	part(p+Vector3(.23,.66,1.32),Vector3.ONE*.12,"ffcc61")
 	part(p+Vector3(.98,2.44,-.6),Vector3(.46,1.42,.51),"855548")
-	for i in 9:
-		part(p+Vector3(-1.36+i*.34,1.78,1.66),Vector3(.34,.1,.91),["fff6cd",roof][i%2],"box",Vector3(.23,0,0))
+	for i in 12:
+		part(p+Vector3(-1.42+i*.256,.96,1.216),Vector3(.029,1.88,.028),"78533c")
+	for i in 5:
+		part(p+Vector3(1.94,.18+.31*(i/3),.2+.34*(i%3)),Vector3(.34,1.87,.34),"86603d","post",Vector3(PI/2,0,0))
 
 func island(x,z,r,home,area):
 	var base=Vector3(x,0,z)
 	var width=r*2.52 if home else r*2.03
-	part(base,Vector3(width,1.06,2.04*r),"ffe3a2" if area!=2 else "eafaff","sand")
-	part(base+Vector3(0,.65,-r*.18),Vector3(width*.87,.4,r*1.46),["a0d45c","72b76a","ccf3ff","d8ac58"][area],"sand")
+	part(base,Vector3(width,1.06,2.04*r),"dcc59f" if area!=2 else "eafaff","sand")
+	part(base+Vector3(0,.65,-r*.18),Vector3(width*.87,.4,r*1.46),["9da768","879a70","ccf3ff","b4a061"][area],"sand")
 	for i in 42:
 		var a=rng.randf()*TAU
 		if home and absf(a-PI)>1.67: continue
@@ -75,39 +96,40 @@ func island(x,z,r,home,area):
 		var a=rng.randf()*TAU
 		if home and cos(a)>.14: continue
 		var pos=base+Vector3(sin(a)*width*.341,.87,cos(a)*r*.61)
-		part(pos,Vector3(1.34,.83,1.1),["58a143","8ec13e","438a42"][i%3],"rock")
+		part(pos,Vector3(1.34,.83,1.1),["71864c","94a159","597548"][i%3],"rock")
 		part(pos+Vector3(.3,.4,.18),Vector3(.25,.23,.25),["ff9167","fff2a1"][i%2],"rock")
 	for i in range(7 if home else 4):
 		var a=1.42+i*.56 if home else i*1.66
 		var pos=base+Vector3(sin(a)*width*.295,.85,cos(a)*r*.52)
 		var h=rng.randf_range(.68,1.28)
-		if area==0 or area==3: palm(pos,h)
+		if (i==0 or i==5) and area!=2: willow(pos,h)
 		else:
 			part(pos,Vector3(.37,2,.37),"99583e","post")
 			for j in 3:
-				part(pos+Vector3.UP*(1.46+j*.88)*h,Vector3(2.35-j*.44,2.6,2.35-j*.44)*h,"f1ffff" if area==2 and j else "23755a","cone")
+				part(pos+Vector3.UP*(1.46+j*.88)*h,Vector3(2.35-j*.44,2.6,2.35-j*.44)*h,"f1ffff" if area==2 and j else "435f44","cone")
 	if not home: return
+	bank()
 	for i in 17:
-		part(Vector3(-3,.66,.2+i*.43),Vector3(2.37,.22,.405),["a65e35","cc8549","d79652"][i%3])
+		part(Vector3(-3,.66,.2+i*.43),Vector3(2.37,.22,.405),["947153","a78059","b68e66"][i%3])
 	for i in 5:
 		for side in [-1,1]:
 			var p=Vector3(-3+side*1.14,.47,.3+i*1.71)
 			part(p,Vector3(.26,1.52,.26),"74422a","post")
-			part(p+Vector3.UP*.6,Vector3(.3,.16,.3),"ffdda2","post")
+			part(p+Vector3.UP*.6,Vector3(.3,.16,.3),"cda878","post")
 	for i in 9:
-		part(Vector3(-6+i*.81,.86,-2+sin(i*.67)),Vector3(.8,.08,.56),"e4c995","rock")
+		part(Vector3(-6+i*.81,.86,-2+sin(i*.67)),Vector3(.8,.08,.56),"cab28a","rock")
 	for i in 3:
 		var p=Vector3(-5.1-i*.66,.93,.01+i*.21)
 		part(p,Vector3(.64,.85,.66),"ae663b","post")
 		for y in [-.22,.22]:part(p+Vector3.UP*y,Vector3(.68,.09,.69),"48414a","post")
-	person(Vector3(-3,.78,5.3),"e36333")
+	person(Vector3(-3,.78,5.3),"8d673b")
 	part(Vector3(-3.78,1.97,4.7),Vector3(.07,2.5,.07),"68422f")
 	part(Vector3(-3.78,3,4.7),Vector3(.85,.51,.08),"ffb12d")
-	
+
 func person(p,c):
 	part(p+Vector3.UP*.38,Vector3(.56,.78,.5),c,"rock")
 	part(p+Vector3.UP*.93,Vector3.ONE*.48,"eeaf71","post")
-	part(p+Vector3.UP*1.15,Vector3(.87,.1,.87),"ffd877","post")
+	part(p+Vector3.UP*1.15,Vector3(.87,.1,.87),"b69b61","post")
 	part(p+Vector3.UP*1.26,Vector3(.51,.21,.51),"e5a041","post")
 
 func populate(area,levels):
@@ -125,11 +147,11 @@ func populate(area,levels):
 			for k in 4:
 				part(p+Vector3(0,.1,k*.3),Vector3(2.1,.19,.26),"c08448")
 		elif i<2:
-			house(p,["d04e30","197c85"][i],"ffe5a0")
+			house(p,["8b7865","66736e"][i],"b48b64")
 		else:
-			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["ffedce","c04429"][k%2],"post")
+			for k in 6:part(p+Vector3.UP*(.45+k*.87),Vector3(2.28-k*.17,.89,2.28-k*.17),["e9dbbc","985b44"][k%2],"post")
 			part(p+Vector3.UP*5.7,Vector3(1.49,1.18,1.49),"ffda62","post")
-			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"204d5e","cone")
+			part(p+Vector3.UP*6.66,Vector3(2.23,1.09,2.23),"384c46","cone")
 	# Group static objects by material and shape to keep mobile draw calls low.
 	var batches={}
 	for o in get_children():
@@ -150,13 +172,13 @@ func populate(area,levels):
 
 func boat(node):
 	root=node
-	part(Vector3(0,.27,0),Vector3(1.36,.71,2.75),"143d58","hull")
+	part(Vector3(0,.27,0),Vector3(1.36,.71,2.75),"425f59","hull")
 	part(Vector3(0,.61,0),Vector3(1.44,.19,2.89),"fff6d5","hull")
 	part(Vector3(0,.73,0),Vector3(1.52,.09,3.15),"bc7241","post")
 	part(Vector3(0,.64,1.48),Vector3(.55,.84,.53),"233345")
 	part(Vector3(0,1,-.69),Vector3(1.1,.57,.6),"e9fff9")
-	part(Vector3(0,1.41,-.7),Vector3(1.08,.32,.13),"2a889f")
-	person(Vector3(0,.74,.25),"f24e26")
+	part(Vector3(0,1.41,-.7),Vector3(1.08,.32,.13),"597979")
+	person(Vector3(0,.74,.25),"c69038")
 	for side in [-1,1]:
 		part(Vector3(side*.71,.96,.78),Vector3(.08,1.67,.08),"654339","post",Vector3(.39,0,-.47*side))
-		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"f25727","post")
+		part(Vector3(side*.72,.73,.01),Vector3(.33,.36,.33),"ab6242","post")

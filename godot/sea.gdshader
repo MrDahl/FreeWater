@@ -20,11 +20,12 @@ void fragment(){
  }
  float reef=noise(p*.38)*2.+noise(p*.11)*4.;
  float depth=smoothstep(-1.,15.,d+reef-2.4+n*.85);
- vec3 c=mix(vec3(.29,.92,.79),vec3(.008,.72,.74),smoothstep(-.8,3.8,d+n*.94));
+ vec3 c=mix(vec3(.68,.72,.63),vec3(.47,.61,.60),smoothstep(-.8,3.8,d+n*.94));
  c=mix(c,deep_color,depth);
  c+=vec3(.04,.064,.055)*(n-.5+floor(reef*2.)*.065);
  float edge=d+.46*sin(TIME*1.5-d*2.)+n*.85;
- c+=.36*(1.-smoothstep(.0,.16,abs(edge-.9)));
- c+=vec3(.54,.65,.63)*smoothstep(.90,.99,noise(uv*vec2(1.7,6.1))*.76+.24*sin(TIME*1.7+p.x+p.y));
- ALBEDO=c;
+ c+=.13*(1.-smoothstep(.0,.16,abs(edge-.9)));
+ c+=vec3(.18,.21,.20)*smoothstep(.90,.99,noise(uv*vec2(1.7,6.1))*.76+.24*sin(TIME*1.7+p.x+p.y));
+ vec2 tile=p*1.2; vec2 cell=floor(tile); float face=step(1.,fract(tile.x)+fract(tile.y));
+ ALBEDO=c+.042*(hash(cell+face)-.5);
 }
