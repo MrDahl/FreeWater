@@ -17,9 +17,22 @@ const SCENES={
 		["finn","\"All eight? Even the catfish?\" Finn took off his cap, which he only did for funerals and large fish."],
 		["brook","The brook ran fast and golden under the alders. For the first time in years, something was moving quickly and it was not his problem."],
 		["brook","He noticed he had stopped checking his pocket for a phone. He did not notice when."]]},
+	"rake":{"title":"Chapter 2   •   The other rod","pages":[
+		["finn","Finn held out a second rod. It was short and heavy, with a hook like a bent question. \"No good for fish,\" he said. \"This one goes all the way down.\""],
+		["brook","\"People have dropped things in this water for a hundred years. The town had a man who took them up again, until he got old.\" He looked at his own hands."],
+		["finn","\"One rod for the fish, and one for the water. Change when you like. It will not all be treasure, but every boot you take is a boot the trout need not look at.\""]]},
 	"scrap":{"title":"Chapter 2   •   One man's trash","pages":[
 		["bench","It was not a fish. It was the sort of thing people drop in the water when they think nobody is looking."],
-		["finn","\"Bring it home,\" said Finn. \"Build a workshop and hang tyres on that boat, before a big one folds her like a letter. And wind the line in empty now and then. The bottom is full of shops.\""]]},
+		["finn","\"Bring it home,\" said Finn. \"Build a workshop and hang tyres on that boat, before a big one folds her like a letter. Most things can become something else. Look at you.\""]]},
+	"clean1":{"title":"Ten things lighter","pages":[
+		["brook","A girl stood on the bank with her shoes in her hand. \"Mum says we can swim here again,\" she said. \"Who did that?\" He looked behind him. There was nobody else."],
+		["finn","The town council sent 400 coins and a thank-you note with three spelling mistakes. Finn read it twice, very slowly, and put it in his hat."]]},
+	"clean2":{"title":"Thirty things lighter","pages":[
+		["harbour","In Freewater the baker had put a bin on the quay. The school had painted a sign: THE FISH LIVE HERE. BOOTS DO NOT."],
+		["finn","Another envelope, 1,200 coins this time. \"They want your name for the newspaper,\" said Finn. \"I told them you were busy.\""]]},
+	"clean3":{"title":"Sixty things lighter","pages":[
+		["harbour","On the quay stood a new bench of old planks. The brass plate said: FOR THE MAN WHO TOOK IT ALL UP AGAIN. It was a very good bench."],
+		["fire","\"Forty-one years of code,\" he said by the fire, \"and this is the first thing I fixed that stayed fixed.\" There were 3,000 coins in the envelope. It was the note he kept."]]},
 	"sonar":{"title":"The machine","pages":[
 		["bench","He had sworn never to touch a computer again. This one had a snail in it, ran on a car battery, and could only do one thing."],
 		["bench","It went ping. Far below, something large went quiet and listened. He was surprised to find that he was smiling."]]},
