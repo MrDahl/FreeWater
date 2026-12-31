@@ -79,7 +79,9 @@ func _ready():
 	menus.setup(self)
 	travel(data.away if data.away>0 else data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
-	if not test:resume_story()
+	if not test:
+		resume_story()
+		if not menus.is_open():hand_over()
 	if test:
 		var checks=Checks.new()
 		checks.game=self
@@ -140,7 +142,8 @@ func apply_gear():
 	rod.odds=Progress.odds(data,data.area)
 	rod.known=data.journal
 	rod.glow=Progress.value(data,"lamp")
-	rod.snag=Scrap.CHANCE if Progress.finds_scrap(data) else 0.
+	rod.bottom=data.bottom and Progress.finds_scrap(data)
+	rod.snag=Scrap.CHANCE
 	world.fit_boat(data.up.boat)
 	fittings.fit(data)
 
@@ -152,6 +155,14 @@ func take_rod(i):
 		data.wear=0.
 	data.rod=i
 	apply_gear()
+	save()
+
+# Finn's other rod drags along the bottom, for the things people threw away.
+func swap_rod():
+	if rod.state!=Rod.IDLE or not Progress.finds_scrap(data):return
+	data.bottom=not data.bottom
+	apply_gear()
+	menus.say("The bottom rod. Cast, let it sink, and hold to drag." if data.bottom else "Back to the fishing rod.")
 	save()
 
 func take_bait(i):
@@ -291,10 +302,23 @@ func patch():
 func haul():
 	var i=Scrap.find(data,data.area,rod.rng,Progress.wanted(data))
 	data.scrap[i]+=1
+	data.cleaned+=1
 	save()
 	people.refresh(data)
 	menus.show_scrap(i,data.scrap[i])
-	if not data.seen.has("scrap") and not test:tell("scrap")
+	if test:return
+	if not data.seen.has("scrap"):
+		tell("scrap")
+		return
+	be_thanked()
+
+# Freewater notices that somebody is cleaning the water.
+func be_thanked():
+	for step in Scrap.THANKS:
+		if data.cleaned>=step[0] and not data.seen.has(step[1]):
+			data.coins+=step[2]
+			tell(step[1])
+			return
 
 func can_ping():
 	if Progress.level(data,"sonar")>0 and not rod.seated and people.mark_near(boat.position,data)>=0:return true
@@ -310,6 +334,8 @@ func ping():
 		menus.say("Only an echo. Try a little farther out.")
 		return
 	data.ping=0
+	data.bottom=false # This is one for the other rod
+	apply_gear()
 	save()
 	menus.say("Something big is coming up. Cast at the shadow!")
 
@@ -372,7 +398,14 @@ func begin_chapter():
 	if not Progress.ready(data):return
 	data.chapter+=1
 	save()
-	tell("ch%d"%data.chapter,travel.bind(data.chapter-1))
+	tell("ch%d"%data.chapter,func():
+		travel(data.chapter-1)
+		if not test:hand_over())
+
+# The bottom rod comes with its own small scene, also for those who were past chapter 2 already.
+func hand_over():
+	if Progress.finds_scrap(data) and not data.seen.has("rake"):
+		tell("rake",func():menus.say("New: tap Fishing rod to change to the bottom rod."))
 
 # Clears everything and starts the story again.
 func new_story():
@@ -411,7 +444,7 @@ func start_at(chapter):
 				"light":data.levels[2]=1
 				_:data.up[key]=maxi(want,data.up.get(key,0))
 	data.rod=data.rods.max()
-	if chapter>2:data.seen.append("scrap")
+	if chapter>2:data.seen+=["rake","scrap"]
 	if chapter>3:data.seen.append("sonar")
 	if chapter>4:data.seen.append("legends")
 	loaded_area=-1
@@ -420,6 +453,7 @@ func start_at(chapter):
 	travel(chapter-1)
 	save()
 	menus.close()
+	if not test:hand_over()
 
 func worth():
 	var total=0
@@ -549,7 +583,7 @@ func landed(id,weight):
 	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)
 
 func start_aim():
-	if Progress.is_full(data):
+	if Progress.is_full(data) and not data.bottom:
 		menus.say("No room for more fish. Sell your catch at the hut.")
 		return
 	if sinking() and not rod.seated:

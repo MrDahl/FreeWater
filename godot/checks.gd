@@ -1134,8 +1134,38 @@ func test_scrap():
 	data.up={"bag":0,"boat":0,"hut":0}
 	data.levels=[1,0,0]
 	game.apply_gear()
-	assert(rod.snag==0)
+	# The bottom rod comes in chapter 2.
+	game.swap_rod()
+	assert(not data.bottom and not rod.bottom)
 	data.chapter=2
+	menus.refresh()
+	assert(menus.which.visible and menus.which.text=="Fishing rod")
+	# The fishing rod never finds scrap, however often it is wound in.
+	for n in 25:
+		game.start_aim()
+		rod.aim_at(rod.stand+Vector3(8,0,3))
+		rod.throw()
+		for step in 14:rod.tick(1/20.)
+		rod.press()
+		for step in 60:rod.tick(1/20.)
+		if rod.state!=Rod.IDLE:rod.reset()
+	assert(data.scrap.max()==0)
+	menus.which.pressed.emit()
+	assert(rod.bottom and menus.which.text=="Bottom rod" and menus.hint.text.contains("of 10 things"))
+	# It needs some way to drag, works with a full bag, and leaves the fish alone.
+	data.bag.resize(99)
+	data.bag.fill({"price":1})
+	game.start_aim()
+	rod.aim_at(rod.stand+Vector3(3,0,1))
+	rod.throw()
+	assert(rod.state==Rod.AIM)
+	rod.aim_at(rod.stand+Vector3(8,0,3))
+	rod.throw()
+	run_for(12)
+	assert(rod.state==Rod.WAIT and rod.quarry==null and rod.told)
+	rod.reset()
+	data.bag.clear()
+	data.cleaned=0
 	var finds=RandomNumberGenerator.new()
 	finds.seed=42
 	var useful=0
@@ -1152,21 +1182,39 @@ func test_scrap():
 				assert(here>0)
 	# Winding in along the bottom finds things about as often as promised.
 	var found=0
-	for n in 60:
+	for n in 150:
 		game.start_aim()
 		rod.aim_at(rod.stand+Vector3(8,0,3))
 		rod.throw()
 		rod.press()
-		run_for(.7)
+		for step in 14:rod.tick(1/20.)
 		rod.press()
 		var t=0.
 		while rod.state==Rod.WAIT and t<20:
-			run_for(.05)
+			rod.tick(1/20.)
 			t+=.05
 		if rod.state!=Rod.IDLE:rod.reset()
 	for n in data.scrap:found+=n
-	print("60 empty lines found %d things"%found)
-	assert(found>12 and found<45 and data.bag.is_empty())
+	print("150 drags found %d things"%found)
+	assert(found>70 and found<110 and data.bag.is_empty() and data.cleaned==found)
+	# The town says thanks three times, once each.
+	data.coins=0
+	data.cleaned=9
+	game.be_thanked()
+	assert(not menus.is_open())
+	for i in 3:
+		data.cleaned=Scrap.THANKS[i][0]
+		for again in 2:
+			game.be_thanked()
+			assert(menus.is_open()==(again==0))
+			menus.close()
+	assert(data.coins==4600 and Scrap.cleaning(data).contains("60 things taken up"))
+	data.seen.erase("rake")
+	game.hand_over()
+	assert(menu.id=="rake")
+	menu.closed.emit()
+	game.swap_rod()
+	assert(not rod.bottom)
 	# Parts are used up, and only once the workshop stands.
 	data.scrap=Scrap.empty()
 	data.coins=9999

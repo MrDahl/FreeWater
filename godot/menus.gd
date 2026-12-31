@@ -40,6 +40,7 @@ var log_button
 var find
 var find_time=0.
 var bottom
+var which # The rod in his hand. Tap to change
 var right
 var menu
 var notice=0.
@@ -77,6 +78,7 @@ func setup(harbor):
 	Style.button(bottom,"Hut",game.go_home)
 	Style.button(bottom,"Fish book",journal)
 	log_button=Style.button(bottom,"Quests",quests)
+	which=Style.button(bottom,"",game.swap_rod)
 	sonar=Style.button(bottom,"Sonar",game.ping,true)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -102,10 +104,16 @@ func refresh():
 	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
 	if data.hull>=.01 and not rod.seated:info.text+="     Hull %d%%"%floori(100-data.hull*100+.01)
-	hint.text=Progress.hint(data)
+	hint.text=Scrap.cleaning(data) if rod.bottom else Progress.hint(data)
+	which.visible=Progress.finds_scrap(data)
+	which.text="Bottom rod" if rod.bottom else "Fishing rod"
+	for k in ["normal","hover","focus"]:
+		which.add_theme_stylebox_override(k,Style.skin("dfb875" if rod.bottom else "30473eee"))
+		which.add_theme_color_override("font_"+("color" if k=="normal" else k+"_color"),Color("343a30" if rod.bottom else "fff9ec"))
 	hours.text=["Dawn","Day","Dusk","Night"][Daytime.part(data.hour)]
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
+	if rod.bottom and rod.state==Rod.WAIT:cast.text="Drag"
 	cast.visible=cast.text!=""
 	var busy=rod.state!=Rod.IDLE
 	bottom.visible=not busy

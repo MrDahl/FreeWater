@@ -1,5 +1,5 @@
 extends RefCounted
-# Things people threw away. They come up when an empty line is wound in along the bottom.
+# Things people threw away. They come up with the bottom rod, which Finn hands over in chapter 2.
 # What they can become is listed under SCRAP in progress.gd.
 const ITEMS=[
 	{"name":"Old boot","note":"Left foot. It is always the left foot."},
@@ -21,8 +21,17 @@ const FINDS=[
 	[3,2,2,3,5,3,4,3,3,3],
 	[2,2,3,6,4,2,2,2,2,3],
 ]
-const CHANCE=.52 # That a line wound in along the bottom finds something
+const CHANCE=.6 # That the bottom rod finds something when it is dragged along
+# The town notices when the water gets cleaner: things taken up, the scene, and what the council sends.
+const THANKS=[[10,"clean1",400],[30,"clean2",1200],[60,"clean3",3000]]
+const NOTHING=["Only sand this time.","Weeds. They live here.","Nothing. That is good news, really.","Clean as a plate down there."]
 const FROM_CHAPTER=2 # Before this there is enough to learn
+
+# What the line on top of the screen says while he uses the bottom rod.
+static func cleaning(data):
+	for step in THANKS:
+		if data.cleaned<step[0]:return "Cleaning the water   •   %d of %d things"%[data.cleaned,step[0]]
+	return "Cleaning the water   •   %d things taken up"%data.cleaned
 
 static func empty():
 	var list=[]

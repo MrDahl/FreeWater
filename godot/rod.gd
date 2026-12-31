@@ -37,7 +37,9 @@ var window = 1.0
 var bait = 0
 var kit = 0
 var glow = 0.0 # Extra distance from the bottle lantern
-var snag = 0.0 # Chance that an empty line finds something on the bottom
+var snag = 0.0 # Chance that the bottom rod finds something
+var bottom = false # The other rod: it sinks, drags along the bottom, and no fish cares for it
+var told = false # Whether he has been told to hold, this cast
 var dragged = 0.0
 var hauling = false
 var odds = PackedFloat32Array(Fish.CHANCE) # Set from progress.gd
@@ -235,8 +237,12 @@ func throw():
 	if not aim_ok:
 		message.emit("That's land. Aim at open water.")
 		return
+	if bottom and aim.length() < SHORT:
+		message.emit("Too close. The hook needs some way to drag.")
+		return
 	from = rod_tip()
 	spot = stand + aim
+	told = false
 	state = FLY
 	clock = 0.0
 	held = false
@@ -332,27 +338,47 @@ func tick(dt):
 				caught.emit(id, weight)
 	tick_school(dt)
 
+const SHORT = 4.4 # The shortest cast with the bottom rod
+const SINK = .9 # Seconds until the hook is down
+
+# The bottom rod: let it sink, hold to drag it home, and see what hangs on. One chance per cast.
+func tick_bottom(dt):
+	if clock < SINK:
+		if fmod(time, .22) < dt: ripple(spot, .5)
+		return
+	if not held:
+		if not told and clock > 3.0:
+			told = true
+			message.emit("Hold to drag the hook along the bottom.")
+		return
+	spot = spot.move_toward(stand, dt * (2.4 if hauling else 3.8))
+	if fmod(time, .25) < dt: ripple(spot, 1.1 if hauling else .6)
+	if spot.distance_to(stand) < 1.7:
+		var found = hauling
+		reset()
+		if found: snagged.emit()
+		else: message.emit(preload("res://scrap.gd").NOTHING.pick_random())
+		return
+	dragged += dt * 3.8
+	if not hauling and dragged > 1.6 and dragged < 99:
+		dragged = 99
+		if rng.randf() < snag:
+			hauling = true
+			buzz(60)
+			splash(spot, 4)
+			message.emit("Something heavy. It is not swimming.")
+
 func tick_wait(dt):
+	if bottom:
+		tick_bottom(dt)
+		return
 	if held:
 		# Winding in an empty line also moves the float to a better place.
-		spot = spot.move_toward(stand, dt * (2.4 if hauling else 4.5))
-		if fmod(time, .25) < dt: ripple(spot, 1.1 if hauling else .6)
+		spot = spot.move_toward(stand, dt * 4.5)
+		if fmod(time, .25) < dt: ripple(spot, .6)
 		if spot.distance_to(stand) < 1.7:
-			var found = hauling
 			reset()
-			if found: snagged.emit()
 			return
-		# Along the bottom lies what others have thrown away. One chance per cast.
-		dragged += dt * 4.5
-		if not hauling and dragged > 2.4 and dragged < 99:
-			dragged = 99
-			if rng.randf() < snag:
-				hauling = true
-				quarry = null
-				buzz(60)
-				splash(spot, 4)
-				message.emit("Something heavy. It is not swimming.")
-	if hauling: return
 	if quarry:
 		if quarry.pos.distance_to(spot) < .3 + quarry.node.scale.z * .55:
 			state = NIBBLE
@@ -566,7 +592,7 @@ func draw(dt):
 	angler.pose(stand + Vector3.UP * deck, rod_dir(), tension if state == FIGHT else 0.)
 	lift = lerpf(lift, {AIM: 2.2, FLY: .55, WAIT: .75, NIBBLE: .75, BITE: .7, FIGHT: 1.15, LAND: 1.5}.get(state, 1.1), minf(1, dt * 11))
 	var active = state >= FLY
-	float_node.visible = active and state != LAND
+	float_node.visible = active and state != LAND and not bottom
 	var end = spot
 	if state == FLY:
 		var t = clampf(clock / .62, 0, 1)
@@ -578,7 +604,7 @@ func draw(dt):
 	else:
 		var bob = .05 * sin(time * 2.6)
 		if state == NIBBLE: bob -= nibble_pulse * .33
-		if hauling: bob = -.36
+		if bottom: bob = -.55 # The line goes straight down into the water
 		if state == BITE: bob = -.52 + .1 * sin(time * 25)
 		if state == FIGHT: bob = -.4 + .1 * sin(time * 14)
 		end += Vector3.UP * bob
@@ -588,7 +614,7 @@ func draw(dt):
 	alert.position = spot + Vector3.UP * (2.0 + .25 * absf(sin(time * 9)))
 	strand.clear_surfaces()
 	strand.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 6: ribbon(rod_point(i / 6.0), rod_point((i + 1) / 6.0), .085 - i * .01, .075 - i * .01, Color("5b3420") if i < 2 else Color("b9793d"))
+	for i in 6: ribbon(rod_point(i / 6.0), rod_point((i + 1) / 6.0), .085 - i * .01, .075 - i * .01, (Color("2f3b40") if i < 2 else Color("6f858c")) if bottom else (Color("5b3420") if i < 2 else Color("b9793d")))
 	if active:
 		var tip = rod_tip()
 		var tight = 1.0 if state in [BITE, FIGHT, LAND] or (hauling and held) else 0.0
