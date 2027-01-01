@@ -39,16 +39,17 @@ func _ready():
 	var top="You caught a fish!" if news=="" else news
 	Book.text(card,top,Rect2(0,22,760,38),25,Color("b4552e") if news!="" else Color("7b7357"))
 	var share=clampf(weight/kind.max,0,1)
-	var picture=Picture.new()
-	picture.area=area
+	var giant=Fish.is_legend(weight)
+	var picture=(preload("res://boss_view.gd") if giant else Picture).new()
 	picture.id=id
-	picture.stretch_to=lerpf(.74,1.,sqrt(share))
-	card.add_child(picture)
 	picture.position=Vector2(70,62)
 	picture.size=Vector2(620,320)
+	if not giant:
+		picture.area=area
+		picture.stretch_to=lerpf(.74,1.,sqrt(share))
+	card.add_child(picture)
 	Book.text(card,kind.name,Rect2(0,382,760,52),40,Color("33402f"))
 	Book.text(card,Fish.grams(weight),Rect2(0,432,760,44),32,Color("8a5a24"))
-	var giant=Fish.is_legend(weight)
 	var facts="%s   •   %s"%[Fish.PLACES[area],Fish.rarity(id,area)]
 	if not giant:facts+="   •   worth %d coins"%price
 	if wood>0:facts+="   •   +%d driftwood"%wood

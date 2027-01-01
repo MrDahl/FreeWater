@@ -104,7 +104,7 @@ func refresh():
 	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
 	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
 	if data.hull>=.01 and not rod.seated:info.text+="     Hull %d%%"%floori(100-data.hull*100+.01)
-	hint.text=Scrap.cleaning(data) if rod.bottom else Progress.hint(data)
+	guide()
 	which.visible=Progress.finds_scrap(data)
 	which.text="Bottom rod" if rod.bottom else "Fishing rod"
 	for k in ["normal","hover","focus"]:
@@ -124,10 +124,17 @@ func refresh():
 	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
 
+# The line that says what to do next. Far out at sea it changes as he sails.
+func guide():
+	var legend=game.legend_hint()
+	hint.text=Scrap.cleaning(data) if rod.bottom else (legend if legend!="" and not Progress.is_full(data) else Progress.hint(data))
+	hint.visible=hint.text!="" and rod.state==Rod.IDLE
+
 func show_sonar():
 	if not sonar.visible:return
+	guide()
 	sonar.disabled=not game.can_ping()
-	sonar.text="Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
+	sonar.text="Scan the deep" if game.deep_echo() else "Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
 
 func show_seat():
 	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit() or game.far_out())

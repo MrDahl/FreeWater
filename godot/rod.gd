@@ -8,8 +8,10 @@ signal changed
 signal bait_taken
 signal bumped(weight)
 signal snagged
+signal slipped # A legend got away in the fight
 
 const Fish = preload("res://fish.gd")
+const Boss = preload("res://boss.gd")
 const Gear = preload("res://gear.gd")
 enum {IDLE, AIM, FLY, WAIT, NIBBLE, BITE, FIGHT, LAND}
 const EXTRA_LINE = 5.0 # How far a fish can run beyond the longest cast
@@ -65,6 +67,8 @@ var time = 0.0
 var now=0.0
 var water = 0 # Which of the places in fish.gd
 var school = []
+var boss = null # The one legend that is up, as a fish with a model
+var diving = null # The model of one on its way down
 var known = {} # Species he has caught before
 var looks = preload("res://fish_look.gd").new()
 var silhouettes = preload("res://legend_water.gd").new()
@@ -183,6 +187,66 @@ func dress(f):
 	var size = Fish.length(f.weight)
 	f.node.scale = Vector3(size * f.kind.width, size, size)
 
+# ---- The legends ----
+# Never more than one. First a shadow, and when it bites the rest of it.
+
+func call_boss(id):
+	if boss != null: return
+	boss = shadow()
+	boss.boss = true
+	boss.id = id
+	boss.kind = Fish.info(4, id)
+	boss.weight = boss.kind.min
+	boss.model = Boss.new()
+	add_child(boss.model)
+	boss.model.become(id)
+	dress(boss)
+	place_boss()
+
+func place_boss():
+	if not place(boss, stand, 9.0, 12.0): place(boss, stand, 5.0, 20.0)
+	ripple(boss.pos, 5.0)
+	ripple(stand, 7.0)
+
+func drop_boss():
+	if boss == null: return
+	if quarry == boss: quarry = null
+	if diving != null: diving.queue_free()
+	diving = boss.model
+	diving.want = 0.0
+	boss.node.queue_free()
+	boss = null
+
+# Only the best is good enough.
+func tempts():
+	return bait == 3 and kit == Gear.RODS.size() - 1 and not bottom
+
+func draw_boss(dt):
+	if diving != null:
+		diving.animate(dt)
+		if diving.up <= .01:
+			diving.queue_free()
+			diving = null
+	if boss == null: return
+	var model = boss.model
+	var fighting = boss == quarry and state in [FIGHT, LAND]
+	if fighting and model.want == 0:
+		splash(boss.pos, 16)
+		buzz(260)
+	model.want = 1.0 if fighting else 0.0
+	model.fury = move_toward(model.fury, (1.0 if running else .35) if fighting and state == FIGHT else 0.0, dt * 2)
+	model.animate(dt)
+	model.position = boss.pos
+	# They turn towards the boat, but never so far that he cannot see who it is.
+	var c = cam.global_basis.z
+	var front = atan2(-c.x, -c.z)
+	var d = stand - boss.pos
+	var turn = front + clampf(angle_difference(front, atan2(-d.x, -d.z)), -.6, .6)
+	if boss.id == 5: turn = atan2(-d.x, -d.z) + 1.0 * signf(angle_difference(atan2(-d.x, -d.z), front) + .01) + .3 * sin(time * .8)
+	model.rotation.y = lerp_angle(model.rotation.y, turn, minf(1, dt * (2.5 if model.up > .1 else 60.0)))
+	boss.node.visible = model.up < .5
+	if model.up > .1 and model.up < .95 and fmod(time, .2) < dt: ripple(boss.pos, 4.0)
+
 func power(f):
 	return Fish.strength(f.weight, f.kind.pull)
 
@@ -281,18 +345,23 @@ func hook():
 	slack = 0.0
 	fray = 0.0
 	drift = Vector3.ZERO
+	# A legend starts by taking line, so that the fight is never over at once.
+	if quarry.has("boss") and spot.distance_to(stand) < 12: spot = stand + away() * 12
 	splash(spot, 9)
 	buzz(70)
 	changed.emit()
 
 func lose(text, line_in):
 	message.emit(text)
+	var legend = quarry != null and quarry.has("boss") and state == FIGHT
 	if quarry:
 		quarry.shy = 6.0
 		quarry.anchor = quarry.pos + flat_dir(quarry.pos - stand) * 4
 		if land.is_land(quarry.anchor, 1.4): quarry.anchor = quarry.pos
 	quarry = null
-	if line_in: reset()
+	if line_in:
+		reset()
+		if legend: slipped.emit()
 	else:
 		state = WAIT
 		wait = rng.randf_range(1.2, 2.2)
@@ -327,7 +396,14 @@ func tick(dt):
 			if wait <= 0: lose("It let go. Pull when the line starts to run!", false)
 		FIGHT: tick_fight(dt)
 		LAND:
-			if clock > .75:
+			if clock > .75 and quarry.has("boss"):
+				# Time to look at each other.
+				if clock > 2.8:
+					var met = [quarry.id, quarry.weight]
+					drop_boss()
+					reset()
+					caught.emit(met[0], met[1])
+			elif clock > .75:
 				var f = quarry
 				var id = f.id
 				var weight = f.weight
@@ -389,7 +465,14 @@ func tick_wait(dt):
 		return
 	wait -= dt
 	if wait > 0: return
-	if bait == 3 and rise(2.0, true): return
+	if boss != null and boss.pos.distance_to(spot) < 15:
+		if tempts():
+			quarry = boss
+			return
+		if not told:
+			told = true
+			message.emit("It looks at the " + ("bait" if bait < 3 else "rod") + ", and does not move." )
+	elif bait == 3 and rise(2.0, true): return
 	var best = INF
 	var sense = (5.5 if bait == 0 else 8.5) + glow
 	for f in school:
@@ -502,7 +585,7 @@ func tick_fight(dt):
 		lose("Snap! Let go while the fish is running." if burden < 1.2 else "Snap! That one was too strong for your %s." % Gear.RODS[kit].name.to_lower(), true)
 	elif slack > SLACK_LIMIT:
 		lose("The line went slack and it slipped the hook.", true)
-	elif spot.distance_to(stand) < 1.9:
+	elif spot.distance_to(stand) < (Boss.NEAR[quarry.id - 5] if quarry.has("boss") else 1.9):
 		state = LAND
 		clock = 0.0
 		from = spot
@@ -511,18 +594,20 @@ func tick_fight(dt):
 		changed.emit()
 
 func tick_school(dt):
-	for f in school:
+	for f in school + ([boss] if boss != null else []):
 		if f.get("returns",0.)>0:
 			if WaterState.waiting(f.returns,now,WaterState.FISH_DELAY) or not place(f,stand,6.,21.):
 				f.node.hide()
 				continue
 			roll(f)
 			f.returns=0.
-		# A second shadow of a landed legend may still be in the saved school.
-		if water==4 and f.id>=5 and odds[f.id]==0 and f!=quarry:roll(f)
+		# Older saves may still have legends among the ordinary fish.
+		if water==4 and f.id>=5 and not f.has("boss") and f!=quarry:roll(f)
 		f.shy = maxf(0, f.shy - dt)
 		# Out on the open sea he leaves them behind. They turn up again just out of sight, ahead or around him.
-		if water==4 and f!=quarry and f.pos.distance_to(stand)>46.:place(f,stand,29.,42.)
+		if f.has("boss"):
+			if f!=quarry and f.pos.distance_to(stand)>24.:place_boss()
+		elif water==4 and f!=quarry and f.pos.distance_to(stand)>46.:place(f,stand,29.,42.)
 		var goal = f.anchor + Vector3(cos(time * .33 + f.seed) * 2.2, 0, sin(time * .47 + f.seed) * 1.5)
 		var speed = .9
 		if f == quarry:
@@ -589,10 +674,12 @@ func ribbon(a, b, w1, w2, color):
 		strand.surface_add_vertex(v)
 
 func draw(dt):
+	draw_boss(dt)
 	angler.pose(stand + Vector3.UP * deck, rod_dir(), tension if state == FIGHT else 0.)
 	lift = lerpf(lift, {AIM: 2.2, FLY: .55, WAIT: .75, NIBBLE: .75, BITE: .7, FIGHT: 1.15, LAND: 1.5}.get(state, 1.1), minf(1, dt * 11))
 	var active = state >= FLY
-	float_node.visible = active and state != LAND and not bottom
+	var giant = quarry != null and quarry.has("boss") and state >= FIGHT
+	float_node.visible = active and state != LAND and not bottom and not giant
 	var end = spot
 	if state == FLY:
 		var t = clampf(clock / .62, 0, 1)
@@ -609,6 +696,9 @@ func draw(dt):
 		if state == FIGHT: bob = -.4 + .1 * sin(time * 14)
 		end += Vector3.UP * bob
 		float_node.rotation = Vector3(sin(time * 2) * .12 + nibble_pulse * .5, 0, .5 if state >= BITE else 0.0)
+	if giant:
+		end = boss.pos - away() * 2.2 + Vector3.UP * (1.6 * boss.model.up - .4)
+		if boss.id == 5: end = boss.model.to_global(Vector3(0, .1, -6.3))
 	float_node.position = end
 	alert.visible = state == BITE
 	alert.position = spot + Vector3.UP * (2.0 + .25 * absf(sin(time * 9)))

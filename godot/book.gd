@@ -163,12 +163,13 @@ func portrait(page):
 	text(page,Fish.PLACES[area],Rect2(30,14,500,58),24,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	button(page,"Back",Rect2(946,14,112,58),func():turned.emit(area,-1),true)
 	paper(page,Rect2(30,84,620,502),20,Color("f6eedb"))
-	var picture=Picture.new()
-	picture.area=area
+	var legend=area==4 and id>=5
+	var picture=(preload("res://boss_view.gd") if legend else Picture).new()
+	if not legend:picture.area=area
 	picture.id=id
+	picture.position=Vector2(50,110 if legend else 150)
+	picture.size=Vector2(580,450 if legend else 350)
 	page.add_child(picture)
-	picture.position=Vector2(50,150)
-	picture.size=Vector2(580,350)
 	text(page,kind.name,Rect2(672,92,380,60),38,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,Fish.rarity(id,area),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,record(kind),Rect2(672,204,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)

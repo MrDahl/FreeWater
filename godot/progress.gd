@@ -6,6 +6,7 @@ const Gear=preload("res://gear.gd")
 const Scrap=preload("res://scrap.gd")
 const Daytime=preload("res://daytime.gd")
 const Quests=preload("res://quests.gd")
+const WAITING=["The white one","The red one","The third one"]
 const SEA=4 # The last place in fish.gd
 const DONE=6 # data.chapter after the ending
 const CHAPTERS=["Log off","Forest Lake","Alder Brook","Mountain Lake","Mist Marsh","The Open Sea","Offline"]
@@ -173,6 +174,7 @@ static func hint(data):
 	if c>=DONE:return ""
 	if ready(data):return "Chapter %d is done. The next one starts in the hut."%c
 	var line="Chapter %d"%c
+	if next_legend(data)>=0:return line+"   •   %s waits far out at sea"%WAITING[next_legend(data)-5]
 	for g in goals(data):
 		if not g[1]:return line+"   •   "+("Next: " if not g[0].contains("species") else "")+g[0]
 	return line
@@ -187,7 +189,8 @@ static func odds(data,area):
 		if not caught:chance*=1.+.15*data.dry[area]
 		if Fish.when(area,id)==Daytime.part(data.hour):chance*=Daytime.KEEN
 		if id in Quests.fish_wanted(data,area):chance*=2.6
-		if area==SEA and id>=5 and not may_meet(data,id):chance=0.
+		# The legends never come by themselves. See next_legend.
+		if area==SEA and id>=5:chance=0.
 		list.append(chance)
 	return list
 
@@ -198,6 +201,15 @@ static func missing_gear(data):
 		var upgrade=next(data,key)
 		if upgrade!=null:return upgrade.name
 	return ""
+
+# Which legend waits far out at sea, or -1. They come in order. After the ending they take turns.
+static func next_legend(data):
+	var met=0
+	for id in [5,6,7]:
+		var name=Fish.info(SEA,id).name
+		if not data.journal.has(name):return id if may_meet(data,id) else -1
+		met+=int(data.journal[name])
+	return 5+met%3 if missing_gear(data)=="" else -1
 
 static func may_meet(data,id):
 	# The legends show themselves once the old chart of the deep is whole.

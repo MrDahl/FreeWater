@@ -8,6 +8,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
-	ALPHA = 0.82;
+	// Only a shape in the deep, until it bites.
+	ALBEDO = mix(vec3(.01, .05, .09), COLOR.rgb, .12);
+	ALPHA = 0.62;
 }
