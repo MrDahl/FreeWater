@@ -928,7 +928,7 @@ func test_scenes():
 	var FinnModel=load("res://finn.gd")
 	var sits=FinnModel.shape(true).get_aabb()
 	assert(absf(sits.position.y)<.03 and sits.end.y>FinnModel.shape(false).get_aabb().end.y-.01)
-	assert(absf(FinnModel.SEAT.x-FinnModel.Lakeside.FIRE.x)==1.29)
+	assert(is_equal_approx(absf(FinnModel.SEAT.x-FinnModel.Lakeside.FIRE.x),1.29))
 	var names=["room","realm","cover"]
 	for id in Story.SCENES:
 		for page in Story.pages(id):
