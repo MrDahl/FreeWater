@@ -309,7 +309,10 @@ func build(node,person):
 	model.mesh=bake()
 	models[person.name]=model.mesh
 
-func figure(node,face,y):
+# Seated, y is where the body would stand, and the seat is SEAT_HIGH above his heels.
+const SEAT_HIGH=.425
+# reach says where a hand should be, by side: {-1:left, 1:right}. The arm follows.
+func figure(node,face,y,seated=false,reach={}):
 	var skin=face[0]
 	var hair=face[1]
 	var coat=face[2]
@@ -317,9 +320,25 @@ func figure(node,face,y):
 	if "braids" in flags:frame.basis=frame.basis.scaled_local(Vector3(.9,.83,.9))
 	var head=Vector3(0,y+1.22,0)
 	for s in [-1,1]:
-		part(node,"post",Vector3(s*.14,y+.2,0),Vector3(.22,.4,.26),INK)
+		if seated:
+			# Knees in front of the seat, heels on the ground, hands on his knees.
+			part(node,"post",Vector3(s*.17,y+SEAT_HIGH+.1,.24),Vector3(.24,.52,.24),INK,Vector3(PI/2,0,0))
+			part(node,"ball",Vector3(s*.17,y+SEAT_HIGH+.1,.5),Vector3(.245,.245,.245),INK)
+			part(node,"post",Vector3(s*.17,y+.26,.5),Vector3(.22,.52,.22),INK)
+			part(node,"ball",Vector3(s*.17,y+.07,.57),Vector3(.25,.16,.4),INK)
+		else:part(node,"post",Vector3(s*.14,y+.2,0),Vector3(.22,.4,.26),INK)
+		if seated or reach.has(s):
+			var hand=Vector3(0,y,0)+reach.get(s,Vector3(s*.27,.7,.44))
+			var shoulder=Vector3(s*.31,y+.9+(SEAT_HIGH-.255 if seated else 0.),.04)
+			var span=hand-shoulder
+			part(node,"post",(hand+shoulder)/2,Vector3(.19,span.length()+.06,.2),coat,Basis(Quaternion(Vector3.UP,-span.normalized())).get_euler())
+			part(node,"ball",hand,Vector3.ONE*.2,skin)
+			continue
 		part(node,"post",Vector3(s*.36,y+.68,.05),Vector3(.19,.57,.21),coat,Vector3(-.25,0,s*.2))
 		part(node,"ball",Vector3(s*.41,y+.43,.13),Vector3.ONE*.2,skin)
+	if seated:
+		y+=SEAT_HIGH-.255
+		head.y+=SEAT_HIGH-.255
 	part(node,"coat",Vector3(0,y+.65,0),Vector3(.76,.79,.64),coat)
 	part(node,"post",Vector3(0,y+.99,0),Vector3(.66,.13,.61),GOLD if "captain" in flags else ROPE)
 	part(node,"ball",head,Vector3(.61,.65,.59),skin)

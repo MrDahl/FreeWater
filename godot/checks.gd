@@ -924,6 +924,11 @@ func test_story():
 
 # Every scene can be built and played, and every shot of it points somewhere.
 func test_scenes():
+	# Whoever sits has his heels on the ground and his body on top of the log, not inside it.
+	var FinnModel=load("res://finn.gd")
+	var sits=FinnModel.shape(true).get_aabb()
+	assert(absf(sits.position.y)<.03 and sits.end.y>FinnModel.shape(false).get_aabb().end.y-.01)
+	assert(is_equal_approx(absf(FinnModel.SEAT.x-FinnModel.Lakeside.FIRE.x),1.29))
 	var names=["room","realm","cover"]
 	for id in Story.SCENES:
 		for page in Story.pages(id):

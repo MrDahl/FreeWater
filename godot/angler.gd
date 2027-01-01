@@ -69,6 +69,12 @@ func set_seated(value):
 		leg.rotation.x = -PI/2 if seated else 0.
 		shins[i].rotation.x = -leg.rotation.x
 
+# On something lower than a pier, the knees come down until the boots reach the ground.
+func sit_low():
+	for i in 2:
+		legs[i].rotation.x=-PI/3
+		shins[i].rotation.x=PI/3
+
 func handle(origin, direction):
 	return origin + Vector3.UP * (torso.position.y + .32) + direction * .48
 

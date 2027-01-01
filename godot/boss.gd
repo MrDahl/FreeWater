@@ -3,6 +3,8 @@ extends Node3D
 # A dark shape under the surface first. When it bites, the real one comes up.
 static var meshes={}
 var id=-1
+var mug=false # By the fire he has been given a mug, and holds it
+const MUG=Vector3(-1.55,2.35,-3.45)
 var up=0. # 0 down in the deep, 1 all the way up
 var want=0.
 var fury=0.
@@ -31,7 +33,7 @@ func _init():
 
 func become(which):
 	id=which
-	body.mesh=mesh_of(id)
+	body.mesh=mesh_of(id,mug)
 	scale=Vector3.ONE*SIZE[id-5]
 	foam.mesh.size=[Vector2(6.4,17.),Vector2(13.,13.),Vector2(12.,11.)][id-5]
 	if id==5 and spray.is_empty():
@@ -66,15 +68,17 @@ func animate(dt):
 		o.position=Vector3(cos(a)*t*.75,1.7+t*5.2-t*t*4.3,-4.6+sin(a)*t*.75)
 		o.scale=Vector3.ONE*(.34*(1.3-t))
 
-static func mesh_of(which):
-	if not meshes.has(which):
+static func mesh_of(which,holding=false):
+	var key=[which,holding]
+	if not meshes.has(key):
 		var b=Builder.new()
+		b.mug=holding
 		match which:
 			5:b.whale()
 			6:b.kraken()
 			7:b.sleeper()
-		meshes[which]=b.done()
-	return meshes[which]
+		meshes[key]=b.done()
+	return meshes[key]
 
 class Builder:
 	var st=SurfaceTool.new()
@@ -82,6 +86,7 @@ class Builder:
 	var sway=Vector2.ZERO
 	var limb=Vector2.ZERO
 	var group=0
+	var mug=false
 
 	func _init():
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -271,6 +276,20 @@ class Builder:
 		calm()
 
 	# ---- The one nobody talks about ----
+	# A big red mug, the fingers round the front of it and the thumb behind.
+	func coffee(palm,green,deep):
+		var red=Color("c04a30")
+		loft([[MUG-Vector3(0,.56,0),.43,.43,red,red,0.],[MUG+Vector3(0,.56,0),.47,.47,red,red,0.]],16)
+		loft([[MUG+Vector3(0,.55,0),.39,.39,Color("3b2618"),Color("3b2618"),0.],[MUG+Vector3(0,.575,0),.39,.39,Color("3b2618"),Color("3b2618"),0.]],16)
+		arm([MUG+Vector3(.42,.34,0),MUG+Vector3(.8,.3,0),MUG+Vector3(.8,-.28,0),MUG+Vector3(.42,-.34,0)],.09,.09,red,red,0.,0.,8,10)
+		for f in 3:
+			var y=(f-1)*.33
+			var tip=MUG+Vector3(.2-.08*absf(f-1),y*.9,-.57)
+			arm([palm+Vector3(.02,y*.8,-.3),MUG+Vector3(-.5,y,-.42),MUG+Vector3(-.18,y*.95,-.6),tip],.2,.13,green,deep,0.,0.,9,8)
+			stick(tip,tip+Vector3(.3,-.03,.1),.1,.02,Color("e7dfc0"))
+		arm([palm+Vector3(.05,.1,.35),MUG+Vector3(-.4,.1,.5),MUG+Vector3(.05,.1,.58)],.2,.13,green,deep,0.,0.,9,8)
+		calm()
+
 	func sleeper():
 		var green=Color("6fa57c")
 		var deep=Color("3c6b58")
@@ -293,12 +312,14 @@ class Builder:
 			ball(Vector3(s*.7,5.27,-1.42),Vector3(.5,.24,.42),green,deep,12,0.,Basis(Vector3(0,0,1),s*.2))
 			ball(Vector3(s*.7,4.66,-1.42),Vector3(.38,.09,.22),deep,null,10)
 			# Arms that rest on the water
-			var hand=arm([Vector3(s*2.1,2.6,.1),Vector3(s*3.3,2.1,-.3),Vector3(s*3.7,1.,-1.2),Vector3(s*3.2,.35,-2.4),Vector3(s*2.6,.2,-3.1)],.85,.5,green,deep,0.,0.,12,12)
+			var holds=mug and s<0
+			var hand=arm([Vector3(s*2.1,2.6,.1),Vector3(s*3.4,2.1,-.3),Vector3(s*3.9,1.6,-1.4),Vector3(s*3.4,1.8,-2.6),Vector3(s*2.45,2.3,-3.2)] if holds else [Vector3(s*2.1,2.6,.1),Vector3(s*3.3,2.1,-.3),Vector3(s*3.7,1.,-1.2),Vector3(s*3.2,.35,-2.4),Vector3(s*2.6,.2,-3.1)],.85,.5,green,deep,0.,0.,12,12)
 			calm()
 			ball(Vector3(s*2.15,2.55,.1),Vector3(1.02,.92,1.),green,deep,14)
 			var palm=hand[-1][0]
-			ball(palm,Vector3(.62,.38,.62),green,deep,12)
-			for f in 3:
+			ball(palm,Vector3(.42,.56,.6) if holds else Vector3(.62,.38,.62),green,deep,12)
+			if holds:coffee(palm,green,deep)
+			for f in 0 if holds else 3:
 				var way=Vector3((f-1)*.5-s*.15,0,-1).normalized()
 				arm([palm+way*.3,palm+way*.8+Vector3(0,.16,0),palm+way*1.25+Vector3(0,-.12,0)],.2,.13,green,deep,0.,0.,8,5)
 				stick(palm+way*1.2+Vector3(0,-.08,0),palm+way*1.55+Vector3(0,-.36,0),.11,.02,Color("e7dfc0"))

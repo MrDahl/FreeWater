@@ -351,11 +351,11 @@ func breathe(node,phase=0.):
 	var at=node.scale
 	acts.append(func(t):node.scale=at*Vector3(1.,1.+.012*sin(t*1.7+phase),1.))
 
-func someone(face,p,turn,size=1.,more=Callable()):
+func someone(face,p,turn,size=1.,more=Callable(),seated=false,reach={}):
 	var o=MeshInstance3D.new()
 	var b=Builder.new()
 	b.batches=[[[],[],[],[]],[[],[],[],[]]]
-	b.figure(null,face,0.)
+	b.figure(null,face,0.,seated,reach)
 	if more.is_valid():more.call(b)
 	o.mesh=b.bake()
 	b.free()
@@ -366,11 +366,9 @@ func someone(face,p,turn,size=1.,more=Callable()):
 	breathe(o,p.x)
 	return o
 
-func finn(p,turn,more=Callable()):
-	var f=Finn.new()
+func finn(p,turn,more=Callable(),seated=false,reach={}):
 	var o=MeshInstance3D.new()
-	o.mesh=f.body.mesh
-	f.free()
+	o.mesh=Finn.shape(seated,reach)
 	add_child(o)
 	o.position=p
 	o.rotation.y=turn
@@ -385,6 +383,7 @@ func man(p,turn,options={}):
 	add_child(o)
 	o.setup(kit)
 	o.set_seated(options.get("seated",false))
+	if options.get("log",false):o.sit_low()
 	o.pose(p,Vector3(sin(turn),0,cos(turn)),options.get("pull",0.))
 	if options.has("rod"):rod(o,options.rod,options.get("line",null))
 	else:hands(o,options.get("left",Vector3(-.37,o.torso.position.y-.02,.14)),options.get("right",Vector3(.37,o.torso.position.y-.02,.14)))
@@ -507,8 +506,9 @@ func suitcase(p,turn=.3):
 		for x in [-.27,.27]:kit.part(Vector3(x,.32,0),Vector3(.07,.6,.3),"5f341f")
 		kit.part(Vector3(0,.68,0),Vector3(.3,.06,.07),"5f341f"))
 
-func legend(id,p,turn,size,fury=0.,afloat=true):
+func legend(id,p,turn,size,fury=0.,afloat=true,mug=false):
 	var o=Boss.new()
+	o.mug=mug
 	add_child(o)
 	o.become(id)
 	o.scale=Vector3.ONE*size
@@ -617,7 +617,7 @@ func city():
 	for i in 3:kit.part(Vector3(1.62+.24*i,1.19,-.75-.2*(i%2)),Vector3(.17,.22,.17),["e6dfc8","b8452f","e6dfc8"][i],"post")
 	kit.part(Vector3(-1.9,1.14,-.8),Vector3(.5,.1,.36),"e9d8b0","box",Vector3(0,.3,0))
 	chair(Vector3(0,0,.55),PI)
-	someone(OLD,Vector3(0,.42,.45),PI)
+	someone(OLD,Vector3(0,.31,.5),PI,1.,Callable(),true,{-1:Vector3(-.22,.84,.6),1:Vector3(.22,.84,.6)})
 	lamp(Vector3(0,2.,-.5),"7fd8cf",2.2,4.5,.03)
 	lamp(Vector3(-3.5,2.6,1.5),"5068b0",.8,8.)
 	halo(Vector3(0,1.9,-1.1),4.2,"5fc4c0",.2)
@@ -796,10 +796,10 @@ func pier():
 	shots=[[Vector3(2.6,2.5,6.6),Vector3(-1.,1.9,-1.6),37.]]
 
 # Two old men in front of the hut. It has been repaired by the time of the last chapters.
-func talk_by_hut(more=Callable()):
+func talk_by_hut(more=Callable(),reach={}):
 	var high=lakeside(1)
 	man(Vector3(-.65,high.call(-.65,.3),.3),.85)
-	finn(Vector3(1.05,high.call(1.05,.15)+.02,.15),-.55,more)
+	finn(Vector3(1.05,high.call(1.05,.15)+.02,.15),-.55,more,false,reach)
 	smoke(Vector3(-2.75,3.9,-4.5))
 	kit.part(Vector3(-1.9,high.call(-1.9,-.9)+.45,-.9),Vector3(.68,.9,.68),"80603f","post")
 	for y in [.2,.7]:kit.part(Vector3(-1.9,high.call(-1.9,-.9)+y,-.9),Vector3(.73,.07,.73),"35494a","post")
@@ -809,20 +809,22 @@ func visit():talk_by_hut()
 
 func rake():
 	# The other rod: short, dark, and with a hook like a bent question
-	talk_by_hut(func():
+	var held=func():
 		kit.part(Vector3(-.46,.8,.3),Vector3(.085,1.6,.085),"3a4a50","post")
 		kit.part(Vector3(-.46,.42,.3),Vector3(.13,.42,.13),"6d4b30","post")
 		for i in 7:
 			var a=PI+i*PI/6.
-			kit.part(Vector3(-.46+.2+.2*cos(a),1.6-.2*sin(a),.3),Vector3(.08,.13,.08),"9fb0b4","post",Vector3(0,0,a)))
+			kit.part(Vector3(-.46+.2+.2*cos(a),1.6-.2*sin(a),.3),Vector3(.08,.13,.08),"9fb0b4","post",Vector3(0,0,a))
+	talk_by_hut(held,{-1:Vector3(-.46,.82,.3)})
 	shots=[[Vector3(2.,1.9,5.),Vector3(.25,1.7,0),34.],[Vector3(2.1,1.8,3.9),Vector3(.6,1.75,.1),35.]]
 
 func letter():
-	talk_by_hut(func():
-		kit.part(Vector3(-.02,.92,.5),Vector3(.52,.4,.02),"fffaf0","box",Vector3(-.55,0,.04))
-		kit.part(Vector3(-.02,.94,.512),Vector3(.36,.022,.02),"8a7c64","box",Vector3(-.55,0,.04))
-		kit.part(Vector3(-.06,1.01,.475),Vector3(.26,.022,.02),"8a7c64","box",Vector3(-.55,0,.04))
-		kit.part(Vector3(.14,.82,.57),Vector3(.1,.1,.02),"b8352f","box",Vector3(-.55,0,.5)))
+	var held=func():
+		kit.part(Vector3(-.12,.92,.5),Vector3(.52,.4,.02),"fffaf0","box",Vector3(-.55,0,.04))
+		kit.part(Vector3(-.12,.94,.512),Vector3(.36,.022,.02),"8a7c64","box",Vector3(-.55,0,.04))
+		kit.part(Vector3(-.16,1.01,.475),Vector3(.26,.022,.02),"8a7c64","box",Vector3(-.55,0,.04))
+		kit.part(Vector3(.04,.82,.57),Vector3(.1,.1,.02),"b8352f","box",Vector3(-.55,0,.5))
+	talk_by_hut(held,{-1:Vector3(-.38,.84,.51)})
 	# The open envelope, and what was in it
 	var at=Vector3(-1.9,1.44,-.9)
 	kit.part(at+Vector3(0,-.0,0),Vector3(.6,.03,.6),"80603f","post")
@@ -886,8 +888,9 @@ func stream(quiet):
 func girl():
 	stream(true)
 	someone(GIRL,Vector3(1.55,.42,-.35),-.15,.92,func(b):
-		# Her shoes, tied together
-		for s in [-1,1]:b.part(null,"box",Vector3(.44+s*.07,.22,.17),Vector3(.11,.1,.24),"b8352f"))
+		# Her shoes, hanging from her hand by the laces
+		b.part(null,"post",Vector3(.42,.31,.14),Vector3(.03,.16,.03),"f3e6cf")
+		for s in [-1,1]:b.part(null,"box",Vector3(.42+s*.07,.21,.15),Vector3(.11,.1,.24),"b8352f"))
 	man(Vector3(3.1,.58,.3),-1.05)
 	shots=[[Vector3(1.6,2.,5.9),Vector3(1.75,1.65,-.4),36.]]
 
@@ -1065,8 +1068,9 @@ func night_camp(guest=false):
 	lamp(Vector3(-4.6,1.7,-.4),"ffb860",1.1,4.5)
 	smoke(Vector3(-5.3,3.9,-3.3),"8f9bc0",.3)
 	campfire(Vector3(0,.5,-.2))
-	man(Vector3(-1.42,.98,.05),1.15,{"seated":true,"left":Vector3(-.2,.42,.42),"right":Vector3(.22,.42,.42)})
-	finn(Vector3(1.34,.5,-.25),-1.15)
+	# The logs are .43 thick and lie 1.29 from the fire. They sit on top, with their heels on the ground.
+	man(Vector3(-1.29,.9,-.12),1.4,{"seated":true,"log":true,"left":Vector3(-.2,.42,.42),"right":Vector3(.22,.42,.42)})
+	finn(Vector3(1.29,.5,-.14),-1.38,Callable(),true)
 	kit.part(Vector3(-.95,.66,.95),Vector3(.2,.24,.2),"e6dfc8","post")
 	fireflies(9,Vector3(16,2.4,6),Vector3(0,1.7,-1.5),"d8f090")
 
@@ -1255,6 +1259,8 @@ func tales():
 	legend(5,Vector3(-9.5,4.4,-15),1.2,1.,0.,false)
 	legend(6,Vector3(9.,1.6,-15),PI-.3,1.05,0.,false)
 	legend(7,Vector3(0,-3.4,-19),PI,1.5,0.,false)
+	# He rises out of the rocks at the bottom.
+	for i in 15:kit.part(Vector3((i-7)*2.3,-6.9+.5*sin(i*2.2),-16.2+.8*cos(i*1.7)),Vector3(4.6,3.6+.9*sin(i*3.1),3.4),["12303c","0e2733","163844"][i%3],"rock",Vector3(.1,i*1.3,.1))
 	for s in [-1,1]:halo(Vector3(s*1.05,4.15,-16.2),1.3,"f0e070",.75)
 	for i in 5:
 		var ray=spot(Vector3(-6+i*3.2,6.,-11),9.,"cff4ee",.07,true,Vector2(.16,1.))
@@ -1284,15 +1290,10 @@ func deep():
 func end():
 	night_camp(true)
 	# The third one sits in the water, as he has to. He has been given a mug.
-	legend(7,Vector3(4.6,-.5,-9.2),PI-.3,.92)
-	var mug=group(Vector3(3.5,.7,-6.2),Vector3.ZERO,2.3)
-	inside(mug,func():
-		kit.part(Vector3(0,.2,0),Vector3(.3,.36,.3),"b8452f","post")
-		kit.part(Vector3(0,.38,0),Vector3(.25,.02,.25),"3b2618","post")
-		kit.part(Vector3(.2,.2,0),Vector3(.1,.2,.06),"b8452f"))
-	smoke(Vector3(3.5,1.7,-6.2),"c9d4ea",.3,.22)
+	var guest=legend(7,Vector3(4.6,-.5,-9.2),PI-.3,.92,0.,true,true)
+	smoke(guest.transform*(Boss.MUG+Vector3.UP*.7),"c9d4ea",.3,.22)
 	lamp(Vector3(2.6,2.4,-4.6),"ff9a4a",1.5,8.,.15)
-	shots=[[Vector3(-.3,2.9,9.4),Vector3(.9,1.9,-2.),37.],[Vector3(-3.4,2.5,8.),Vector3(1.,2.,-2.6),38.]]
+	shots=[[Vector3(-.3,2.9,9.4),Vector3(.9,1.9,-2.),37.],[Vector3(2.6,2.3,7.2),Vector3(2.1,2.1,-2.6),40.]]
 
 # ---- The hut from the inside ----
 
