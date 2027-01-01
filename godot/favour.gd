@@ -7,6 +7,7 @@ const ScrapArt=preload("res://scrap_art.gd")
 const Picture=preload("res://fish_picture.gd")
 const Quests=preload("res://quests.gd")
 const Daytime=preload("res://daytime.gd")
+const Weather=preload("res://weather.gd")
 const Book=preload("res://book.gd")
 const Style=preload("res://ui_style.gd")
 const GREEN=Color("4f7347")
@@ -37,8 +38,7 @@ static func picture(parent,quest,area,rect):
 static func how(quest,area,data):
 	match quest.kind:
 		"fish":
-			var best=Daytime.PARTS[Fish.when(area,quest.id)]
-			return "Small ones do not count. Bites best %s"%best if quest.has("kg") else "Lives right here. Bites best %s"%best
+			return "Bites best %s, and %s"%[Daytime.PARTS[Fish.when(area,quest.id)],Weather.words(Fish.likes(area,quest.id),area)]
 		"scrap":return "Lies on the bottom. Use the bottom rod"
 		"wood":return "Sail into the logs that float about"
 	return "Build a sonar at the hut first" if data.up.get("sonar",0)==0 else "Sail to each mark, then tap Scan here"

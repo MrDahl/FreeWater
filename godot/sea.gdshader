@@ -8,6 +8,7 @@ uniform sampler2D bank_depth : filter_linear, repeat_disable;
 uniform vec4 depth_rect;
 uniform sampler2D grain : filter_linear, repeat_enable;
 uniform bool sparkle = true;
+uniform float falling = 0.;
 // Broad, slow things are worked out at the corners of the sheet, not at every point.
 varying vec2 p;
 varying vec2 warp;
@@ -21,6 +22,14 @@ float hash(vec2 v) {
 float noise(vec2 v) {
 	vec2 a=floor(v),b=v-a;
 	return texture(grain,(a+b*b*(3.-2.*b)+.5)/256.).r;
+}
+// Where drops have just landed: one small ring in each square, at its own time and place.
+float landed(vec2 q) {
+	vec2 cell=floor(q);
+	float own=hash(cell);
+	float age=fract(TIME*1.3+own*7.);
+	vec2 o=fract(q)-.5-.5*(vec2(hash(cell+37.),hash(cell+91.))-.5);
+	return step(own,.25+.75*falling)*(1.-age)*smoothstep(.06,.0,abs(length(o)-.04-.24*age));
 }
 // Keep the casting plane flat. Cross swells carry broken crests shoreward.
 // Broad moving showers follow the same wind, independent of the lighting clock.
@@ -77,5 +86,6 @@ void fragment() {
 	}
 	ALBEDO=(water+(open_sea?.03:.065)*facets+.035*waves)*(1.-cloud)+vec3(.34,.35,.32)*foam+.075*glint+.3*wink;
 	if (open_sea) { ALBEDO=offshore(p,depth,ALBEDO,waves); }
+	if (falling>0.) { ALBEDO+=vec3(.30,.34,.34)*landed(p*1.9)*smoothstep(.02,.1,depth); }
 	ALPHA=mix(.1,1.,smoothstep(.0,.72,depth+.03*waves))+.6*foam;
 }

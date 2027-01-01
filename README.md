@@ -16,6 +16,9 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - A chapter is done when you have caught all eight species there, the map is whole and you have the upgrades it asks for. Species you miss grow more likely the longer you look.
 - A day lasts 16 minutes and only passes while you are outside. Every fish bites at every hour, but each has one part of the day when it bites more. The fish book and Finn know when. **Sit by the fire**, in the hut or by tapping it, to wait for dawn, midday, dusk or night. Time can be stopped in **Settings**.
 - A fish he has never caught is only a shadow. Once the species is in the book, it shows its colours in the water.
+- The weather changes by itself, at random: clear, clouds, rain, storm or fog, and snow at Mountain Lake. Every fish bites in all of it, and each likes one kind a little better. The fish book says which. **Settings → Weather** can hold it still.
+- What people ask for is shown as a picture with a count, in the conversation, under **Quests** and at the edge of the water. Tap a gold slip to sail over and hand it in.
+- The back button, or a swipe from the edge, goes one step back. On the water it takes two to leave.
 - **Settings → Graphics** chooses between Low, Medium and High. **Show speed** shows pictures per second. Both belong to the phone and survive a new game.
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.

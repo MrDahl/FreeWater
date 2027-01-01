@@ -18,6 +18,7 @@ const QuestLog=preload("res://quest_log.gd")
 const Quests=preload("res://quests.gd")
 const Favour=preload("res://favour.gd")
 const Face=preload("res://people_art.gd")
+const Weather=preload("res://weather.gd")
 const Talk=preload("res://talk.gd")
 const Campfire=preload("res://campfire.gd")
 const Daytime=preload("res://daytime.gd")
@@ -36,6 +37,7 @@ var count=0
 var since=0.
 var worst=0.
 var hours
+var air # The weather, when there is any
 var note
 var cast
 var seat
@@ -98,10 +100,15 @@ func setup(harbor):
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.add_theme_constant_override("separation",10)
 	hours=Style.tool(right,"Day","day",func():say(Daytime.ARRIVE[Daytime.part(data.hour)]),76)
+	air=Style.tool(right,"Rain","rain",tell_weather,86)
 	Style.tool(right,"Settings","gear",settings,84)
-	right.position=Vector2(hud.size.x-44-170,17)
+	right.alignment=BoxContainer.ALIGNMENT_END
+	right.position=Vector2(hud.size.x-44-276,17)
+	right.size.x=276
+	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	slips=VBoxContainer.new()
 	slips.add_theme_constant_override("separation",8)
+	slips.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	hud.add_child(slips)
 	slips.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	slips.position=Vector2(hud.size.x-44-172,112)
@@ -172,6 +179,9 @@ func refresh():
 	var part=Daytime.part(data.hour)
 	hours.text=["Dawn","Day","Dusk","Night"][part]
 	hours.icon=Style.icon(["dawn","day","dusk","night"][part])
+	air.visible=data.weather!=Weather.CLEAR
+	air.text=Weather.title(data.weather,data.area)
+	air.icon=Style.icon(Weather.icon(data.weather,data.area))
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	if rod.bottom and rod.state==Rod.WAIT:cast.text="Drag"
@@ -186,6 +196,14 @@ func refresh():
 	show_sonar()
 	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
+
+# Who likes this weather, of the fish he knows.
+func tell_weather():
+	var keen=[]
+	for id in 8:
+		var fish=Fish.info(data.area,id).name
+		if Fish.likes(data.area,id)==data.weather and data.journal.has(fish):keen.append(fish)
+	say("%s.   %s"%[Weather.title(data.weather,data.area),"Keen now: "+", ".join(keen) if not keen.is_empty() else "Somebody down there likes it"])
 
 # The line that says what to do next. Far out at sea it changes as he sails.
 func guide():
@@ -428,10 +446,11 @@ func show_catch(area,id,weight,news,price,wood=0,favour=""):
 
 func settings(sure=false,bosses=false):
 	indoors=false
-	var b=panel("Settings")
+	var b=panel("Settings",600)
 	setting(b,"Graphics",Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings()).name="Graphics"
 	setting(b,"Show speed","On" if Quality.meter else "Off",func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
 	setting(b,"Time of day","Passes" if data.passing else "Stands still",func():data.passing=not data.passing;game.save();settings())
+	setting(b,"Weather","Changes" if data.sky<0 else Weather.NAMES[data.sky],func():game.set_sky(data.sky+1 if data.sky<4 else -1);settings()).name="Weather"
 	setting(b,"Steady boat","On" if game.calm else "Off",func():game.calm=not game.calm;settings())
 	setting(b,"Sale multiplier","×%d"%data.rate,game.change.bind("rate"))
 	setting(b,"All waters open","On" if data.open else "Off",func():data.open=not data.open;game.save();settings())

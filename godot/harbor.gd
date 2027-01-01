@@ -1,6 +1,7 @@
 extends Node3D
 # The game itself: sailing, input, progress and prices. It ties the other scripts together.
 const Fish=preload("res://fish.gd")
+const Weather=preload("res://weather.gd")
 const Rod=preload("res://rod.gd")
 const World=preload("res://world.gd")
 const Menus=preload("res://menus.gd")
@@ -27,6 +28,7 @@ var steering=-1. # Seconds the finger has been held on the water, or -1
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
 var life=preload("res://life.gd").new()
+var showers=preload("res://showers.gd").new()
 var finn=preload("res://finn.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
@@ -77,6 +79,7 @@ func _ready():
 	rod.snagged.connect(haul)
 	rod.slipped.connect(got_away)
 	add_child(daylight)
+	add_child(showers)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.away if data.away>0 else data.area)
@@ -479,6 +482,20 @@ func new_hours(everywhere=false):
 	for f in rod.school:
 		if everywhere or (f!=rod.quarry and f.pos.distance_to(rod.stand)>19):rod.roll(f)
 
+# Other fish are keen now. Nothing in the water changes before his eyes.
+func turn_weather():
+	new_hours()
+	if rod.state<=Rod.WAIT and menus.notice<=0 and not menus.is_open():menus.say(Weather.comes(data.weather,data.area))
+	menus.refresh()
+
+# From Settings: as it comes, or always the same.
+func set_sky(kind):
+	data.sky=kind
+	if kind<0:data.spell=0.
+	Weather.pass_time(data,0.,rod.rng)
+	turn_weather()
+	save()
+
 func campfire():
 	if data.chapter<1 or rod.state!=Rod.IDLE:return
 	if data.area!=0:travel(0)
@@ -487,6 +504,7 @@ func campfire():
 func rest(part):
 	data.hour=Daytime.WAKE[part]
 	data.fires+=1
+	if not test and data.sky<0:Weather.roll(data,rod.rng)
 	new_hours(true)
 	menus.indoors=false
 	home()
@@ -866,7 +884,7 @@ func _process(dt):
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
 	else:people.meet(boat.position,angle,hull_size(),0.,false)
 	jolt=move_toward(jolt,0,dt*1.6)
-	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
+	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043*(1.+showers.rock)+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)
 	people.animate(dt)
 	finn.animate(dt,data,boat.position)
@@ -887,7 +905,9 @@ func _process(dt):
 	if not menus.is_open():
 		rod.tick(dt)
 		pass_time(dt)
+		if not test and Weather.pass_time(data,dt,rod.rng):turn_weather()
 	rod.draw(dt)
 	watch_legend()
+	if not hidden:showers.tick(self,dt)
 	daylight.tick(self,dt)
 	menus.tick(dt)

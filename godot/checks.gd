@@ -1302,14 +1302,57 @@ func test_back():
 	game.leaving=0.
 	print("BACK_OK")
 
+# All five kinds come, never the same twice in a row, and each is good for something.
+func test_weather():
+	var Weather=game.Weather
+	var was=data.duplicate(true)
+	var dice=RandomNumberGenerator.new()
+	dice.seed=3
+	var met=[0,0,0,0,0]
+	for n in 400:
+		var before=data.weather
+		Weather.roll(data,dice)
+		met[data.weather]+=1
+		assert(data.weather!=before and data.spell>=Weather.SPELL[0] and data.spell<=Weather.SPELL[1])
+	assert(met.min()>25)
+	data.sky=-1
+	data.spell=1.
+	assert(not Weather.pass_time(data,.5,dice) and Weather.pass_time(data,.6,dice))
+	for kind in 5:
+		game.set_sky(kind)
+		assert(data.weather==kind and not Weather.pass_time(data,9999.,dice) and menus.air.visible==(kind>0))
+		game.showers.tick(game,.1,true)
+		assert(game.showers.drops.visible==(kind in [Weather.RAIN,Weather.STORM]))
+		var keen=0
+		for area in 5:
+			for id in 8:
+				if Fish.likes(area,id)!=kind:continue
+				keen+=1
+				var good=Progress.odds(data,area)[id]
+				data.weather=(kind+1)%5
+				assert(is_equal_approx(good,Progress.odds(data,area)[id]*Weather.KEEN))
+				data.weather=kind
+			for look in [Weather.title,Weather.comes,Weather.words]:assert(look.call(kind,area)!="")
+			assert(ResourceLoader.exists("res://icons/%s.svg"%Weather.icon(kind,area)))
+		assert(keen>=5)
+	menus.tell_weather()
+	data.clear()
+	data.merge(was)
+	game.showers.tick(game,.1,true)
+	assert(game.showers.tint==Color.WHITE and not game.showers.fog.visible)
+	menus.refresh()
+	print("WEATHER_OK")
+
 # Every favour has a picture, a count and a line of help, and the slips lead to the right person.
 func test_favours():
 	var was=data.duplicate(true)
 	data.boat=true
 	data.chapter=5
 	data.open=true
+	game.travel(0)
 	for area in 5:
-		game.travel(area)
+		# The screens only ask which water it is, so there is no need to build each one.
+		data.area=area
 		data.quests=Quests.empty()
 		menus.refresh()
 		assert(menus.slips.get_child_count()==1)
@@ -1326,7 +1369,8 @@ func test_favours():
 			assert(menus.slips.get_child_count()==3)
 			menus.quests()
 			menus.close()
-	data.quests[12]=[0,true,5]
+	data.area=0
+	data.quests[0]=[0,true,3]
 	menus.refresh()
 	menus.slips.get_child(0).pressed.emit()
 	assert(game.visiting==0 or (menus.is_open() and menu.who==0))
@@ -1970,6 +2014,7 @@ func run_tests():
 	test_keeping()
 	test_back()
 	test_favours()
+	test_weather()
 	test_daytime()
 	test_story()
 	test_scrap()
