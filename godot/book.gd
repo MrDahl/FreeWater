@@ -112,6 +112,11 @@ static func text(parent,words,rect,font_size,color,align=HORIZONTAL_ALIGNMENT_CE
 	l.size=rect.size
 	return l
 
+# The back button of the phone.
+func back():
+	if id>=0:turned.emit(area,-1)
+	else:closed.emit()
+
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP

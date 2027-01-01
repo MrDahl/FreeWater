@@ -55,6 +55,7 @@ func _ready():
 		data=Save.read()
 		Quality.load_choice()
 	Engine.max_fps=60
+	get_tree().quit_on_go_back=false
 	add_child(world)
 	add_child(people)
 	world.setup()
@@ -90,6 +91,31 @@ func _ready():
 		if args.has("test"):checks.run_tests.call_deferred()
 		elif args.has("art"):checks.make_art.call_deferred()
 		else:checks.capture.call_deferred()
+
+# The back button, a swipe from the edge, and being put aside for a phone call.
+var leaving=0.
+func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:go_back()
+	elif what==NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not test:save()
+
+# One step back. Out on the water it takes two to leave, and a fish on the line is never lost by a slip of the thumb.
+func go_back():
+	if menus.is_open():
+		leaving=0.
+		if menus.menu.has_method("back"):menus.menu.back()
+		elif menus.menu.has_signal("closed"):menus.menu.closed.emit()
+		else:menus.leave()
+	elif rod.state==Rod.AIM:
+		rod.reset()
+		menus.refresh()
+	elif rod.state!=Rod.IDLE:return
+	elif leaving>0:
+		save()
+		if not test:get_tree().quit()
+	else:
+		leaving=3.
+		menus.say("Everything is saved. Go back once more to leave.")
+		save()
 
 # From Settings. Plants are made again, because there are fewer or simpler ones.
 func set_quality(level):
@@ -628,6 +654,11 @@ func visit(who):
 	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*3.1
 	target=world.land.sail_target(side)
 
+# From the quest screen or the slips at the edge: sail there, or talk if he is there already.
+func call_on(who):
+	if menus.is_open():menus.close()
+	if rod.state==Rod.IDLE and data.boat:visit(who)
+
 # Half the length and half the width of his own boat.
 func hull_size():
 	return [1.35+.1*data.up.boat,.75+.05*data.up.boat]
@@ -649,6 +680,7 @@ func change(key):
 
 func landed(id,weight):
 	var asked=""
+	var favour=""
 	var area=data.area
 	var kind=Fish.info(area,id)
 	var species=kind.name
@@ -670,6 +702,7 @@ func landed(id,weight):
 	for who in Quests.caught(data,area,id,weight):
 		asked=Quests.PEOPLE[area][who].name
 		if Quests.done(data,area,who):asked+=" will be happy"
+		favour="For %s   •   %d of %d"%[Quests.PEOPLE[area][who].name,Quests.have(data,area,who),Quests.need(Quests.current(data,area,who))]
 	people.refresh(data)
 	if Progress.level(data,"worms")>0:
 		data.garden+=1
@@ -696,7 +729,7 @@ func landed(id,weight):
 	elif weight>=kind.max*Fish.TROPHY and before<kind.max*Fish.TROPHY:news="A star in the fish book!"
 	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
 	if asked!="" and news=="":news="For "+asked if not asked.ends_with("happy") else asked+"!"
-	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)
+	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift,favour)
 
 func start_aim():
 	if Progress.is_full(data) and not data.bottom:
@@ -794,6 +827,7 @@ func _unhandled_input(event):
 
 func _process(dt):
 	elapsed+=dt
+	leaving-=dt
 	# Behind a screen that covers everything the world need not be drawn, and reading needs no hurry.
 	var hidden=menus.covers()
 	if get_viewport().disable_3d!=hidden:get_viewport().disable_3d=hidden

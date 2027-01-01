@@ -1240,6 +1240,107 @@ func test_bumping():
 	assert(rammed>20)
 	print("BUMPING_OK")
 
+# A save is never lost, even if the phone dies in the middle of writing it.
+func test_keeping():
+	var file="user://check.save"
+	for end in ["",".new",".old"]:
+		if FileAccess.file_exists(file+end):DirAccess.remove_absolute(file+end)
+	assert(Save.read(file).coins==Save.DEFAULTS.coins)
+	var one=Save.DEFAULTS.duplicate(true)
+	one.boat=true
+	one.coins=111
+	assert(Save.write(one,file) and Save.read(file).coins==111)
+	one.coins=222
+	assert(Save.write(one,file) and Save.read(file).coins==222 and Save.look(file+".old").coins==111)
+	# Cut short, empty, or nonsense: the one before is used.
+	var whole=FileAccess.get_file_as_bytes(file)
+	for broken in [whole.slice(0,whole.size()/2),PackedByteArray(),PackedByteArray([1,2,3,4,5,6,7,8,9,10,11,12,13,14])]:
+		var f=FileAccess.open(file,FileAccess.WRITE)
+		f.store_buffer(broken)
+		f.close()
+		assert(Save.read(file).coins==111)
+	# A broken one never pushes out the good copy.
+	one.coins=333
+	assert(Save.write(one,file) and Save.read(file).coins==333 and Save.look(file+".old").coins==111)
+	# Died between the two renames.
+	DirAccess.rename_absolute(file,file+".new")
+	assert(Save.read(file).coins==333)
+	for end in ["",".new",".old"]:
+		if FileAccess.file_exists(file+end):DirAccess.remove_absolute(file+end)
+	print("KEEPING_OK")
+
+# One step back at a time, and two to leave.
+func test_back():
+	menus.close()
+	for open in [menus.settings,menus.hut,menus.journal,menus.quests,menus.later]:
+		menus.indoors=false
+		open.call()
+		game.go_back()
+		assert(not menus.is_open())
+	menus.hut()
+	menus.shop()
+	game.go_back()
+	assert(menu.get_script()==menus.Hut)
+	menus.close()
+	menus.indoors=false
+	menus.open_book(0,0)
+	game.go_back()
+	assert(menu.get_script()==menus.Book and menu.id==-1)
+	menus.close()
+	menus.show_story("prologue")
+	menu.turn()
+	game.go_back()
+	game.go_back()
+	assert(menu.page==0)
+	menus.close()
+	game.start_aim()
+	assert(rod.state==Rod.AIM)
+	game.go_back()
+	assert(rod.state==Rod.IDLE and game.leaving<=0)
+	game.go_back()
+	assert(game.leaving>0 and menus.note.visible)
+	game.leaving=0.
+	print("BACK_OK")
+
+# Every favour has a picture, a count and a line of help, and the slips lead to the right person.
+func test_favours():
+	var was=data.duplicate(true)
+	data.boat=true
+	data.chapter=5
+	data.open=true
+	for area in 5:
+		game.travel(area)
+		data.quests=Quests.empty()
+		menus.refresh()
+		assert(menus.slips.get_child_count()==1)
+		for step in 2:
+			for who in 3:
+				data.quests[area*3+who]=[step,false,0]
+				menus.talk(who)
+				assert(menu.has_node("Favour"))
+				menu.find_child("Accept",true,false).pressed.emit()
+				menus.close()
+				var quest=Quests.current(data,area,who)
+				assert(menus.Favour.how(quest,area,data)!="")
+			menus.refresh()
+			assert(menus.slips.get_child_count()==3)
+			menus.quests()
+			menus.close()
+	data.quests[12]=[0,true,5]
+	menus.refresh()
+	menus.slips.get_child(0).pressed.emit()
+	assert(game.visiting==0 or (menus.is_open() and menu.who==0))
+	menus.close()
+	game.visiting=-1
+	game.travel(0)
+	data.clear()
+	data.merge(was)
+	game.loaded_area=-1
+	game.travel(was.area)
+	game.apply_gear()
+	menus.refresh()
+	print("FAVOURS_OK")
+
 # The button in Settings: everything at its best, far out, and nothing lost.
 func test_shortcut():
 	var was=data.duplicate(true)
@@ -1866,6 +1967,9 @@ func run_tests():
 	test_people()
 	test_bumping()
 	test_shortcut()
+	test_keeping()
+	test_back()
+	test_favours()
 	test_daytime()
 	test_story()
 	test_scrap()

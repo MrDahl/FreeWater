@@ -44,6 +44,12 @@ func show_page():
 	while page-n>0 and Story.pages(id)[page-n-1][0]==Story.pages(id)[page][0]:n+=1
 	picture.show_set(Story.pages(id)[page][0],n)
 
+# The back button of the phone.
+func back():
+	if page>0:
+		page-=1
+		show_page()
+
 func turn():
 	if page+1<Story.pages(id).size():
 		page+=1
