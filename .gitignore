@@ -20,3 +20,4 @@ assets/
 .godot/
 *.uid
 *.apk.idsig
+__pycache__/

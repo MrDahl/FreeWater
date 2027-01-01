@@ -52,6 +52,7 @@ func _process(dt):
 func _gui_input(event):
 	if age>.5 and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		accept_event()
+		Style.tap()
 		closed.emit()
 
 func _unhandled_key_input(event):

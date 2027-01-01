@@ -18,6 +18,7 @@ const QuestLog=preload("res://quest_log.gd")
 const Quests=preload("res://quests.gd")
 const Favour=preload("res://favour.gd")
 const Face=preload("res://people_art.gd")
+const Sound=preload("res://sound.gd")
 const Weather=preload("res://weather.gd")
 const Talk=preload("res://talk.gd")
 const Campfire=preload("res://campfire.gd")
@@ -447,6 +448,7 @@ func show_catch(area,id,weight,news,price,wood=0,favour=""):
 func settings(sure=false,bosses=false):
 	indoors=false
 	var b=panel("Settings",600)
+	setting(b,"Sound and music","",sounds,true).name="Sound"
 	setting(b,"Graphics",Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings()).name="Graphics"
 	setting(b,"Show speed","On" if Quality.meter else "Off",func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
 	setting(b,"Time of day","Passes" if data.passing else "Stands still",func():data.passing=not data.passing;game.save();settings())
@@ -460,6 +462,63 @@ func settings(sure=false,bosses=false):
 	else:setting(b,"Upgrade everything" if data.journal.has("Cthulhu") else "Upgrade all, meet bosses","",settings.bind(false,true)).name="Bosses"
 	if sure:setting(b,"Tap again to erase it all","",game.new_story,true)
 	else:setting(b,"Start a new story","",settings.bind(true))
+
+# Three sliders, each with its own switch. What he hears while he moves one is what he gets.
+func sounds():
+	indoors=false
+	var b=panel("Sound and music",440)
+	b.columns=1
+	for k in Sound.KINDS:sound_row(b,k)
+
+func sound_row(box,kind):
+	var row=Control.new()
+	row.name=kind
+	row.custom_minimum_size=Vector2(768,92)
+	box.add_child(row)
+	Book.paper(row,Rect2(0,0,768,92),16,Color("fffaf0"))
+	Book.name_of(row,kind,Rect2(20,10,190,36),24,Style.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	var about=Book.text(row,"",Rect2(20,44,210,40),14,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	about.custom_minimum_size=Vector2(210,40)
+	about.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	about.text=Sound.ABOUT[Sound.KINDS.find(kind)]
+	about.size=Vector2(210,40)
+	var bar=HSlider.new()
+	bar.name="Level"
+	bar.min_value=0
+	bar.max_value=100
+	bar.step=1
+	bar.value=Sound.level[kind]*100
+	row.add_child(bar)
+	bar.position=Vector2(246,16)
+	bar.size=Vector2(300,60)
+	for part in [["slider","d9c89a"],["grabber_area","3e7a72"],["grabber_area_highlight","3e7a72"]]:
+		var s=Style.flat(part[1],9)
+		s.content_margin_top=9
+		s.content_margin_bottom=9
+		bar.add_theme_stylebox_override(part[0],s)
+	for part in ["grabber","grabber_highlight","grabber_disabled"]:bar.add_theme_icon_override(part,Style.icon("knob"))
+	var number=Book.text(row,"",Rect2(560,28,66,36),20,Style.INK)
+	var switch=Style.button(row,"",func():
+		Sound.on[kind]=not Sound.on[kind]
+		if Sound.on[kind] and Sound.level[kind]<.05:bar.value=50)
+	switch.name="Switch"
+	switch.custom_minimum_size=Vector2.ZERO
+	switch.position=Vector2(638,18)
+	switch.size=Vector2(112,56)
+	var show=func():
+		Sound.apply()
+		Sound.save_choice()
+		number.text="%d%%"%roundi(Sound.level[kind]*100)
+		switch.text="On" if Sound.on[kind] else "Off"
+		Style.dress(switch,"gold" if Sound.on[kind] else "off")
+		bar.modulate.a=1. if Sound.on[kind] else .45
+	switch.pressed.connect(show)
+	bar.value_changed.connect(func(v):
+		Sound.level[kind]=v/100.
+		Sound.on[kind]=v>0
+		show.call())
+	if kind=="Sounds":bar.drag_ended.connect(func(_moved):game.sound.play("got",0.,0.))
+	show.call()
 
 func later():
 	var b=panel("Start at a later chapter",430)

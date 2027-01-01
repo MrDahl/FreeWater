@@ -8,6 +8,7 @@ signal changed
 signal bait_taken
 signal bumped(weight)
 signal snagged
+signal heard(name)
 signal slipped # A legend got away in the fight
 
 const Fish = preload("res://fish.gd")
@@ -216,6 +217,7 @@ func drop_boss():
 	if diving != null: diving.queue_free()
 	diving = boss.model
 	diving.want = 0.0
+	if diving.up > .3: heard.emit("plunge")
 	boss.node.queue_free()
 	boss = null
 
@@ -234,6 +236,7 @@ func draw_boss(dt):
 	var fighting = boss == quarry and state in [FIGHT, LAND]
 	if fighting and model.want == 0:
 		splash(boss.pos, 16)
+		heard.emit(["up_whale", "up_kraken", "up_sleeper"][boss.id - 5])
 		buzz(260)
 	model.want = 1.0 if fighting else 0.0
 	model.fury = move_toward(model.fury, (1.0 if running else .35) if fighting and state == FIGHT else 0.0, dt * 2)
@@ -355,6 +358,7 @@ func hook():
 
 func lose(text, line_in):
 	message.emit(text)
+	if state == FIGHT: heard.emit("snap" if text.begins_with("Snap") else "lost")
 	var legend = quarry != null and quarry.has("boss") and state == FIGHT
 	if quarry:
 		quarry.shy = 6.0

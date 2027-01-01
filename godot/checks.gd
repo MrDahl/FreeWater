@@ -1343,6 +1343,87 @@ func test_weather():
 	menus.refresh()
 	print("WEATHER_OK")
 
+# Every place, screen and event has its sound, and the file is there.
+func test_sound():
+	var sound=game.sound
+	var Sound=menus.Sound
+	var was=data.duplicate(true)
+	var there=func(name):return ResourceLoader.exists("res://sound/%s.ogg"%name)
+	data.sky=0
+	data.weather=0
+	data.hour=12.
+	for area in 5:
+		data.area=area
+		for hour in [12.,23.]:
+			data.hour=hour
+			for kind in 5:
+				data.weather=kind
+				assert(there.call("music_"+sound.wanted(game)))
+				assert(not sound.nature(game).is_empty())
+				for air in sound.nature(game):assert(there.call("air_"+air))
+				for who in sound.callers(data):assert(there.call(who))
+	data.area=was.area
+	# Every page of the story
+	for id in Story.SCENES:
+		menus.show_story(id)
+		for page in Story.pages(id).size():
+			menu.page=page
+			assert(there.call("music_"+sound.wanted(game)))
+			assert(sound.PICTURES.has(sound.picture(menu)))
+			for air in sound.nature(game):assert(there.call("air_"+air))
+		menus.close()
+	# The dance begins with the bite, and never before
+	data.hour=12.
+	for id in 3:
+		rod.call_boss(5+id)
+		assert(sound.wanted(game)=="")
+		rod.quarry=rod.boss
+		rod.state=Rod.FIGHT
+		assert(sound.wanted(game)==sound.LEGENDS[id] and there.call("music_"+sound.LEGENDS[id]) and there.call("music_%s_wild"%sound.LEGENDS[id]) and there.call(sound.RISE[id]))
+		rod.running=false
+		rod.tension=.1
+		var calm=sound.watch_rod(rod,false,.1)
+		rod.running=true
+		rod.tension=.95
+		assert(sound.watch_rod(rod,false,.1)>.9 and calm<.2)
+		rod.boss.model.queue_free()
+		rod.boss.node.queue_free()
+		rod.boss=null
+		rod.reset()
+	for name in sound.FANFARES.keys()+["got","lost","snap","bump","wood","clank","coins","hammer","ping","notch","latch","page","tap","cast","plop","nibble","bite","splash","plunge","reel","run","creak","thunder1","thunder2"]:assert(there.call(name))
+	# Buttons are heard, and the switches do what they say
+	var before=sound.heard.get("tap",0)
+	menus.sounds()
+	var kept=[Sound.level.duplicate(),Sound.on.duplicate()]
+	for kind in Sound.KINDS:
+		var row=menu.find_child(kind,true,false)
+		var bus=AudioServer.get_bus_index(kind)
+		assert(bus>0)
+		row.get_node("Level").value=40
+		assert(is_equal_approx(Sound.level[kind],.4) and not AudioServer.is_bus_mute(bus))
+		var half=AudioServer.get_bus_volume_db(bus)
+		row.get_node("Level").value=90
+		assert(AudioServer.get_bus_volume_db(bus)>half)
+		row.get_node("Switch").pressed.emit()
+		assert(AudioServer.is_bus_mute(bus))
+		row.get_node("Switch").pressed.emit()
+		assert(not AudioServer.is_bus_mute(bus) and is_equal_approx(Sound.level[kind],.9))
+		row.get_node("Level").value=0
+		assert(AudioServer.is_bus_mute(bus))
+	assert(sound.heard.tap==before+6)
+	Sound.load_choice()
+	assert(Sound.level.Music==0. and not Sound.on.Music)
+	Sound.level=kept[0]
+	Sound.on=kept[1]
+	Sound.apply()
+	Sound.save_choice()
+	menus.close()
+	data.clear()
+	data.merge(was)
+	game.apply_gear()
+	menus.refresh()
+	print("SOUND_OK")
+
 # Every favour has a picture, a count and a line of help, and the slips lead to the right person.
 func test_favours():
 	var was=data.duplicate(true)
@@ -2015,6 +2096,7 @@ func run_tests():
 	test_back()
 	test_favours()
 	test_weather()
+	test_sound()
 	test_daytime()
 	test_story()
 	test_scrap()

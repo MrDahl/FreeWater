@@ -28,6 +28,8 @@ var steering=-1. # Seconds the finger has been held on the water, or -1
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
 var life=preload("res://life.gd").new()
+var sound=preload("res://sound.gd").new()
+var sailing=false # The boat is on its way
 var showers=preload("res://showers.gd").new()
 var finn=preload("res://finn.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
@@ -80,6 +82,11 @@ func _ready():
 	rod.slipped.connect(got_away)
 	add_child(daylight)
 	add_child(showers)
+	sound.load_choice()
+	sound.silent=test
+	add_child(sound)
+	rod.heard.connect(sound.play)
+	showers.flashed.connect(sound.thunder)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.away if data.away>0 else data.area)
@@ -185,6 +192,7 @@ func take_rod(i):
 	if not data.rods.has(i):
 		if data.coins<Gear.RODS[i].price:return
 		data.coins-=Gear.RODS[i].price
+		sound.play("coins")
 		data.rods.append(i)
 		data.wear=0.
 	data.rod=i
@@ -195,6 +203,7 @@ func take_rod(i):
 func swap_rod():
 	if rod.state!=Rod.IDLE or not Progress.finds_scrap(data):return
 	data.bottom=not data.bottom
+	sound.play("latch")
 	apply_gear()
 	menus.say("The bottom rod. Cast, let it sink, and hold to drag." if data.bottom else "Back to the fishing rod.")
 	save()
@@ -218,6 +227,7 @@ func take_bait(i):
 func buy_bait(i):
 	if i==0 or data.coins<Gear.BAITS[i].price:return
 	data.coins-=Gear.BAITS[i].price
+	sound.play("coins")
 	data.baits[i]+=Gear.BAITS[i].pack
 	data.bait=i
 	apply_gear()
@@ -240,6 +250,7 @@ func home():
 	save()
 
 func tell_mended():
+	if mended:sound.play("hammer",-6.)
 	if mended:menus.say("Finn mended your rod. Good as new!")
 	mended=false
 
@@ -256,6 +267,7 @@ func sit_down():
 	if not can_sit():return
 	target=boat.position
 	rod.sit(true)
+	sound.play("latch")
 	menus.refresh()
 
 func board():
@@ -264,6 +276,7 @@ func board():
 		menus.say("Catch %d fish from the pier, and Finn lends you his boat."%PIER_FISH)
 		return false
 	rod.sit(false)
+	sound.play("latch")
 	menus.refresh()
 	return true
 
@@ -325,6 +338,7 @@ func bump(weight):
 	var harm=Progress.bump(data,weight)
 	if harm<=0:return
 	jolt=clampf(harm*9,.25,1)
+	sound.play("bump",-4.)
 	data.hull=minf(1,data.hull+harm)
 	fittings.fit(data)
 	if sinking():
@@ -334,6 +348,7 @@ func bump(weight):
 # He ran into somebody.
 func knock(who):
 	jolt=.7
+	sound.play("bump")
 	data.hull=minf(1,data.hull+Progress.KNOCK)
 	fittings.fit(data)
 	rod.ripple((boat.position+people.spots[who])*.5,2.2)
@@ -346,6 +361,7 @@ func patch():
 	if cost[0]==0:return
 	data.coins-=cost[1]
 	data.wood-=cost[2]
+	sound.play("hammer")
 	data.hull=0. if cost[0]==cost[3] else data.hull-cost[0]/100.
 	fittings.fit(data)
 	save()
@@ -355,6 +371,7 @@ func haul():
 	var i=Scrap.find(data,data.area,rod.rng,Progress.wanted(data))
 	data.scrap[i]+=1
 	data.cleaned+=1
+	sound.play("clank")
 	save()
 	people.refresh(data)
 	menus.show_scrap(i,data.scrap[i])
@@ -369,6 +386,7 @@ func be_thanked():
 	for step in Scrap.THANKS:
 		if data.cleaned>=step[0] and not data.seen.has(step[1]):
 			data.coins+=step[2]
+			sound.play("done")
 			tell(step[1])
 			return
 
@@ -427,6 +445,7 @@ func ping():
 		apply_gear()
 		rod.call_boss(Progress.next_legend(data))
 		save()
+		sound.play("answer",0.,0.)
 		rod.buzz(200)
 		menus.say("Ping...   ...   something enormous answers.")
 		return
@@ -435,6 +454,7 @@ func ping():
 	if up==null:
 		menus.say("Only an echo. Try a little farther out.")
 		return
+	sound.play("ping",0.,0.)
 	data.ping=0
 	data.bottom=false # This is one for the other rod
 	apply_gear()
@@ -514,6 +534,7 @@ func rest(part):
 func begin_chapter():
 	if not Progress.ready(data):return
 	data.chapter+=1
+	sound.play("chapter",0.,0.)
 	save()
 	tell("ch%d"%data.chapter,func():
 		travel(data.chapter-1)
@@ -620,11 +641,13 @@ func sell(total):
 	if data.bag.is_empty():return
 	data.bag.clear()
 	data.coins+=total
+	sound.play("coins")
 	save()
 	menus.hut("Sold for %s coins"%Gear.coins(total))
 
 func upgrade(key):
 	if not Progress.buy(data,key):return
+	sound.play("hammer",0.,.02)
 	apply_gear()
 	if data.area==0 and key in ["work","light","hut"]:
 		world.rebuild(0,data.levels,data.up.hut)
@@ -635,12 +658,14 @@ func upgrade(key):
 
 func accept_quest(area,who):
 	Quests.accept(data,area,who)
+	sound.play("notch")
 	apply_gear()
 	save()
 	people.refresh(data)
 
 func deliver_quest(area,who):
 	var piece=Quests.deliver(data,area,who)
+	sound.play("done",0.,0.)
 	apply_gear()
 	save()
 	people.refresh(data)
@@ -655,6 +680,7 @@ func after_talk(area,who,look):
 	else:go_on.call()
 
 func piece_placed(area):
+	sound.play("star" if Quests.complete(data,area) else "notch",0.,0.)
 	apply_gear()
 	save()
 	if area==Progress.SEA and Quests.complete(data,area) and data.chapter<Progress.DONE:
@@ -685,6 +711,7 @@ func scan():
 	var mark=people.mark_near(boat.position,data)
 	if mark<0 or rod.seated or Progress.level(data,"sonar")==0:return
 	Quests.scan(data,data.area,mark)
+	sound.play("ping",0.,0.)
 	rod.ripple(boat.position,7.)
 	save()
 	people.refresh(data)
@@ -746,6 +773,7 @@ func landed(id,weight):
 	if giant:news="A legend of the sea!"
 	elif weight>=kind.max*Fish.TROPHY and before<kind.max*Fish.TROPHY:news="A star in the fish book!"
 	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
+	sound.play("legend" if giant else "star" if news.begins_with("A star") else "new" if fresh else "got",0.,0.)
 	if asked!="" and news=="":news="For "+asked if not asked.ends_with("happy") else asked+"!"
 	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift,favour)
 
@@ -771,6 +799,7 @@ func collect(obj):
 	if amount==0:return
 	obj.hide()
 	data.wood+=amount
+	sound.play("wood")
 	menus.say("+%d wood"%amount)
 	save()
 
@@ -910,4 +939,6 @@ func _process(dt):
 	watch_legend()
 	if not hidden:showers.tick(self,dt)
 	daylight.tick(self,dt)
+	sailing=moving
 	menus.tick(dt)
+	sound.tick(self,dt)

@@ -9,7 +9,7 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 - The story leads. New features should fit [the story](godot/story.gd) and the road in `godot/progress.gd`: a hut to come home to, five chapters, and an ending. Rewarding, never a grind.
 - No gems, ads, accounts, purchases or internet permission.
 - Inspired by the fishing genre, never copied: names, characters, monsters, text, art, sound and maps are our own.
-- Sound and music wait until the finishing touches. The game stays in English.
+- All sound and music is made for the game by `tools/sound/`. No samples, recordings or tunes from elsewhere, and no spoken words. The game stays in English.
 - In-game text, code and documentation are in English. Marc is Danish, so talk to him in Danish.
 
 ## Every task
@@ -30,6 +30,7 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 | Screens | `menus.gd`, `gauge.gd`, `book.gd`, `catch_card.gd`, `shop.gd`, `hut.gd`, `upgrades.gd`, `map.gd`, `quest_log.gd`, `talk.gd`, `campfire.gd`, `story_card.gd` |
 | Words and pictures | `story.gd`, `stage.gd` (the 3D theatre: camera, lens), `sets.gd` (what stands in each scene, the hut from the inside and the small map), `fish_art.gd`, `fish_picture.gd`, `monster_art.gd`, `scrap_art.gd`, `people_art.gd`, `map_art.gd`, `title.gd`, `brand/` (icon and splash) |
 | Weather | `weather.gd` (rules), `showers.gd` (rain, snow, fog, lightning over the picture). Which fish likes what is `LIKES` in `fish.gd` |
+| Sound and music | `sound.gd` decides what is heard. The rest of the game only says `sound.play("plop")`. The files in `sound/` are made by `tools/sound/`, never by hand and never from elsewhere |
 | Favours in pictures | `favour.gd`, used by `talk.gd`, `quest_log.gd` and the slips in `menus.gd` |
 | Tests | `checks.gd`, `lake_checks.gd`, `legend_checks.gd` |
 
