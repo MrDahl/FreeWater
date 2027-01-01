@@ -16,6 +16,9 @@ const Scrap=preload("res://scrap.gd")
 const ScrapArt=preload("res://scrap_art.gd")
 const QuestLog=preload("res://quest_log.gd")
 const Quests=preload("res://quests.gd")
+const Favour=preload("res://favour.gd")
+const Face=preload("res://people_art.gd")
+const Weather=preload("res://weather.gd")
 const Talk=preload("res://talk.gd")
 const Campfire=preload("res://campfire.gd")
 const Daytime=preload("res://daytime.gd")
@@ -34,6 +37,7 @@ var count=0
 var since=0.
 var worst=0.
 var hours
+var air # The weather, when there is any
 var note
 var cast
 var seat
@@ -41,6 +45,8 @@ var sonar
 var log_button
 var find
 var find_time=0.
+var slips # What people are waiting for, in pictures
+var shown=[]
 var bottom
 var lure # His bait. Tap for the next kind he has
 var home
@@ -94,8 +100,18 @@ func setup(harbor):
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.add_theme_constant_override("separation",10)
 	hours=Style.tool(right,"Day","day",func():say(Daytime.ARRIVE[Daytime.part(data.hour)]),76)
+	air=Style.tool(right,"Rain","rain",tell_weather,86)
 	Style.tool(right,"Settings","gear",settings,84)
-	right.position=Vector2(hud.size.x-44-170,17)
+	right.alignment=BoxContainer.ALIGNMENT_END
+	right.position=Vector2(hud.size.x-44-276,17)
+	right.size.x=276
+	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	slips=VBoxContainer.new()
+	slips.add_theme_constant_override("separation",8)
+	slips.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.add_child(slips)
+	slips.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	slips.position=Vector2(hud.size.x-44-172,112)
 	speed=Style.label(self,"",17)
 	speed.position=Vector2(hud.size.x/2-90,hud.size.y-40)
 	bottom=HBoxContainer.new()
@@ -163,6 +179,9 @@ func refresh():
 	var part=Daytime.part(data.hour)
 	hours.text=["Dawn","Day","Dusk","Night"][part]
 	hours.icon=Style.icon(["dawn","day","dusk","night"][part])
+	air.visible=data.weather!=Weather.CLEAR
+	air.text=Weather.title(data.weather,data.area)
+	air.icon=Style.icon(Weather.icon(data.weather,data.area))
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	if rod.bottom and rod.state==Rod.WAIT:cast.text="Drag"
@@ -171,17 +190,69 @@ func refresh():
 	var busy=rod.state!=Rod.IDLE
 	bottom.visible=not busy
 	right.visible=not busy
+	show_slips()
 	sonar.visible=Progress.level(data,"sonar")>0 and not rod.seated
 	log_button.visible=data.chapter>0
 	show_sonar()
 	show_seat()
 	gauge.visible=rod.state==Rod.FIGHT
 
+# Who likes this weather, of the fish he knows.
+func tell_weather():
+	var keen=[]
+	for id in 8:
+		var fish=Fish.info(data.area,id).name
+		if Fish.likes(data.area,id)==data.weather and data.journal.has(fish):keen.append(fish)
+	say("%s.   %s"%[Weather.title(data.weather,data.area),"Keen now: "+", ".join(keen) if not keen.is_empty() else "Somebody down there likes it"])
+
 # The line that says what to do next. Far out at sea it changes as he sails.
 func guide():
 	var legend=game.legend_hint()
 	hint.text=Scrap.cleaning(data) if rod.bottom else (legend if legend!="" and not Progress.is_full(data) else Progress.hint(data))
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
+
+# At the edge of the water: each thing he has promised, with a picture and a count.
+# A tap shows more. When it is done, a tap sails him over with it.
+func show_slips():
+	slips.visible=rod.state==Rod.IDLE and not is_instance_valid(find)
+	var area=data.area
+	var now=[area]
+	var idle=-1
+	for who in 3:
+		if Quests.active(data,area,who):now.append([who,mini(Quests.have(data,area,who),Quests.need(Quests.current(data,area,who)))])
+		elif idle<0 and Quests.current(data,area,who)!=null:idle=who
+	# Nobody is waiting: show who has something to ask.
+	if now.size()==1 and idle>=0 and data.boat and data.chapter>0:now.append([idle,-1])
+	if now==shown:return
+	shown=now
+	for old in slips.get_children():
+		slips.remove_child(old)
+		old.queue_free()
+	for q in now.slice(1):
+		var who=q[0]
+		var someone=Quests.PEOPLE[area][who]
+		var quest=Quests.current(data,area,who)
+		var done=q[1]>=Quests.need(quest)
+		var b=Style.button(slips,"",game.call_on.bind(who) if done or q[1]<0 else quests)
+		b.name="Slip%d"%who
+		b.custom_minimum_size=Vector2(172,68)
+		Style.dress(b,"gold" if done else "cream",18)
+		if q[1]<0:
+			var face=Control.new()
+			face.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			face.clip_contents=true
+			b.add_child(face)
+			face.position=Vector2(8,4)
+			face.size=Vector2(58,58)
+			face.draw.connect(func():Face.paint(face,someone.face,Rect2(Vector2.ZERO,face.size)))
+			Book.name_of(b,someone.name.split(" ")[-1],Rect2(72,6,96,28),18,Style.INK,HORIZONTAL_ALIGNMENT_LEFT)
+			Book.text(b,"needs help",Rect2(72,32,96,24),15,Book.RUST,HORIZONTAL_ALIGNMENT_LEFT)
+			continue
+		Favour.picture(b,quest,area,Rect2(10,6,74,50))
+		if done:Book.text(b,"Tell\n"+someone.name.split(" ")[-1],Rect2(90,4,78,54),16,Color("3d2a10"),HORIZONTAL_ALIGNMENT_LEFT)
+		else:
+			Book.name_of(b,"%d/%d"%[q[1],Quests.need(quest)],Rect2(90,4,78,32 if quest.has("kg") else 54),22,Style.INK,HORIZONTAL_ALIGNMENT_LEFT)
+			if quest.has("kg"):Book.text(b,"over %s kg"%String.num(quest.kg,1).trim_suffix(".0"),Rect2(90,32,80,24),14,Book.RUST,HORIZONTAL_ALIGNMENT_LEFT)
 
 # A red dot: there is something to do here.
 func mark(b,on):
@@ -223,8 +294,13 @@ func show_scrap(id,count):
 	words.custom_minimum_size=Vector2(290,50)
 	words.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	words.text=Scrap.ITEMS[id].note
+	for who in 3:
+		if not Quests.active(data,data.area,who):continue
+		var quest=Quests.current(data,data.area,who)
+		if quest.kind=="scrap" and quest.id==id:words.text="For %s   •   %d of %d"%[Quests.PEOPLE[data.area][who].name,mini(count,quest.n),quest.n]
 	words.size=Vector2(290,50)
 	find_time=3.6
+	show_slips()
 
 func say(msg):
 	note.text=msg
@@ -358,21 +434,23 @@ func open_book(area,id=-1):
 	add_child(menu)
 
 # Shows the fish that was just landed. The game waits until it is put away.
-func show_catch(area,id,weight,news,price,wood=0):
+func show_catch(area,id,weight,news,price,wood=0,favour=""):
 	close()
 	hud.hide()
 	menu=Catch.new()
 	menu.wood=wood
+	menu.favour=favour
 	menu.set_catch(area,id,weight,news,price)
 	menu.closed.connect(func():close();game.put_away())
 	add_child(menu)
 
 func settings(sure=false,bosses=false):
 	indoors=false
-	var b=panel("Settings")
+	var b=panel("Settings",600)
 	setting(b,"Graphics",Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings()).name="Graphics"
 	setting(b,"Show speed","On" if Quality.meter else "Off",func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
 	setting(b,"Time of day","Passes" if data.passing else "Stands still",func():data.passing=not data.passing;game.save();settings())
+	setting(b,"Weather","Changes" if data.sky<0 else Weather.NAMES[data.sky],func():game.set_sky(data.sky+1 if data.sky<4 else -1);settings()).name="Weather"
 	setting(b,"Steady boat","On" if game.calm else "Off",func():game.calm=not game.calm;settings())
 	setting(b,"Sale multiplier","×%d"%data.rate,game.change.bind("rate"))
 	setting(b,"All waters open","On" if data.open else "Off",func():data.open=not data.open;game.save();settings())
@@ -402,7 +480,7 @@ func on_cast(pos):
 	return cast.visible and cast.get_global_rect().has_point(pos)
 
 func on_hud(pos):
-	return bottom.get_global_rect().has_point(pos) or right.get_global_rect().has_point(pos) or (seat.visible and seat.get_global_rect().has_point(pos))
+	return (slips.visible and slips.get_global_rect().has_point(pos)) or bottom.get_global_rect().has_point(pos) or right.get_global_rect().has_point(pos) or (seat.visible and seat.get_global_rect().has_point(pos))
 
 func tick(dt):
 	speed.visible=Quality.meter
@@ -418,7 +496,9 @@ func tick(dt):
 	notice-=dt
 	if notice<0:note.visible=false
 	find_time-=dt
-	if find_time<0 and is_instance_valid(find):find.queue_free()
+	if find_time<0 and is_instance_valid(find):
+		find.free()
+		show_slips()
 	show_seat()
 	show_sonar()
 	if gauge.visible:

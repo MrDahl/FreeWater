@@ -53,6 +53,7 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 | review | An icon, a title picture with everybody in it, and a button that makes everything ready for the legends | The icon is easy to spot on his phone, and one button leads to the first boss |
 | review | Each legend is met once, and after the ending a hunt for a giant of every kind | The book shows best, biggest and stars, and no legend comes back |
 | review | People sit on the logs, and hands hold what they carry, Cthulhu with his mug too | Nobody floats, and nothing hangs in the air |
+| review | Favours in pictures, saves that survive a dead battery, a back button that goes back, and random weather | Somebody who does not read the text knows what to do, and the phone never closes the game by accident |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later

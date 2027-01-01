@@ -5,7 +5,7 @@ const Quests=preload("res://quests.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
 const Face=preload("res://people_art.gd")
-const Gear=preload("res://gear.gd")
+const Favour=preload("res://favour.gd")
 var game
 var data
 var area=0
@@ -57,11 +57,7 @@ func fill():
 		button("Sail on",Rect2(290,212,180,58),func():game.after_talk(area,who,false),true).name="On"
 		return
 	var active=Quests.active(data,area,who)
-	var facts=Quests.task(quest,area)
-	if active or quest.kind in ["scrap","wood"]:facts+="   •   %d of %d"%[mini(Quests.have(data,area,who),Quests.need(quest)),Quests.need(quest)]
-	if quest.kind=="scan" and data.up.get("sonar",0)==0:facts+="   •   Build a sonar first"
-	var side=Book.text(box,"%s\n%s coins and a piece of the map"%[facts,Gear.coins(quest.coins)],Rect2(690,206,330,68),16,Book.RUST)
-	side.custom_minimum_size=Vector2.ZERO
+	Favour.card(self,data,area,who,Rect2(box.position+Vector2(box.size.x-520,-196),Vector2(520,184)))
 	if not active:
 		button("I will help",Rect2(290,212,200,58),func():game.accept_quest(area,who);fill(),true).name="Accept"
 		button("Not now",Rect2(500,212,170,58),func():closed.emit()).name="On"
@@ -69,6 +65,11 @@ func fill():
 		button("Here you are",Rect2(290,212,240,58),deliver,true).name="Deliver"
 	else:
 		button("I am on it",Rect2(290,212,200,58),func():closed.emit(),true).name="On"
+
+# The back button of the phone.
+func back():
+	if given>=0:game.after_talk(area,who,false)
+	else:closed.emit()
 
 func deliver():
 	thanks=Quests.current(data,area,who).thanks

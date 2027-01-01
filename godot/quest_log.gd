@@ -7,6 +7,7 @@ const Progress=preload("res://progress.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
 const Face=preload("res://people_art.gd")
+const Favour=preload("res://favour.gd")
 const MapArt=preload("res://map_art.gd")
 const SCALE=.9
 const CELL=Vector2(240,240)
@@ -173,23 +174,40 @@ func person(page,who,rect):
 	face.position=Vector2(8,8)
 	face.size=Vector2(112,rect.size.y-10)
 	face.draw.connect(func():Face.paint(face,someone.face,Rect2(Vector2.ZERO,face.size)))
-	Book.name_of(p,someone.name,Rect2(128,10,246,32),23,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(p,someone.who,Rect2(128,40,246,24),15,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.name_of(p,someone.name,Rect2(128,8,246,30),22,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var quest=Quests.current(data,area,who)
-	var words="Both favours done. Thank you!"
-	var tone=Color("4f7347")
-	if quest!=null and not Quests.active(data,area,who):
-		words="Has something to ask you."
-		tone=Book.RUST
-	elif quest!=null:
-		var have=mini(Quests.have(data,area,who),Quests.need(quest))
-		words=Quests.task(quest,area)+"\n"+("Done! Sail over and tell." if Quests.done(data,area,who) else "%d of %d"%[have,Quests.need(quest)])
-		if not Quests.done(data,area,who):tone=Book.INK
-	var note=Book.text(p,"",Rect2(128,72,246,60),18,tone,HORIZONTAL_ALIGNMENT_LEFT)
-	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	note.custom_minimum_size=Vector2(246,60)
-	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	note.text=words
-	note.size=Vector2(246,60)
-	var step=Quests.state(data,area,who)[0]
-	Book.text(p,"%d of 2 map pieces"%step,Rect2(128,rect.size.y-32,246,24),15,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	if quest==null or not Quests.active(data,area,who):
+		Book.text(p,someone.who,Rect2(128,36,246,24),15,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+		Book.text(p,"Both favours done. Thank you!" if quest==null else "Wants to ask you something.",Rect2(128,66,246,30),17,Color("4f7347") if quest==null else Book.RUST,HORIZONTAL_ALIGNMENT_LEFT)
+		if quest!=null and area==data.area and data.boat:visit(p,who,"Sail over",Rect2(128,104,150,50))
+		return
+	# A picture, a count, and a word about how.
+	var need=Quests.need(quest)
+	var have=mini(Quests.have(data,area,who),need)
+	var done=Quests.done(data,area,who)
+	Book.paper(p,Rect2(128,42,104,72),12,Color("dcebe4"))
+	Favour.picture(p,quest,area,Rect2(133,46,94,62))
+	var title=Book.text(p,"",Rect2(242,40,134,46),16,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	title.custom_minimum_size=Vector2(134,46)
+	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	title.text=Quests.task(quest,area)
+	title.size=Vector2(134,46)
+	Favour.count(p,have,need,Rect2(242,90,74 if need>5 else 130,22))
+	if need>5:Book.text(p,"%d/%d"%[have,need],Rect2(322,88,54,26),16,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	if done and area==data.area:visit(p,who,"Sail over and tell",Rect2(128,120,240,40))
+	else:
+		var help=Book.text(p,"",Rect2(128,118,246,42),14,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+		help.custom_minimum_size=Vector2(246,42)
+		help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		help.text="Done! Sail over and tell." if done else Favour.how(quest,area,data)
+		help.size=Vector2(246,42)
+
+func visit(p,who,words,rect):
+	var b=Style.button(p,words,func():
+		closed.emit()
+		game.call_on(who),true)
+	b.name="Visit%d"%who
+	b.custom_minimum_size=Vector2.ZERO
+	b.add_theme_font_size_override("font_size",17)
+	b.position=rect.position
+	b.size=rect.size

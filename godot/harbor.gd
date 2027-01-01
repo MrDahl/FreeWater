@@ -1,6 +1,7 @@
 extends Node3D
 # The game itself: sailing, input, progress and prices. It ties the other scripts together.
 const Fish=preload("res://fish.gd")
+const Weather=preload("res://weather.gd")
 const Rod=preload("res://rod.gd")
 const World=preload("res://world.gd")
 const Menus=preload("res://menus.gd")
@@ -27,6 +28,7 @@ var steering=-1. # Seconds the finger has been held on the water, or -1
 var rod=Rod.new()
 var daylight=preload("res://daylight.gd").new()
 var life=preload("res://life.gd").new()
+var showers=preload("res://showers.gd").new()
 var finn=preload("res://finn.gd").new()
 var fittings=preload("res://boat_fittings.gd").new()
 var menus=Menus.new()
@@ -55,6 +57,7 @@ func _ready():
 		data=Save.read()
 		Quality.load_choice()
 	Engine.max_fps=60
+	get_tree().quit_on_go_back=false
 	add_child(world)
 	add_child(people)
 	world.setup()
@@ -76,6 +79,7 @@ func _ready():
 	rod.snagged.connect(haul)
 	rod.slipped.connect(got_away)
 	add_child(daylight)
+	add_child(showers)
 	add_child(menus)
 	menus.setup(self)
 	travel(data.away if data.away>0 else data.area)
@@ -90,6 +94,31 @@ func _ready():
 		if args.has("test"):checks.run_tests.call_deferred()
 		elif args.has("art"):checks.make_art.call_deferred()
 		else:checks.capture.call_deferred()
+
+# The back button, a swipe from the edge, and being put aside for a phone call.
+var leaving=0.
+func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:go_back()
+	elif what==NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not test:save()
+
+# One step back. Out on the water it takes two to leave, and a fish on the line is never lost by a slip of the thumb.
+func go_back():
+	if menus.is_open():
+		leaving=0.
+		if menus.menu.has_method("back"):menus.menu.back()
+		elif menus.menu.has_signal("closed"):menus.menu.closed.emit()
+		else:menus.leave()
+	elif rod.state==Rod.AIM:
+		rod.reset()
+		menus.refresh()
+	elif rod.state!=Rod.IDLE:return
+	elif leaving>0:
+		save()
+		if not test:get_tree().quit()
+	else:
+		leaving=3.
+		menus.say("Everything is saved. Go back once more to leave.")
+		save()
 
 # From Settings. Plants are made again, because there are fewer or simpler ones.
 func set_quality(level):
@@ -453,6 +482,20 @@ func new_hours(everywhere=false):
 	for f in rod.school:
 		if everywhere or (f!=rod.quarry and f.pos.distance_to(rod.stand)>19):rod.roll(f)
 
+# Other fish are keen now. Nothing in the water changes before his eyes.
+func turn_weather():
+	new_hours()
+	if rod.state<=Rod.WAIT and menus.notice<=0 and not menus.is_open():menus.say(Weather.comes(data.weather,data.area))
+	menus.refresh()
+
+# From Settings: as it comes, or always the same.
+func set_sky(kind):
+	data.sky=kind
+	if kind<0:data.spell=0.
+	Weather.pass_time(data,0.,rod.rng)
+	turn_weather()
+	save()
+
 func campfire():
 	if data.chapter<1 or rod.state!=Rod.IDLE:return
 	if data.area!=0:travel(0)
@@ -461,6 +504,7 @@ func campfire():
 func rest(part):
 	data.hour=Daytime.WAKE[part]
 	data.fires+=1
+	if not test and data.sky<0:Weather.roll(data,rod.rng)
 	new_hours(true)
 	menus.indoors=false
 	home()
@@ -628,6 +672,11 @@ func visit(who):
 	var side=people.spots[who]+(boat.position-people.spots[who]).normalized()*3.1
 	target=world.land.sail_target(side)
 
+# From the quest screen or the slips at the edge: sail there, or talk if he is there already.
+func call_on(who):
+	if menus.is_open():menus.close()
+	if rod.state==Rod.IDLE and data.boat:visit(who)
+
 # Half the length and half the width of his own boat.
 func hull_size():
 	return [1.35+.1*data.up.boat,.75+.05*data.up.boat]
@@ -649,6 +698,7 @@ func change(key):
 
 func landed(id,weight):
 	var asked=""
+	var favour=""
 	var area=data.area
 	var kind=Fish.info(area,id)
 	var species=kind.name
@@ -670,6 +720,7 @@ func landed(id,weight):
 	for who in Quests.caught(data,area,id,weight):
 		asked=Quests.PEOPLE[area][who].name
 		if Quests.done(data,area,who):asked+=" will be happy"
+		favour="For %s   •   %d of %d"%[Quests.PEOPLE[area][who].name,Quests.have(data,area,who),Quests.need(Quests.current(data,area,who))]
 	people.refresh(data)
 	if Progress.level(data,"worms")>0:
 		data.garden+=1
@@ -696,7 +747,7 @@ func landed(id,weight):
 	elif weight>=kind.max*Fish.TROPHY and before<kind.max*Fish.TROPHY:news="A star in the fish book!"
 	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
 	if asked!="" and news=="":news="For "+asked if not asked.ends_with("happy") else asked+"!"
-	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)
+	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift,favour)
 
 func start_aim():
 	if Progress.is_full(data) and not data.bottom:
@@ -794,6 +845,7 @@ func _unhandled_input(event):
 
 func _process(dt):
 	elapsed+=dt
+	leaving-=dt
 	# Behind a screen that covers everything the world need not be drawn, and reading needs no hurry.
 	var hidden=menus.covers()
 	if get_viewport().disable_3d!=hidden:get_viewport().disable_3d=hidden
@@ -832,7 +884,7 @@ func _process(dt):
 		angle=lerp_angle(angle,atan2(-delta_pos.x,-delta_pos.z),minf(1,dt*7))
 	else:people.meet(boat.position,angle,hull_size(),0.,false)
 	jolt=move_toward(jolt,0,dt*1.6)
-	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043+sin(elapsed*21.)*.16*jolt)
+	boat.rotation=Vector3(0,angle,0 if calm else sin(elapsed*2.7)*.043*(1.+showers.rock)+sin(elapsed*21.)*.16*jolt)
 	world.animate(elapsed,moving,target,angle)
 	people.animate(dt)
 	finn.animate(dt,data,boat.position)
@@ -853,7 +905,9 @@ func _process(dt):
 	if not menus.is_open():
 		rod.tick(dt)
 		pass_time(dt)
+		if not test and Weather.pass_time(data,dt,rod.rng):turn_weather()
 	rod.draw(dt)
 	watch_legend()
+	if not hidden:showers.tick(self,dt)
 	daylight.tick(self,dt)
 	menus.tick(dt)

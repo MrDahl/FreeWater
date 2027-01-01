@@ -55,7 +55,7 @@ func tick(game,dt):
 	if shown<0:shown=hour
 	var gap=fposmod(hour-shown,24.)
 	shown=hour if gap<.05 or gap>23.9 else fposmod(shown+minf(gap,dt*(3.+gap*1.6)),24.)
-	var tone=Daytime.tint(shown)
+	var tone=Daytime.tint(shown)*game.showers.tint
 	sheet.visible=tone!=Color.WHITE
 	small.render_target_update_mode=SubViewport.UPDATE_ALWAYS if sheet.visible else SubViewport.UPDATE_DISABLED
 	if not sheet.visible:return

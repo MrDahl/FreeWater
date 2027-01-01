@@ -29,6 +29,12 @@ static func skin(color,r=16):
 	s.shadow_color=Color("0b222a33")
 	return s
 
+# The same without a shadow or margins, for bars and the like.
+static func flat(color,r=16):
+	var s=skin(color,r)
+	s.shadow_size=0
+	return s
+
 # A face with a thick lower edge, like a piece of painted wood. Pressed, it sinks.
 static func face(kind,r=16,down=false):
 	var k=KINDS[kind]

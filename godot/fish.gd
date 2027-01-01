@@ -59,11 +59,22 @@ const WHEN = [
 	3, 1, 1, 2, 0, 2, 1, 3,
 	0, 1, 2, 3, 0, -1, -1, -1,
 ]
+# The weather each likes best, as in weather.gd: 0 clear, 1 clouds, 2 rain, 3 storm, 4 fog.
+const LIKES = [
+	1, 0, 0, 2, 4, 1, 3, 3,
+	0, 0, 2, 1, 1, 3, 4, 2,
+	4, 1, 2, 0, 3, 0, 4, 3,
+	3, 0, 0, 2, 1, 2, 1, 4,
+	0, 1, 4, 3, 2, -1, -1, -1,
+]
 # The legends of the sea tire far more slowly than any fish.
 const GRIT = {"Moby Dick": 3.0, "Kraken": 4.0, "Cthulhu": 5.0}
 
 static func when(area, id):
 	return WHEN[area * 8 + id]
+
+static func likes(area, id):
+	return LIKES[area * 8 + id]
 
 static func info(area, id):
 	var s = SPECIES[area * 8 + id]

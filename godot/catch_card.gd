@@ -11,6 +11,7 @@ var weight
 var news
 var price
 var wood=0
+var favour="" # Who asked for it, and how far along that is
 var age=0.
 var card=Control.new()
 
@@ -55,6 +56,11 @@ func _ready():
 	if wood>0:facts+="   •   +%d driftwood"%wood
 	Book.text(card,facts,Rect2(0,478,760,30),20,Color("6b6750"))
 	Book.text(card,"Tap" if giant else "Tap to keep it",Rect2(0,512,760,28),17,Color("948d70"))
+	if favour!="":
+		var slip=Style.label(card,favour,21)
+		slip.add_theme_stylebox_override("normal",Style.skin("4f7347",16))
+		slip.size=slip.get_combined_minimum_size()
+		slip.position=Vector2((760-slip.size.x)/2,541)
 	card.scale=Vector2.ONE*.82
 	card.modulate.a=0
 	var tween=create_tween().set_parallel()

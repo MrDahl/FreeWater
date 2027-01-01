@@ -1,6 +1,7 @@
 extends RefCounted
 # The road through the game: chapters, upgrades and what each one asks for.
 # Change the pace here. checks.gd plays the whole story many times and prints how long it takes.
+const Weather=preload("res://weather.gd")
 const Fish=preload("res://fish.gd")
 const Gear=preload("res://gear.gd")
 const Scrap=preload("res://scrap.gd")
@@ -188,6 +189,7 @@ static func odds(data,area):
 		var caught=data.journal.has(Fish.info(area,id).name)
 		if not caught:chance*=1.+.15*data.dry[area]
 		if Fish.when(area,id)==Daytime.part(data.hour):chance*=Daytime.KEEN
+		if Fish.likes(area,id)==data.get("weather",0):chance*=Weather.KEEN
 		if id in Quests.fish_wanted(data,area):chance*=2.6
 		# The legends never come by themselves. See next_legend.
 		if area==SEA and id>=5:chance=0.

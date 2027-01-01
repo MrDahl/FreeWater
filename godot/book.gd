@@ -4,6 +4,7 @@ signal closed
 signal turned(area,id)
 const Fish=preload("res://fish.gd")
 const Picture=preload("res://fish_picture.gd")
+const Weather=preload("res://weather.gd")
 const Daytime=preload("res://daytime.gd")
 const Style=preload("res://ui_style.gd")
 const INK=Color("2c3a35")
@@ -112,6 +113,11 @@ static func text(parent,words,rect,font_size,color,align=HORIZONTAL_ALIGNMENT_CE
 	l.size=rect.size
 	return l
 
+# The back button of the phone.
+func back():
+	if id>=0:turned.emit(area,-1)
+	else:closed.emit()
+
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -203,7 +209,7 @@ func slot(page,i,rect):
 			if Fish.is_trophy(kind,data.best):star(card,Rect2(204,8,38,38))
 	else:
 		text(card,Fish.rarity(i,area),Rect2(4,156,244,28),16,FAINT)
-		if Fish.when(area,i)>=0:text(card,"Bites best "+Daytime.PARTS[Fish.when(area,i)],Rect2(4,182,244,28),16,RUST)
+		if Fish.when(area,i)>=0:text(card,"Bites %s, %s"%[Daytime.PARTS[Fish.when(area,i)],Weather.words(Fish.likes(area,i),area)],Rect2(4,182,244,28),16,RUST)
 
 # How close his best one is to the biggest there is. The notch is where the star waits.
 func meter(parent,kind,rect,font_size):
@@ -248,7 +254,7 @@ func portrait(page):
 	picture.size=Vector2(580,450 if legend else 350)
 	page.add_child(picture)
 	name_of(page,kind.name,Rect2(672,92,380,60),40,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	text(page,Fish.rarity(id,area),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
+	text(page,Fish.rarity(id,area)+("" if legend else "   •   %d caught"%data.journal.get(kind.name,0)),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	if legend:
 		text(page,Fish.grams(kind.max),Rect2(672,192,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
 		text(page,"Met once, and that was enough",Rect2(672,240,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
@@ -259,7 +265,7 @@ func portrait(page):
 		if won:star(page,Rect2(560,112,74,74))
 		text(page,"The biggest there is: "+Fish.grams(kind.max),Rect2(672,268,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
 		text(page,"A star for a real giant" if won else "Star from "+Fish.grams(kind.max*Fish.TROPHY),Rect2(672,298,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
-		text(page,"%d caught   •   bites %s"%[data.journal.get(kind.name,0),Daytime.PARTS[Fish.when(area,id)]],Rect2(672,328,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
+		text(page,"Bites %s, and %s"%[Daytime.PARTS[Fish.when(area,id)],Weather.words(Fish.likes(area,id),area)],Rect2(672,328,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var note=text(page,NOTES[area*8+id],Rect2(672,370,378,150),22,Color("56543f"),HORIZONTAL_ALIGNMENT_LEFT)
 	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	note.custom_minimum_size=Vector2(378,150)

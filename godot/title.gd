@@ -21,6 +21,9 @@ func _ready():
 	tap=words("Tap to go fishing",Rect2(0,size.y-78,size.x,50),32,Style.HEAD,9)
 	tap.visible=not still
 
+# The back button of the phone.
+func back():get_tree().quit()
+
 func words(text,rect,font_size,font,edge):
 	var l=Label.new()
 	l.text=text

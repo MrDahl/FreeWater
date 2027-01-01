@@ -29,6 +29,8 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 | Fishing, species, economy, time, saving | `harbor.gd` (the game itself), `rod.gd`, `fish.gd`, `gear.gd`, `progress.gd`, `scrap.gd`, `quests.gd`, `daytime.gd`, `water_state.gd`, `save.gd` |
 | Screens | `menus.gd`, `gauge.gd`, `book.gd`, `catch_card.gd`, `shop.gd`, `hut.gd`, `upgrades.gd`, `map.gd`, `quest_log.gd`, `talk.gd`, `campfire.gd`, `story_card.gd` |
 | Words and pictures | `story.gd`, `stage.gd` (the 3D theatre: camera, lens), `sets.gd` (what stands in each scene, the hut from the inside and the small map), `fish_art.gd`, `fish_picture.gd`, `monster_art.gd`, `scrap_art.gd`, `people_art.gd`, `map_art.gd`, `title.gd`, `brand/` (icon and splash) |
+| Weather | `weather.gd` (rules), `showers.gd` (rain, snow, fog, lightning over the picture). Which fish likes what is `LIKES` in `fish.gd` |
+| Favours in pictures | `favour.gd`, used by `talk.gd`, `quest_log.gd` and the slips in `menus.gd` |
 | Tests | `checks.gd`, `lake_checks.gd`, `legend_checks.gd` |
 
 Keep the art direction that is already there. A phone draws all of this: stay below about 350,000 triangles and 220 draw calls in a picture. Join shapes with `weld.gd`, and let `greenery.gd` draw many copies. No shadow maps: they make the phone draw everything twice, so soft shadows are painted by `shore.gd` and `float_shadow`. Randomness in shaders comes from the picture in `quality.gd`, not from sums for every point.
