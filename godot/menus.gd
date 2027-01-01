@@ -15,6 +15,7 @@ const Map=preload("res://map.gd")
 const Scrap=preload("res://scrap.gd")
 const ScrapArt=preload("res://scrap_art.gd")
 const QuestLog=preload("res://quest_log.gd")
+const Quests=preload("res://quests.gd")
 const Talk=preload("res://talk.gd")
 const Campfire=preload("res://campfire.gd")
 const Daytime=preload("res://daytime.gd")
@@ -40,13 +41,21 @@ var log_button
 var find
 var find_time=0.
 var bottom
+var lure # His bait. Tap for the next kind he has
+var home
+var place
+var chips={}
 var which # The rod in his hand. Tap to change
 var right
 var menu
 var notice=0.
+var calling=false # The sonar button is gold when something waits in the deep
 var indoors=false # Screens opened from the hut lead back to it
 
 func setup(harbor):
+	# Everything that is not a title is set in Nunito.
+	ThemeDB.get_default_theme().default_font=preload("res://fonts/nunito-bold.woff2")
+	ThemeDB.fallback_font=preload("res://fonts/nunito-bold.woff2")
 	game=harbor
 	data=game.data
 	rod=game.rod
@@ -57,43 +66,75 @@ func setup(harbor):
 	var top=VBoxContainer.new()
 	hud.add_child(top)
 	top.position=Vector2(44,17)
-	info=Style.label(top,"")
+	top.add_theme_constant_override("separation",7)
+	# One strip of paper with the place and everything he carries
+	var strip=PanelContainer.new()
+	strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	strip.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	strip.add_theme_stylebox_override("panel",Style.face("cream",18))
+	top.add_child(strip)
+	info=HBoxContainer.new()
+	info.add_theme_constant_override("separation",17)
+	strip.add_child(info)
+	place=Label.new()
+	place.add_theme_font_override("font",Style.HEAD)
+	place.add_theme_font_size_override("font_size",23)
+	place.add_theme_color_override("font_color",Style.INK)
+	info.add_child(place)
+	for key in ["coin","wood","fish","hull"]:chips[key]=Style.chip(info,key)
 	hint=Style.label(top,"",19)
 	note=Style.label(top,"",19)
 	note.visible=false
-	right=VBoxContainer.new()
+	for l in [hint,note]:l.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	note.add_theme_stylebox_override("normal",Style.skin("f4bd50",14))
+	note.add_theme_color_override("font_color",Color("3d2a10"))
+	right=HBoxContainer.new()
 	hud.add_child(right)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	right.position=Vector2(hud.size.x-203,17)
-	Style.button(right,"Settings",settings)
+	right.add_theme_constant_override("separation",10)
+	hours=Style.tool(right,"Day","day",func():say(Daytime.ARRIVE[Daytime.part(data.hour)]),76)
+	Style.tool(right,"Settings","gear",settings,84)
+	right.position=Vector2(hud.size.x-44-170,17)
 	speed=Style.label(self,"",17)
 	speed.position=Vector2(hud.size.x/2-90,hud.size.y-40)
-	hours=Style.label(right,"",19)
-	hours.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	bottom=HBoxContainer.new()
 	hud.add_child(bottom)
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom.position=Vector2(44,hud.size.y-82)
+	bottom.position=Vector2(44,hud.size.y-99)
 	bottom.add_theme_constant_override("separation",10)
-	Style.button(bottom,"Hut",game.go_home)
-	Style.button(bottom,"Fish book",journal)
-	log_button=Style.button(bottom,"Quests",quests)
-	which=Style.button(bottom,"",game.swap_rod)
-	sonar=Style.button(bottom,"Sonar",game.ping,true)
+	home=Style.tool(bottom,"Hut","hut",game.go_home,76)
+	Style.tool(bottom,"Fish book","book",journal)
+	log_button=Style.tool(bottom,"Quests","quests",quests,80)
+	lure=Style.tool(bottom,"Bread","bread",game.next_bait)
+	which=Style.tool(bottom,"","rod",game.swap_rod,98)
+	sonar=Style.tool(bottom,"Sonar","sonar",game.ping,92)
 	hud.add_child(gauge)
 	gauge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	gauge.size=Vector2(460,92)
+	gauge.size=Vector2(460,100)
 	gauge.position=Vector2(hud.size.x-504,17)
 	cast=Style.button(hud,"Cast",game.cast_key,true)
-	cast.custom_minimum_size=Vector2(168,76)
+	Style.dress(cast,"gold",60)
+	cast.icon=Style.icon("hook")
+	cast.expand_icon=true
+	cast.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	cast.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+	cast.add_theme_constant_override("icon_max_width",52)
+	cast.add_theme_constant_override("h_separation",0)
+	cast.custom_minimum_size=Vector2(132,126)
+	cast.size=cast.custom_minimum_size
 	cast.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	cast.position=hud.size-Vector2(211,99)
-	cast.add_theme_font_size_override("font_size",26)
+	cast.position=hud.size-Vector2(178,146)
+	cast.add_theme_font_override("font",Style.HEAD)
+	cast.add_theme_font_size_override("font_size",25)
 
 	seat=Style.button(hud,"Sit on pier",swap_seat)
-	seat.custom_minimum_size=Vector2(168,52)
+	Style.dress(seat,"cream",18)
+	Style.with_icon(seat,"anchor",26)
+	seat.add_theme_font_size_override("font_size",17)
+	seat.custom_minimum_size=Vector2(176,54)
+	seat.size=seat.custom_minimum_size
 	seat.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	seat.position=hud.size-Vector2(211,163)
+	seat.position=hud.size-Vector2(200,210)
 
 func swap_seat():
 	if game.far_out():game.sail_home()
@@ -101,20 +142,31 @@ func swap_seat():
 	else:game.sit_down()
 
 func refresh():
-	info.text="%s    •    %s coins     %d wood     %d/%d fish"%[Fish.PLACES[data.area],Gear.coins(data.coins),data.wood,data.bag.size(),Progress.room(data)]
-	if data.bait>0:info.text+="     %s ×%d"%[Gear.BAITS[data.bait].name,data.baits[data.bait]]
-	if data.hull>=.01 and not rod.seated:info.text+="     Hull %d%%"%floori(100-data.hull*100+.01)
+	place.text=Fish.PLACES[data.area]
+	chips.coin.text=Gear.coins(data.coins)
+	chips.wood.text=str(data.wood)
+	chips.fish.text="%d/%d"%[data.bag.size(),Progress.room(data)]
+	chips.fish.add_theme_color_override("font_color",Color("c9402a") if Progress.is_full(data) else Style.INK)
+	chips.hull.text="%d%%"%floori(100-data.hull*100+.01)
+	chips.hull.add_theme_color_override("font_color",Color("c9402a") if data.hull>=.6 else Style.INK)
+	chips.hull.get_parent().visible=data.hull>=.01 and not rod.seated
+	lure.text=["Bread","Worms  %d","Minnow  %d","Feast  %d"][data.bait]%([] if data.bait==0 else [data.baits[data.bait]])
+	lure.icon=Style.icon(["bread","worms","minnow","feast"][data.bait])
+	lure.visible=data.bait>0 or data.baits.max()>0
+	mark(home,Progress.is_full(data) or game.sinking())
+	mark(log_button,range(3).any(func(who):return Quests.done(data,data.area,who)))
 	guide()
 	which.visible=Progress.finds_scrap(data)
 	which.text="Bottom rod" if rod.bottom else "Fishing rod"
-	for k in ["normal","hover","focus"]:
-		which.add_theme_stylebox_override(k,Style.skin("dfb875" if rod.bottom else "30473eee"))
-		which.add_theme_color_override("font_"+("color" if k=="normal" else k+"_color"),Color("343a30" if rod.bottom else "fff9ec"))
-	hours.text=["Dawn","Day","Dusk","Night"][Daytime.part(data.hour)]
+	which.icon=Style.icon("bottom" if rod.bottom else "rod")
+	var part=Daytime.part(data.hour)
+	hours.text=["Dawn","Day","Dusk","Night"][part]
+	hours.icon=Style.icon(["dawn","day","dusk","night"][part])
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 	cast.text=["Cast","Cancel","","Wind in","Wait...","PULL!","Pull",""][rod.state]
 	if rod.bottom and rod.state==Rod.WAIT:cast.text="Drag"
 	cast.visible=cast.text!=""
+	cast.icon=Style.icon("cross" if rod.state==Rod.AIM else ("clock" if rod.state==Rod.NIBBLE else ("hook" if rod.state==Rod.IDLE else "reel")))
 	var busy=rod.state!=Rod.IDLE
 	bottom.visible=not busy
 	right.visible=not busy
@@ -130,11 +182,26 @@ func guide():
 	hint.text=Scrap.cleaning(data) if rod.bottom else (legend if legend!="" and not Progress.is_full(data) else Progress.hint(data))
 	hint.visible=hint.text!="" and rod.state==Rod.IDLE
 
+# A red dot: there is something to do here.
+func mark(b,on):
+	if not b.has_node("Dot"):
+		var dot=Control.new()
+		dot.name="Dot"
+		dot.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		b.add_child(dot)
+		dot.draw.connect(func():
+			dot.draw_circle(Vector2(b.size.x-10,10),11,Color("fff6e0"),true,-1,true)
+			dot.draw_circle(Vector2(b.size.x-10,10),8,Color("dd5b3c"),true,-1,true))
+	b.get_node("Dot").visible=on
+
 func show_sonar():
 	if not sonar.visible:return
 	guide()
 	sonar.disabled=not game.can_ping()
-	sonar.text="Scan the deep" if game.deep_echo() else "Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
+	if game.deep_echo()!=calling:
+		calling=not calling
+		Style.dress(sonar,"gold" if calling else "cream",20)
+	sonar.text="Scan deep" if game.deep_echo() else "Scan here" if game.people.mark_near(game.boat.position,data)>=0 else ("Sonar" if game.can_ping() else "Sonar  %d/%d"%[data.ping,game.PING_FISH])
 
 func show_seat():
 	seat.visible=rod.state==Rod.IDLE and data.boat and (rod.seated or game.can_sit() or game.far_out())
@@ -218,26 +285,41 @@ func show_story(id,after=Callable()):
 		if after.is_valid():after.call())
 	add_child(menu)
 
-func panel(title):
+func panel(title,tall=520):
 	close()
 	rod.reset()
 	hud.hide()
 	menu=ColorRect.new()
-	menu.color=Color("23352eb0")
+	menu.color=Color("14292bb8")
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var box=VBoxContainer.new()
-	menu.add_child(box)
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.size=Vector2(680,574)
-	box.position=(menu.size-box.size)/2
-	box.add_theme_constant_override("separation",8)
-	var bar=HBoxContainer.new()
-	box.add_child(bar)
-	var nameplate=Style.label(bar,title,24)
-	nameplate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	Style.button(bar,"Back",leave,true)
+	var page=Control.new()
+	menu.add_child(page)
+	page.size=Vector2(820,tall)
+	page.position=(menu.size-page.size)/2
+	Book.sheet(page,title)
+	var back=Style.button(page,"Back",leave,true)
+	back.custom_minimum_size=Vector2.ZERO
+	back.position=Vector2(686,9)
+	back.size=Vector2(112,54)
+	var box=GridContainer.new()
+	page.add_child(box)
+	box.columns=2
+	box.position=Vector2(26,100)
+	box.size=Vector2(768,0)
+	box.add_theme_constant_override("h_separation",12)
+	box.add_theme_constant_override("v_separation",12)
 	return box
+
+# One setting: what it is, and what it is now.
+func setting(box,title,value,action,gold=false):
+	var b=Style.button(box,title,action,gold)
+	b.custom_minimum_size=Vector2(378,70)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	if value!="":
+		var l=Book.text(b,value,Rect2(190,0,170,64),19,Color("3d2a10") if gold else Color("ffd98a"),HORIZONTAL_ALIGNMENT_RIGHT)
+		l.add_theme_font_override("font",Style.HEAVY)
+	return b
 
 # The people on the water, and the map they are giving him piece by piece.
 func quests(from_hut=false):
@@ -278,27 +360,25 @@ func show_catch(area,id,weight,news,price,wood=0):
 
 func settings(sure=false):
 	indoors=false
-	var b=panel("Relax settings")
-	var pair=HBoxContainer.new()
-	pair.add_theme_constant_override("separation",8)
-	b.add_child(pair)
-	Style.button(pair,"Graphics   /   "+Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings(),true).name="Graphics"
-	Style.button(pair,"Show speed   /   "+("On" if Quality.meter else "Off"),func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
-	for half in pair.get_children():half.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	Style.button(b,"Sale multiplier    ×%d"%data.rate,game.change.bind("rate"))
-	Style.button(b,"Add 10,000 coins",func():data.coins+=10000;game.save();close())
-	Style.button(b,"All waters open   /   "+("On" if data.open else "Off"),func():data.open=not data.open;game.save();settings())
-	Style.button(b,"Steady boat   /   "+("On" if game.calm else "Off"),func():game.calm=not game.calm;settings())
-	Style.button(b,"Time of day   /   "+("Passes" if data.passing else "Stands still"),func():data.passing=not data.passing;game.save();settings())
-	Style.button(b,"Start at a later chapter",later)
-	if sure:Style.button(b,"Tap again to erase everything and start over",game.new_story,true)
-	else:Style.button(b,"Start a new story",settings.bind(true))
+	var b=panel("Settings")
+	setting(b,"Graphics",Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings()).name="Graphics"
+	setting(b,"Show speed","On" if Quality.meter else "Off",func():Quality.meter=not Quality.meter;Quality.save_choice();settings())
+	setting(b,"Time of day","Passes" if data.passing else "Stands still",func():data.passing=not data.passing;game.save();settings())
+	setting(b,"Steady boat","On" if game.calm else "Off",func():game.calm=not game.calm;settings())
+	setting(b,"Sale multiplier","×%d"%data.rate,game.change.bind("rate"))
+	setting(b,"All waters open","On" if data.open else "Off",func():data.open=not data.open;game.save();settings())
+	setting(b,"Add 10,000 coins","",func():data.coins+=10000;game.save();close())
+	setting(b,"Start at a later chapter","",later)
+	if sure:setting(b,"Tap again to erase it all","",game.new_story,true)
+	else:setting(b,"Start a new story","",settings.bind(true))
 
 func later():
-	var b=panel("Start at a later chapter")
-	Style.label(b,"This replaces the game you are playing now.",19)
-	for chapter in range(1,6):Style.button(b,"Chapter %d   •   %s"%[chapter,preload("res://progress.gd").CHAPTERS[chapter]],game.start_at.bind(chapter))
-	Style.button(b,"Back",settings,true)
+	var b=panel("Start at a later chapter",430)
+	for chapter in range(1,6):setting(b,"%d   •   %s"%[chapter,Progress.CHAPTERS[chapter]],"",game.start_at.bind(chapter))
+	var note=Book.text(b,"",Rect2(),18,Book.RUST)
+	note.custom_minimum_size=Vector2(378,70)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	note.text="This replaces the game you are playing now."
 
 # Screens that hide the whole lake.
 func covers():

@@ -6,9 +6,9 @@ const Fish=preload("res://fish.gd")
 const Picture=preload("res://fish_picture.gd")
 const Daytime=preload("res://daytime.gd")
 const Style=preload("res://ui_style.gd")
-const INK=Color("33402f")
-const FAINT=Color("7b7357")
-const RUST=Color("8a5a24")
+const INK=Color("2c3a35")
+const FAINT=Color("7d7252")
+const RUST=Color("a5552a")
 const NOTES=[
 	"Often the first fish of the morning. Travels in shoals close to the reeds.",
 	"Striped like the shadows it hides in. Raises a spiny fin when it is annoyed.",
@@ -60,16 +60,44 @@ static func paper(parent,rect,radius=18,tint=Color("efe5cc")):
 	var look=StyleBoxFlat.new()
 	look.bg_color=tint
 	look.set_corner_radius_all(radius)
-	look.border_color=Color("c9b68a")
-	look.set_border_width_all(2)
-	look.shadow_color=Color("10201833")
-	look.shadow_size=6
+	look.corner_detail=10
+	look.border_color=tint.darkened(.16)
+	look.set_border_width_all(1)
+	look.border_width_bottom=4
+	look.shadow_color=Color("0b222a30")
+	look.shadow_size=5
+	look.shadow_offset=Vector2(0,2)
 	p.add_theme_stylebox_override("panel",look)
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
 	p.position=rect.position
 	p.size=rect.size
 	return p
+
+# A whole page with a painted band along the top for its title.
+static func sheet(page,title,width=560):
+	var back=paper(page,Rect2(Vector2.ZERO,page.size),28,Color("efe2c0"))
+	back.get_theme_stylebox("panel").shadow_size=16
+	back.get_theme_stylebox("panel").border_width_bottom=6
+	var band=Panel.new()
+	var look=StyleBoxFlat.new()
+	look.bg_color=Color("2f625c")
+	look.corner_radius_top_left=28
+	look.corner_radius_top_right=28
+	look.corner_detail=10
+	look.border_color=Color("f4bd50")
+	look.border_width_bottom=4
+	band.add_theme_stylebox_override("panel",look)
+	band.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	page.add_child(band)
+	band.size=Vector2(page.size.x,76)
+	if title!="":name_of(page,title,Rect2(30,8,width,58),31,Style.CREAM,HORIZONTAL_ALIGNMENT_LEFT)
+
+# Like text, in the lettering used for names.
+static func name_of(parent,words,rect,font_size,color,align=HORIZONTAL_ALIGNMENT_CENTER):
+	var l=text(parent,words,rect,font_size,color,align)
+	l.add_theme_font_override("font",Style.HEAD)
+	return l
 
 static func text(parent,words,rect,font_size,color,align=HORIZONTAL_ALIGNMENT_CENTER):
 	var l=Label.new()
@@ -96,29 +124,32 @@ func _ready():
 	add_child(page)
 	page.size=Vector2(1080,616)
 	page.position=(size-page.size)/2
-	paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
+	sheet(page,"Fish book" if id<0 else Fish.PLACES[area])
 	if id<0:spread(page)
 	else:portrait(page)
 
 func button(page,words,rect,action,gold=false):
 	var b=Style.button(page,words,action,gold)
+	b.custom_minimum_size=Vector2.ZERO
 	b.position=rect.position
 	b.size=rect.size
 	return b
 
 func spread(page):
-	text(page,"Fish book",Rect2(30,14,200,58),30,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	# The sea stays a secret until the story reaches it.
 	var tabs=5 if data.chapter>=5 or data.open or Fish.known_in(4,data.journal)>0 else 4
 	var total="%d of %d species"%[Fish.known(data.journal),tabs*8]
 	var older=Fish.older(data.journal)
 	if older:total+="   •   %d from earlier waters"%older
-	text(page,total,Rect2(240,14,650,58),20,FAINT)
-	button(page,"Back",Rect2(946,14,112,58),func():closed.emit(),true)
+	text(page,total,Rect2(240,10,650,56),20,Color("cfe0cf"))
+	button(page,"Back",Rect2(946,9,112,54),func():closed.emit(),true)
 	var wide=1040./tabs
 	for i in tabs:
 		var words="%s   %d/8"%[Fish.PLACES[i],Fish.known_in(i,data.journal)]
-		button(page,words,Rect2(22+i*wide,80,wide-8,54),func():turned.emit(i,-1),i==area).add_theme_font_size_override("font_size",18 if tabs==5 else 21)
+		var tab=button(page,words,Rect2(22+i*wide,86,wide-8,52),func():turned.emit(i,-1),i==area)
+		tab.add_theme_font_size_override("font_size",16 if tabs==5 else 19)
+		tab.clip_text=true
+		tab.size=Vector2(wide-8,52)
 	for i in 8:
 		slot(page,i,Rect2(22+(i%4)*260,146+(i/4)*230,252,220))
 
@@ -129,11 +160,11 @@ func slot(page,i,rect):
 	card.name="Fish%d"%i
 	for state in ["normal","hover","pressed","focus","disabled"]:
 		var look=StyleBoxFlat.new()
-		look.bg_color=Color("f6eedb") if caught else Color("d5c8a6")
+		look.bg_color=Color("fcf5e3") if caught else Color("ddcfa8")
 		if state=="pressed":look.bg_color=Color("fffaf0")
 		look.set_corner_radius_all(16)
-		look.border_color=Color("c9b68a")
-		look.set_border_width_all(2)
+		look.border_color=Color("d9c89a")
+		look.border_width_bottom=5
 		card.add_theme_stylebox_override(state,look)
 	page.add_child(card)
 	card.position=rect.position
@@ -147,7 +178,7 @@ func slot(page,i,rect):
 	card.add_child(picture)
 	picture.position=Vector2(12,8)
 	picture.size=Vector2(228,118)
-	text(card,kind.name if caught else "Not caught yet",Rect2(4,126,244,32),21 if caught else 18,INK if caught else FAINT)
+	name_of(card,kind.name if caught else "Not caught yet",Rect2(4,126,244,32),21 if caught else 18,INK if caught else FAINT)
 	if caught:
 		text(card,record(kind),Rect2(4,156,244,30),20,RUST)
 		text(card,"%d caught"%data.journal[kind.name],Rect2(4,184,244,26),16,FAINT)
@@ -160,9 +191,8 @@ func record(kind):
 
 func portrait(page):
 	var kind=Fish.info(area,id)
-	text(page,Fish.PLACES[area],Rect2(30,14,500,58),24,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-	button(page,"Back",Rect2(946,14,112,58),func():turned.emit(area,-1),true)
-	paper(page,Rect2(30,84,620,502),20,Color("f6eedb"))
+	button(page,"Back",Rect2(946,9,112,54),func():turned.emit(area,-1),true)
+	paper(page,Rect2(30,96,620,492),22,Color("fcf5e3"))
 	var legend=area==4 and id>=5
 	var picture=(preload("res://boss_view.gd") if legend else Picture).new()
 	if not legend:picture.area=area
@@ -170,7 +200,7 @@ func portrait(page):
 	picture.position=Vector2(50,110 if legend else 150)
 	picture.size=Vector2(580,450 if legend else 350)
 	page.add_child(picture)
-	text(page,kind.name,Rect2(672,92,380,60),38,INK,HORIZONTAL_ALIGNMENT_LEFT)
+	name_of(page,kind.name,Rect2(672,92,380,60),40,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,Fish.rarity(id,area),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,record(kind),Rect2(672,204,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,"%d caught"%data.journal.get(kind.name,0),Rect2(672,252,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)

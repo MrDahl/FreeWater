@@ -47,7 +47,7 @@ func _ready():
 	add_child(box)
 	box.size=Vector2(980,178)
 	box.position=Vector2((size.x-980)/2,size.y-194)
-	Book.paper(box,Rect2(Vector2.ZERO,box.size),22,Color("f3e9d1f2"))
+	Book.paper(box,Rect2(Vector2.ZERO,box.size),22,Color("fbf1d8f5"))
 	var speech=Book.text(box,"",Rect2(28,12,924,68),22,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	speech.custom_minimum_size=Vector2(924,68)
 	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -61,5 +61,3 @@ func _ready():
 		b.position=Vector2(150+i*202,98)
 		b.size=Vector2(194,58)
 		b.disabled=Daytime.part(data.hour)==i
-		b.add_theme_stylebox_override("disabled",Style.skin("d3c6a3"))
-		b.add_theme_color_override("font_disabled_color",Color("6b6750"))

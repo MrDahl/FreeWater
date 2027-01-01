@@ -35,9 +35,9 @@ func _ready():
 	card.size=Vector2(760,556)
 	card.position=(size-card.size)/2
 	card.pivot_offset=card.size/2
-	Book.paper(card,Rect2(Vector2.ZERO,card.size),24)
+	Book.paper(card,Rect2(Vector2.ZERO,card.size),30,Color("fbf1d8"))
 	var top="You caught a fish!" if news=="" else news
-	Book.text(card,top,Rect2(0,22,760,38),25,Color("b4552e") if news!="" else Color("7b7357"))
+	Book.name_of(card,top,Rect2(0,22,760,38),25,Color("b4552e") if news!="" else Color("7b7357"))
 	var share=clampf(weight/kind.max,0,1)
 	var giant=Fish.is_legend(weight)
 	var picture=(preload("res://boss_view.gd") if giant else Picture).new()
@@ -48,8 +48,8 @@ func _ready():
 		picture.area=area
 		picture.stretch_to=lerpf(.74,1.,sqrt(share))
 	card.add_child(picture)
-	Book.text(card,kind.name,Rect2(0,382,760,52),40,Color("33402f"))
-	Book.text(card,Fish.grams(weight),Rect2(0,432,760,44),32,Color("8a5a24"))
+	Book.name_of(card,kind.name,Rect2(0,376,760,54),44,Book.INK)
+	Book.text(card,Fish.grams(weight),Rect2(0,434,760,42),32,Color("8a5a24"))
 	var facts="%s   •   %s"%[Fish.PLACES[area],Fish.rarity(id,area)]
 	if not giant:facts+="   •   worth %d coins"%price
 	if wood>0:facts+="   •   +%d driftwood"%wood

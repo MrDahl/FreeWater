@@ -34,20 +34,20 @@ func _ready():
 	page.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	page.size=Vector2(1100,616)
 	page.position=(size-page.size)/2
-	Book.paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
-	Book.text(page,Fish.PLACES[area],Rect2(28,10,300,56),28,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(page,"In Freewater they call you: "+Quests.RANKS[clampi(data.chapter,0,6)],Rect2(330,10,600,56),18,Book.FAINT)
+	Book.sheet(page,Fish.PLACES[area])
+	Book.text(page,"In Freewater they call you: "+Quests.RANKS[clampi(data.chapter,0,6)],Rect2(330,9,600,56),18,Color("cfe0cf"))
 	var back=Style.button(page,"Back",func():closed.emit(),true)
-	back.position=Vector2(966,10)
-	back.size=Vector2(112,56)
+	back.custom_minimum_size=Vector2.ZERO
+	back.position=Vector2(966,9)
+	back.size=Vector2(112,54)
 	setup_board(page)
-	for who in 3:person(page,who,Rect2(696,78+who*177,382,169))
+	for who in 3:person(page,who,Rect2(696,86+who*175,382,167))
 
 func setup_board(page):
-	status=Book.text(page,"",Rect2(28,520,648,80),20,Book.INK)
-	Book.paper(page,Rect2(20,72,664,448),10,Color("8a7048"))
+	status=Book.text(page,"",Rect2(28,532,648,76),20,Book.INK)
+	Book.paper(page,Rect2(20,84,664,448),10,Color("8a7048"))
 	page.add_child(board)
-	board.position=Vector2(28,80)
+	board.position=Vector2(28,92)
 	board.size=MapArt.SIZE*SCALE
 	board.gui_input.connect(drag)
 	var view=SubViewport.new()
@@ -165,7 +165,7 @@ func tell():
 
 func person(page,who,rect):
 	var someone=Quests.PEOPLE[area][who]
-	var p=Book.paper(page,rect,16,Color("f6eedb"))
+	var p=Book.paper(page,rect,16,Color("fcf5e3"))
 	var face=Control.new()
 	face.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	face.clip_contents=true
@@ -173,7 +173,7 @@ func person(page,who,rect):
 	face.position=Vector2(8,8)
 	face.size=Vector2(112,rect.size.y-10)
 	face.draw.connect(func():Face.paint(face,someone.face,Rect2(Vector2.ZERO,face.size)))
-	Book.text(p,someone.name,Rect2(128,10,246,32),23,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.name_of(p,someone.name,Rect2(128,10,246,32),23,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	Book.text(p,someone.who,Rect2(128,40,246,24),15,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	var quest=Quests.current(data,area,who)
 	var words="Both favours done. Thank you!"

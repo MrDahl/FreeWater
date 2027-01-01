@@ -29,15 +29,15 @@ func fill():
 	add_child(page)
 	page.size=Vector2(1080,616)
 	page.position=(size-page.size)/2
-	Book.paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
-	button(page,"Workbench",Rect2(22,12,168,58),func():scrap=false;fill(),not scrap).name="Bench"
-	button(page,"Scrap",Rect2(198,12,130,58),func():scrap=true;fill(),scrap,not Progress.finds_scrap(data)).name="Scrap"
-	Book.text(page,"%s coins   •   %d wood"%[Gear.coins(data.coins),data.wood],Rect2(350,12,560,58),23,Book.RUST)
-	button(page,"Back",Rect2(946,12,112,58),func():closed.emit(),true)
+	Book.sheet(page,"")
+	button(page,"Workbench",Rect2(22,9,168,54),func():scrap=false;fill(),not scrap).name="Bench"
+	button(page,"Scrap",Rect2(198,9,130,54),func():scrap=true;fill(),scrap,not Progress.finds_scrap(data)).name="Scrap"
+	Style.purse(page,Gear.coins(data.coins),str(data.wood),Vector2(560,20))
+	button(page,"Back",Rect2(946,9,112,54),func():closed.emit(),true)
 	var list=Progress.SCRAP if scrap else Progress.ORDER
-	var top=84
+	var top=88
 	if scrap:
-		shelf(page,Rect2(22,82,1036,96))
+		shelf(page,Rect2(22,86,1036,94))
 		top=186
 	var high=(600.-top)/list.size()
 	for i in list.size():row(page,list[i],Rect2(22,top+i*high,1036,high-7))
@@ -63,17 +63,17 @@ func row(page,key,rect):
 	var now=Progress.step(data,key)
 	var next=Progress.next(data,key)
 	var level=Progress.level(data,key)
-	var p=Book.paper(page,rect,16,Color("f6eedb"))
+	var p=Book.paper(page,rect,16,Color("fcf5e3"))
 	var lift=0 if rect.size.y>90 else 6
 	Book.text(p,track.title,Rect2(20,6-lift,260,30),18,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(p,now.name,Rect2(20,32-lift*1.6,270,34),24,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.name_of(p,now.name,Rect2(20,32-lift*1.6,270,34),24,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var pips=Control.new()
 	pips.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	p.add_child(pips)
 	pips.position=Vector2(22,rect.size.y-16)
 	pips.draw.connect(func():
 		for i in range(1,track.steps.size()):
-			pips.draw_rect(Rect2((i-1)*46,0,40,8),Color("5f7f55") if i<=level else Color("d5c8a6")))
+			pips.draw_style_box(pip(i<=level),Rect2((i-1)*46,-2,40,9)))
 	if next==null:
 		Book.text(p,now.text,Rect2(300,0,480,rect.size.y),20,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 		Book.text(p,"Finished",Rect2(810,0,210,rect.size.y),21,Color("5f7f55"))
@@ -87,11 +87,25 @@ func row(page,key,rect):
 		piece(p,id,Rect2(600+x*56,4,48,rect.size.y-36),false)
 		Book.text(p,"%d/%d"%[mini(data.scrap[id],parts[id]),parts[id]],Rect2(596+x*56,rect.size.y-31,56,24),15,Color("4f7347") if data.scrap[id]>=parts[id] else Book.RUST)
 		x+=1
-	var words="%s coins\n%d wood"%[Gear.coins(next.coins),next.wood]
-	if scrap and data.levels[1]==0:words="Needs the\nworkshop"
-	button(p,words,Rect2(832,(rect.size.y-64)/2,190,64),func():
+	var locked=scrap and data.levels[1]==0
+	var buy=button(p,"Needs the\nworkshop" if locked else "",Rect2(832,(rect.size.y-64)/2,190,64),func():
 		game.upgrade(key)
-		if game.menus.menu==self:fill(),ok,not ok).name="Up_"+key
+		if game.menus.menu==self:fill(),ok,not ok)
+	buy.name="Up_"+key
+	if locked:return
+	# The price, with a picture of what it is paid in
+	var tone=Color("3d2a10") if ok else Color("8a8165")
+	var price=Style.purse(buy,Gear.coins(next.coins),str(next.wood) if next.wood else "",Vector2.ZERO,18,tone)
+	price.alignment=BoxContainer.ALIGNMENT_CENTER
+	price.add_theme_constant_override("separation",10)
+	price.size=Vector2(190,54)
+	price.modulate.a=1. if ok else .75
+
+func pip(done):
+	var s=StyleBoxFlat.new()
+	s.bg_color=Color("3e7a72") if done else Color("dccfa9")
+	s.set_corner_radius_all(4)
+	return s
 
 func button(page,words,rect,action,gold=false,off=false):
 	var b=Style.button(page,words,action,gold)
@@ -100,6 +114,4 @@ func button(page,words,rect,action,gold=false,off=false):
 	b.position=rect.position
 	b.size=rect.size
 	b.disabled=off
-	b.add_theme_stylebox_override("disabled",Style.skin("d3c6a3"))
-	b.add_theme_color_override("font_disabled_color",Color("6b6750"))
 	return b

@@ -257,7 +257,7 @@ class Builder:
 			var out=Vector3(sin(a),0,-cos(a))
 			var side=out.cross(Vector3.UP)*(1. if i%2 else -1.)
 			var front=clampf(-out.z,0,1)
-			var tall=lerpf(4.6,2.3,front)+.5*sin(i*2.3)
+			var tall=lerpf(4.6,1.1,front)+.5*sin(i*2.3)
 			var far=4.3+.5*cos(i*1.7)
 			var path=[out*1.2+Vector3(0,-.9,0),out*2.4+Vector3(0,-.75,0),out*3.5+Vector3(0,.5,0)+side*.2,out*far+Vector3(0,tall*.55,0)+side*.5,out*(far+.1)+Vector3(0,tall*.95,0)+side*1.2,out*(far-.8)+Vector3(0,tall*1.05,0)+side*1.9,out*(far-1.2)+Vector3(0,tall*.78,0)+side*1.6]
 			var ring=arm(path,.62,.09,red,dark,.7,i*1.9,10,22)

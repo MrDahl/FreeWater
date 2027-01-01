@@ -167,6 +167,16 @@ func swap_rod():
 	menus.say("The bottom rod. Cast, let it sink, and hold to drag." if data.bottom else "Back to the fishing rod.")
 	save()
 
+# The next kind of bait he has, from the button on the water.
+func next_bait():
+	if rod.state!=Rod.IDLE:return
+	for step in range(1,5):
+		var i=(data.bait+step)%4
+		if i==0 or data.baits[i]>0:
+			take_bait(i)
+			menus.say("Bait:  %s.  %s"%[Gear.BAITS[i].name," ".join(Gear.BAITS[i].lines)])
+			return
+
 func take_bait(i):
 	if i>0 and data.baits[i]<=0:return
 	data.bait=i

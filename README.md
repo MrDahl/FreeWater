@@ -20,7 +20,8 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - Rods have a weight limit. A fish far above it always wears the line through.
 - Wood floats in the water and comes along with some catches. It is used for upgrades together with coins.
 - Finn's boat adds room for 2 fish, and every new hull adds 2 more.
-- The three legends of the sea come one at a time, in order.
+- The three legends of the sea come in order, and never more than one is up. When everything is upgraded, sail at least 110 m from the harbour and use the sonar. A shadow appears. It only bites on the Leviathan rod with Giant's feast. If it gets away, find it again with the sonar. After the second time it stays, and you can simply cast again.
+- Tap the bait button on the water to change bait.
 - In chapter 2 Finn hands over the bottom rod. Change rods with the button at the bottom of the screen. Cast it, let it sink and hold to drag: six times out of ten it brings up scrap. The fishing rod only catches fish. The town of Freewater notices the cleaner water and says thanks after 10, 30 and 60 things. With a workshop scrap it becomes tyre fenders, a homemade sonar, a bottle lantern, tin lures and a boot garden.
 - Big fish damage the boat, and tyres protect it. A boat that takes on water cannot be fished from until it is patched at the hut, for 90 coins per percent and a little wood. The pier is always safe.
 - Other boats can be shoved about, just because. Each bump costs 2% of the hull, whatever boat you have. On the way to talk to someone he keeps clear.
