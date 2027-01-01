@@ -49,6 +49,7 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 | review | A bottom rod from Finn for scrap, and a town that says thanks for clean water | The fishing rod never finds scrap, the bottom rod does 60% of the time |
 | review | One legend at a time, found with the sonar far out, all three in 3D | Never two at once, and the rules for getting away hold |
 | review | A new look for every screen: own icons, new lettering, paper and painted wood | Everything can be read and hit with a thumb on his phone |
+| review | Every scene, the hut from the inside and the map in 3D, and repainted puzzle maps | They look as good as the lake, and turning a page does not stutter on his phone |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later

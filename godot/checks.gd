@@ -842,8 +842,11 @@ func test_story():
 	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
 	# Every picture named in the story exists.
+	var stage_hand=load("res://sets.gd").new()
 	for id in Story.SCENES:
-		for page in Story.pages(id):assert(load("res://story_art.gd").new().has_method(page[0]))
+		for page in Story.pages(id):assert(stage_hand.has_method(page[0]))
+	stage_hand.free()
+	test_scenes()
 	# Anyone who loses a save can start at a later chapter with what it takes to get there.
 	for chapter in [1,2,3,4,5]:
 		game.start_at(chapter)
@@ -855,6 +858,39 @@ func test_story():
 			assert(Progress.ready(data))
 			data.chapter+=1
 	print("STORY_OK")
+
+# Every scene can be built and played, and every shot of it points somewhere.
+func test_scenes():
+	var names=["room","realm"]
+	for id in Story.SCENES:
+		for page in Story.pages(id):
+			if not page[0] in names:names.append(page[0])
+	var stage=load("res://stage.gd").new()
+	stage.data=data
+	menus.add_child(stage)
+	stage.size=Vector2(1152,648)
+	for name in names:
+		stage.show_set(name)
+		for n in stage.set_.shots.size():
+			stage.show_set(name,n)
+			stage._process(.5)
+			var shot=stage.set_.shot(n)
+			assert(shot[0].distance_to(shot[1])>1. and shot[2]>15 and shot[2]<60)
+		assert(stage.set_.get_child_count()>5)
+	# The room has to cope with everything he can own, and the map with every place he can be.
+	var was=data.duplicate(true)
+	for bag in 7:
+		for level in [bag%3]:
+			data.up.hut=level
+			data.up.bag=bag
+			data.hour=[6.,12.,19.,23.][bag%4]
+			data.area=bag%5
+			stage.set_.data=data
+			stage.which=""
+			stage.show_set("room")
+	for key in was:data[key]=was[key]
+	stage.free()
+	print("SCENES_OK")
 
 # Far out, one at a time, with the sonar, the best rod and the best bait.
 func hunt():
