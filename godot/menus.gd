@@ -21,6 +21,7 @@ const Campfire=preload("res://campfire.gd")
 const Daytime=preload("res://daytime.gd")
 const Quality=preload("res://quality.gd")
 const StoryCard=preload("res://story_card.gd")
+const Title=preload("res://title.gd")
 var game
 var data
 var rod
@@ -276,6 +277,14 @@ func open_screen(screen):
 	menu.closed.connect(leave)
 	add_child(menu)
 
+func title(after):
+	indoors=false
+	fresh(Title.new())
+	menu.closed.connect(func():
+		close()
+		after.call())
+	add_child(menu)
+
 func show_story(id,after=Callable()):
 	indoors=false
 	fresh(StoryCard.new())
@@ -358,7 +367,7 @@ func show_catch(area,id,weight,news,price,wood=0):
 	menu.closed.connect(func():close();game.put_away())
 	add_child(menu)
 
-func settings(sure=false):
+func settings(sure=false,bosses=false):
 	indoors=false
 	var b=panel("Settings")
 	setting(b,"Graphics",Quality.NAMES[Quality.level],func():game.set_quality((Quality.level+2)%3);settings()).name="Graphics"
@@ -369,6 +378,8 @@ func settings(sure=false):
 	setting(b,"All waters open","On" if data.open else "Off",func():data.open=not data.open;game.save();settings())
 	setting(b,"Add 10,000 coins","",func():data.coins+=10000;game.save();close())
 	setting(b,"Start at a later chapter","",later)
+	if bosses:setting(b,"Tap again to get everything","",game.ready_for_legends,true).name="Bosses"
+	else:setting(b,"Upgrade all, meet bosses","",settings.bind(false,true)).name="Bosses"
 	if sure:setting(b,"Tap again to erase it all","",game.new_story,true)
 	else:setting(b,"Start a new story","",settings.bind(true))
 
@@ -382,7 +393,7 @@ func later():
 
 # Screens that hide the whole lake.
 func covers():
-	return is_open() and not menu.is_queued_for_deletion() and menu.get_script() in [Hut,Upgrades,Map,StoryCard,Campfire]
+	return is_open() and not menu.is_queued_for_deletion() and menu.get_script() in [Hut,Upgrades,Map,StoryCard,Campfire,Title]
 
 func is_open():
 	return is_instance_valid(menu)

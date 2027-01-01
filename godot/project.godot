@@ -1,7 +1,12 @@
 config_version=5
 [application]
 config/name="FreeWater"
-config/version="0.8.1"
+config/version="0.9.0"
+config/icon="res://brand/icon.png"
+boot_splash/bg_color=Color(0.137, 0.314, 0.376, 1)
+boot_splash/image="res://brand/splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 run/main_scene="res://Harbor.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 [display]

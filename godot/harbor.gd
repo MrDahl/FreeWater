@@ -50,7 +50,7 @@ var loaded_area=-1
 
 func _ready():
 	var args=OS.get_cmdline_user_args()
-	test=args.has("test") or args.has("preview")
+	test=args.has("test") or args.has("preview") or args.has("art")
 	if not test:
 		data=Save.read()
 		Quality.load_choice()
@@ -80,14 +80,15 @@ func _ready():
 	menus.setup(self)
 	travel(data.away if data.away>0 else data.area)
 	world.follow(1.,0.,Vector3.ZERO,rod.stand)
-	if not test:
+	if not test:menus.title(func():
 		resume_story()
-		if not menus.is_open():hand_over()
+		if not menus.is_open():hand_over())
 	if test:
 		var checks=Checks.new()
 		checks.game=self
 		add_child(checks)
 		if args.has("test"):checks.run_tests.call_deferred()
+		elif args.has("art"):checks.make_art.call_deferred()
 		else:checks.capture.call_deferred()
 
 # From Settings. Plants are made again, because there are fewer or simpler ones.
@@ -515,6 +516,45 @@ func start_at(chapter):
 	save()
 	menus.close()
 	if not test:hand_over()
+
+# For testing. Everything is bought and built, the five fish of the sea and the whole chart are in the book,
+# and he lies far out with the sonar ready. Nothing he already has is taken away.
+func ready_for_legends():
+	data.boat=true
+	data.chapter=maxi(data.chapter,Progress.SEA+1)
+	for id in ["prologue","finn","rake","scrap","sonar","legends","ch2","ch3","ch4","ch5"]:
+		if not data.seen.has(id):data.seen.append(id)
+	data.rods=range(Gear.RODS.size())
+	data.rod=Gear.RODS.size()-1
+	data.baits[3]=maxi(data.baits[3],9)
+	data.bait=3
+	data.bottom=false
+	data.hull=0.
+	data.wear=0.
+	for key in Progress.ORDER+Progress.SCRAP:
+		var top=Progress.TRACKS[key].steps.size()-1
+		match key:
+			"work":data.levels[1]=top
+			"light":data.levels[2]=top
+			_:data.up[key]=top
+	for id in 5:
+		var kind=Fish.info(Progress.SEA,id)
+		if data.journal.has(kind.name):continue
+		data.journal[kind.name]=1
+		data.best[kind.name]=kind.min
+	data.totals[Progress.SEA]=maxi(data.totals[Progress.SEA],5)
+	data.puzzle[Progress.SEA]=Quests.ALL
+	for who in 3:data.quests[Progress.SEA*3+who]=[2,false,0]
+	gift=false
+	legend=""
+	loaded_area=-1
+	travel(Progress.SEA)
+	boat.position=Vector3(0,0,DEEP+30)
+	target=boat.position
+	apply_gear()
+	save()
+	menus.refresh()
+	menus.say("Everything is ready. Scan the deep!")
 
 func worth():
 	var total=0

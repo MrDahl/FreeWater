@@ -29,6 +29,39 @@ var cast:
 var menu:
 	get:return menus.menu
 
+# Makes the pictures for the icon and the splash screen from the models in the game:
+# godot --resolution 1928x864 -- art    They land in /tmp, and brand/ holds the finished ones.
+func make_art():
+	RenderingServer.render_loop_enabled=false
+	await get_tree().create_timer(.3).timeout
+	menus.hide()
+	game.process_mode=Node.PROCESS_MODE_DISABLED
+	var layer=CanvasLayer.new()
+	add_child(layer)
+	for name in ["badge","badge_back"]:
+		var s=load("res://stage.gd").new()
+		s.rise=0.
+		layer.add_child(s)
+		s.size=Vector2(648,648)
+		s.show_set(name)
+		s.view.size=Vector2i(864,864)
+		s.view.msaa_3d=Viewport.MSAA_8X
+		s.view.transparent_bg=name=="badge"
+		for k in 20:s._process(.05)
+		for k in 3:
+			RenderingServer.force_draw()
+			await get_tree().process_frame
+		s.view.get_texture().get_image().save_png("/tmp/%s.png"%name)
+		s.queue_free()
+	var title=load("res://title.gd").new()
+	title.still=true
+	layer.add_child(title)
+	title.picture.view.msaa_3d=Viewport.MSAA_8X
+	for k in 20:title.picture._process(.05)
+	await shot("cover")
+	print("ART_OK")
+	get_tree().quit()
+
 func capture():
 	# Only draw the frames that are saved. The build machine has no graphics card.
 	RenderingServer.render_loop_enabled=false
@@ -861,7 +894,7 @@ func test_story():
 
 # Every scene can be built and played, and every shot of it points somewhere.
 func test_scenes():
-	var names=["room","realm"]
+	var names=["room","realm","cover"]
 	for id in Story.SCENES:
 		for page in Story.pages(id):
 			if not page[0] in names:names.append(page[0])
@@ -1163,6 +1196,37 @@ func test_bumping():
 	game.travel(0)
 	assert(rammed>20)
 	print("BUMPING_OK")
+
+# The button in Settings: everything at its best, far out, and nothing lost.
+func test_shortcut():
+	var was=data.duplicate(true)
+	menus.settings()
+	menu.find_child("Bosses",true,false).pressed.emit()
+	assert(data.chapter==was.chapter and data.coins==was.coins)
+	menu.find_child("Bosses",true,false).pressed.emit()
+	assert(not menus.is_open() and data.area==4 and Progress.missing_gear(data)=="")
+	assert(data.coins==was.coins and data.wood==was.wood)
+	for name in was.journal:assert(data.journal[name]>=was.journal[name])
+	assert(Progress.next_legend(data)==5 and game.deep_echo() and game.can_ping())
+	game.ping()
+	assert(rod.boss.id==5 and rod.tempts())
+	game.travel(0)
+	data.clear()
+	data.merge(was)
+	game.loaded_area=-1
+	game.travel(was.area)
+	game.apply_gear()
+	# The title picture, and what comes after it
+	var after=[0]
+	menus.title(func():after[0]+=1)
+	assert(menus.is_open() and menus.covers())
+	touch(Vector2(500,300),true)
+	assert(menus.is_open()) # A tap while the game was still loading does nothing
+	menu.age=1.
+	touch(Vector2(500,300),true)
+	touch(Vector2(500,300),false)
+	assert(not menus.is_open() and after[0]==1)
+	print("SHORTCUT_OK")
 
 func test_pace(times=15):
 	for skill in [.65,.9]:
@@ -1758,6 +1822,7 @@ func run_tests():
 	menus.close()
 	test_people()
 	test_bumping()
+	test_shortcut()
 	test_daytime()
 	test_story()
 	test_scrap()
