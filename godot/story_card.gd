@@ -2,13 +2,13 @@ extends Control
 # Shows one scene of the story, page by page. A tap turns the page.
 signal closed
 const Story=preload("res://story.gd")
-const Art=preload("res://story_art.gd")
+const Stage=preload("res://stage.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
 var id="prologue"
 var page=0
 var age=0.
-var picture=Control.new()
+var picture=Stage.new()
 var words
 var number
 
@@ -17,9 +17,6 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(picture)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	picture.clip_contents=true
-	picture.draw.connect(func():Art.paint(picture,Story.pages(id)[page][0],Rect2(Vector2.ZERO,picture.size)))
 	var box=Control.new()
 	box.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(box)
@@ -42,9 +39,10 @@ func show_page():
 	age=0.
 	words.text=Story.pages(id)[page][1]
 	number.text="%d / %d     Tap"%[page+1,Story.pages(id).size()]
-	picture.queue_redraw()
-	picture.modulate=Color(1,1,1,.0) if page==0 else Color(1,1,1,.55)
-	create_tween().tween_property(picture,"modulate:a",1.,.5)
+	# Which of the shots of this place it is: the first time, the second time...
+	var n=0
+	while page-n>0 and Story.pages(id)[page-n-1][0]==Story.pages(id)[page][0]:n+=1
+	picture.show_set(Story.pages(id)[page][0],n)
 
 func turn():
 	if page+1<Story.pages(id).size():

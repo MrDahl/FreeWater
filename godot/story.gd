@@ -1,6 +1,6 @@
 extends RefCounted
 # Every scene in the game, in order. A page is [picture, words].
-# Pictures are drawn in story_art.gd.
+# Pictures are built in sets.gd.
 const SCENES={
 	"prologue":{"title":"Prologue   •   Log off","pages":[
 		["city","For forty-one years he wrote code. The last bug took eleven days to find. It was a missing comma."],
@@ -10,28 +10,28 @@ const SCENES={
 		["hut","The hut leaned a little to the left. So did he, these days. It felt like a good match."],
 		["pier","There was a rod behind the door and a loaf of bread on the table. How hard could it be?"]]},
 	"finn":{"title":"Chapter 1   •   Forest Lake","pages":[
-		["finn","\"Three fish,\" said a voice. \"My first summer here, I caught my own hat. Twice.\" His name was Finn, and he had been fishing since before there were zip codes."],
-		["boat","\"That is my old boat. She floats, mostly. Borrow her until you are done with the lake.\" He thought about it. \"Nobody is ever done with the lake.\""],
+		["visit","\"Three fish,\" said a voice. \"My first summer here, I caught my own hat. Twice.\" His name was Finn, and he had been fishing since before there were zip codes."],
+		["first_boat","\"That is my old boat. She floats, mostly. Borrow her until you are done with the lake.\" He thought about it. \"Nobody is ever done with the lake.\""],
 		["hut","\"Eight kinds of fish live in here. Learn them all, patch the hull, and I will show you where the brook goes. No hurry.\" It was the nicest deadline he had ever been given."]]},
 	"ch2":{"title":"Chapter 2   •   Alder Brook","pages":[
-		["finn","\"All eight? Even the catfish?\" Finn took off his cap, which he only did for funerals and large fish."],
+		["visit","\"All eight? Even the catfish?\" Finn took off his cap, which he only did for funerals and large fish."],
 		["brook","The brook ran fast and golden under the alders. For the first time in years, something was moving quickly and it was not his problem."],
 		["brook","He noticed he had stopped checking his pocket for a phone. He did not notice when."]]},
 	"rake":{"title":"Chapter 2   •   The other rod","pages":[
-		["finn","Finn held out a second rod. It was short and heavy, with a hook like a bent question. \"No good for fish,\" he said. \"This one goes all the way down.\""],
+		["rake","Finn held out a second rod. It was short and heavy, with a hook like a bent question. \"No good for fish,\" he said. \"This one goes all the way down.\""],
 		["brook","\"People have dropped things in this water for a hundred years. The town had a man who took them up again, until he got old.\" He looked at his own hands."],
-		["finn","\"One rod for the fish, and one for the water. Change when you like. It will not all be treasure, but every boot you take is a boot the trout need not look at.\""]]},
+		["rake","\"One rod for the fish, and one for the water. Change when you like. It will not all be treasure, but every boot you take is a boot the trout need not look at.\""]]},
 	"scrap":{"title":"Chapter 2   •   One man's trash","pages":[
 		["bench","It was not a fish. It was the sort of thing people drop in the water when they think nobody is looking."],
-		["finn","\"Bring it home,\" said Finn. \"Build a workshop and hang tyres on that boat, before a big one folds her like a letter. Most things can become something else. Look at you.\""]]},
+		["visit","\"Bring it home,\" said Finn. \"Build a workshop and hang tyres on that boat, before a big one folds her like a letter. Most things can become something else. Look at you.\""]]},
 	"clean1":{"title":"Ten things lighter","pages":[
-		["brook","A girl stood on the bank with her shoes in her hand. \"Mum says we can swim here again,\" she said. \"Who did that?\" He looked behind him. There was nobody else."],
-		["finn","The town council sent 400 coins and a thank-you note with three spelling mistakes. Finn read it twice, very slowly, and put it in his hat."]]},
+		["girl","A girl stood on the bank with her shoes in her hand. \"Mum says we can swim here again,\" she said. \"Who did that?\" He looked behind him. There was nobody else."],
+		["letter","The town council sent 400 coins and a thank-you note with three spelling mistakes. Finn read it twice, very slowly, and put it in his hat."]]},
 	"clean2":{"title":"Thirty things lighter","pages":[
-		["harbour","In Freewater the baker had put a bin on the quay. The school had painted a sign: THE FISH LIVE HERE. BOOTS DO NOT."],
-		["finn","Another envelope, 1,200 coins this time. \"They want your name for the newspaper,\" said Finn. \"I told them you were busy.\""]]},
+		["quay","In Freewater the baker had put a bin on the quay. The school had painted a sign: THE FISH LIVE HERE. BOOTS DO NOT."],
+		["letter","Another envelope, 1,200 coins this time. \"They want your name for the newspaper,\" said Finn. \"I told them you were busy.\""]]},
 	"clean3":{"title":"Sixty things lighter","pages":[
-		["harbour","On the quay stood a new bench of old planks. The brass plate said: FOR THE MAN WHO TOOK IT ALL UP AGAIN. It was a very good bench."],
+		["seat","On the quay stood a new bench of old planks. The brass plate said: FOR THE MAN WHO TOOK IT ALL UP AGAIN. It was a very good bench."],
 		["fire","\"Forty-one years of code,\" he said by the fire, \"and this is the first thing I fixed that stayed fixed.\" There were 3,000 coins in the envelope. It was the note he kept."]]},
 	"sonar":{"title":"The machine","pages":[
 		["bench","He had sworn never to touch a computer again. This one had a snail in it, ran on a car battery, and could only do one thing."],
@@ -49,7 +49,7 @@ const SCENES={
 		["harbour","\"In the harbour in Freewater hangs a board with the name of every great fisherman. The last line is empty. It has always been empty.\""],
 		["harbour","\"Meet all three and come back, and you are not a fisherman any longer. You are the Legend of Freewater.\" He looked at the old man in the yellow coat. \"Strange. I believe you might.\""]]},
 	"ch5":{"title":"Chapter 5   •   The Open Sea","pages":[
-		["finn","The hut stood straight. The boat was new from keel to mast. Finn walked around it all and found nothing to complain about, which clearly bothered him."],
+		["visit","The hut stood straight. The boat was new from keel to mast. Finn walked around it all and found nothing to complain about, which clearly bothered him."],
 		["sea","\"There are three of them,\" he said at last. \"A white one, a red one, and one we do not talk about. Fish the sea first. They come when you know it.\""],
 		["sea","Behind him was everything he had learned. In front of him there was no other side."]]},
 	"whale":{"title":"The white one","pages":[
@@ -57,13 +57,13 @@ const SCENES={
 		["whale","He put down the rod, leaned out, and pulled them free, one by one. It took all afternoon. It was the best debugging he had ever done."]]},
 	"kraken":{"title":"The red one","pages":[
 		["kraken","It took the line, the anchor and his hat. Then it held the hat up to the light, turned it around, and gave it back."],
-		["finn","\"So that is where mine went,\" said Finn, when he heard. \"Both times.\""]]},
+		["visit","\"So that is where mine went,\" said Finn, when he heard. \"Both times.\""]]},
 	"ending":{"title":"Epilogue   •   Offline","pages":[
 		["deep","The sea went flat. Then it stood up. It was older than the hills, and it had very heavy eyes."],
 		["deep","\"PLEASE,\" it said, in a voice like a harbour. \"FOR TEN THOUSAND YEARS THEY CALL AND CALL. I ONLY WANT SOME QUIET.\""],
 		["deep","He knew that feeling exactly. So he told it about the little hut, and the lake, and the trick with the phone."],
 		["end","Now there are three of them by the fire most evenings. One of them has to sit in the water."],
-		["harbour","On the board in Freewater harbour there is a name on the last line now. He asked if they could use a smaller font."],
+		["board","On the board in Freewater harbour there is a name on the last line now. He asked if they could use a smaller font."],
 		["end","Nobody says much. The fish are biting.\n\nThe End. The water is still there whenever you are."]]},
 }
 

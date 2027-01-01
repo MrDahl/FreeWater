@@ -6,10 +6,12 @@ const Fish=preload("res://fish.gd")
 const Gear=preload("res://gear.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
-const Room=preload("res://hut_art.gd")
+const Stage=preload("res://stage.gd")
 var game
 var data
 var message=""
+var room # Built once. Rebuilt only when something in it has changed
+var shown=[]
 
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -18,15 +20,23 @@ func _ready():
 
 func fill():
 	for old in get_children():
+		if old==room:continue
 		old.hide()
 		old.queue_free()
-	var room=Control.new()
-	room.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	room.clip_contents=true
-	add_child(room)
-	room.position=Vector2.ZERO
-	room.size=Vector2(size.x-400,size.y)
-	room.draw.connect(func():Room.paint(room,data,Rect2(Vector2.ZERO,room.size)))
+	var look=[data.up.hut,data.up.bag,data.rods.duplicate(),mini(3,ceili(3.*data.bag.size()/Progress.room(data)))]
+	if room!=null and look!=shown:
+		room.hide()
+		room.queue_free()
+		room=null
+	if room==null:
+		shown=look
+		room=Stage.new()
+		room.which="room"
+		room.rise=0.
+		room.data=data
+		room.size=Vector2(size.x-400,size.y)
+		add_child(room)
+		move_child(room,0)
 	var page=Control.new()
 	add_child(page)
 	page.size=Vector2(400,size.y)

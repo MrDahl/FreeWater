@@ -5,6 +5,7 @@ const SHADE = "b97928"
 const BOOT = "384735"
 const SKIN = "e7aa78"
 var seated := false
+var bare := false # Without his hat, which only happens in the story
 var legs := []
 var shins := []
 var arms := []
@@ -47,9 +48,13 @@ func setup(parts):
 	for side in [-1,1]:
 		parts.part(Vector3(.105*side,.902,.223),Vector3(.041,.062,.032),"382923","post")
 		parts.part(Vector3(.18*side,.14,.193),Vector3(.163,.14,.047),SHADE)
-	parts.part(Vector3(0,1.065,0),Vector3(.96,.105,.92),"c79844","rock")
-	parts.part(Vector3(0,1.178,0),Vector3(.626,.222,.59),"dcb15d","sand")
-	parts.part(Vector3(0,1.114,0),Vector3(.635,.076,.61),"64603b","post")
+	if bare:
+		parts.part(Vector3(0,1.08,-.02),Vector3(.5,.12,.47),"c9cac4","sand")
+		parts.part(Vector3(0,.95,-.1),Vector3(.57,.3,.42),"c9cac4","post")
+	else:
+		parts.part(Vector3(0,1.065,0),Vector3(.96,.105,.92),"c79844","rock")
+		parts.part(Vector3(0,1.178,0),Vector3(.626,.222,.59),"dcb15d","sand")
+		parts.part(Vector3(0,1.114,0),Vector3(.635,.076,.61),"64603b","post")
 	parts.root = previous
 	# One mesh for each limb that moves on its own.
 	for limb in [torso,grip]+legs+shins:preload("res://weld.gd").join(limb)

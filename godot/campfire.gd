@@ -5,7 +5,7 @@ const Daytime=preload("res://daytime.gd")
 const Fish=preload("res://fish.gd")
 const Style=preload("res://ui_style.gd")
 const Book=preload("res://book.gd")
-const Art=preload("res://story_art.gd")
+const Stage=preload("res://stage.gd")
 const ORDER=["Dawn","Midday","Dusk","Night"]
 const TALK=[
 	"\"Wood pops because it has opinions,\" said Finn. They listened to a few of them.",
@@ -30,15 +30,12 @@ static func words(data):
 func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
-	var picture=Control.new()
-	picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	picture.clip_contents=true
+	var picture=Stage.new()
+	# After the ending there are three of them.
+	picture.which="end" if data.chapter>5 else "fire"
+	picture.data=data
 	add_child(picture)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Lifted, so the fire burns above the text.
-	picture.draw.connect(func():
-		picture.draw_rect(Rect2(Vector2.ZERO,picture.size),Color("2f3d35"))
-		Art.paint(picture,"fire",Rect2(0,0,picture.size.x,picture.size.y-150)))
 	var back=Style.button(self,"Back",func():closed.emit())
 	back.position=Vector2(size.x-150,20)
 	back.size=Vector2(106,58)
