@@ -21,27 +21,25 @@ func _ready():
 	add_child(page)
 	page.size=Vector2(1080,616)
 	page.position=(size-page.size)/2
-	Book.paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
+	Book.sheet(page,"Where to today?")
 	var chart=Control.new()
 	chart.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	page.add_child(chart)
 	chart.draw.connect(draw_map.bind(chart))
-	Book.text(page,"Where to today?",Rect2(30,12,500,58),30,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var back=Style.button(page,"Back",func():closed.emit(),true)
-	back.position=Vector2(946,12)
-	back.size=Vector2(112,58)
+	back.custom_minimum_size=Vector2.ZERO
+	back.position=Vector2(946,9)
+	back.size=Vector2(112,54)
 	for i in 5:
 		var open=Progress.is_open(data,i)
 		var words="Chapter %d"%(i+1)
 		if open:words=Fish.PLACES[i]+"\n%d of 8 species"%Fish.known_in(i,data.journal)
 		var b=Style.button(page,words,func():game.travel(i),i==data.area and open)
 		b.name="Go%d"%i
-		b.add_theme_font_size_override("font_size",18)
+		b.add_theme_font_size_override("font_size",17)
 		b.position=SPOTS[i]+Vector2(-86,26)
 		b.size=Vector2(172,64)
 		b.disabled=not open
-		b.add_theme_stylebox_override("disabled",Style.skin("cbbd97"))
-		b.add_theme_color_override("font_disabled_color",Color("857b5c"))
 
 func draw_map(c):
 	var ink=Color("8a7448")
@@ -49,7 +47,7 @@ func draw_map(c):
 	c.draw_colored_polygon(PackedVector2Array([Vector2(1066,330),Vector2(960,350),Vector2(880,410),Vector2(840,500),Vector2(790,602),Vector2(1056,602),Vector2(1066,592)]),Color("a9bfb8"))
 	for i in 5:c.draw_arc(Vector2(905+i*32,560-(i%2)*24),9,PI,TAU,8,Color("7f9c98"),2,true)
 	for i in 6:
-		var m=Vector2(500+i*44,130-18*(i%3))
+		var m=Vector2(690+i*44,188-16*(i%3))
 		c.draw_polyline(PackedVector2Array([m,m+Vector2(24,-34),m+Vector2(48,0)]),ink,2.4,true)
 	for i in 9:
 		var t=Vector2(70+(i%5)*38,300+(i/5)*34)

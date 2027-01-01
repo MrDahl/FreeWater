@@ -30,7 +30,7 @@ func fill():
 	add_child(box)
 	box.size=Vector2(1040,286)
 	box.position=Vector2((size.x-1040)/2,size.y-306)
-	Book.paper(box,Rect2(Vector2.ZERO,box.size),24,Color("f3e9d1"))
+	Book.paper(box,Rect2(Vector2.ZERO,box.size),24,Color("fbf1d8"))
 	var face=Control.new()
 	face.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(face)
@@ -38,7 +38,7 @@ func fill():
 	face.size=Vector2(270,338)
 	face.clip_contents=true
 	face.draw.connect(func():Face.paint(face,someone.face,Rect2(Vector2(0,60),Vector2(270,278))))
-	Book.text(box,someone.name,Rect2(290,14,500,36),27,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
+	Book.name_of(box,someone.name,Rect2(290,14,500,36),27,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	Book.text(box,someone.who,Rect2(290,48,500,24),17,Book.FAINT,HORIZONTAL_ALIGNMENT_LEFT)
 	var words="The fish are biting, the coffee is hot. Come by whenever you like."
 	if given>=0:words=thanks

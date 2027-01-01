@@ -25,16 +25,15 @@ func fill():
 	add_child(page)
 	page.size=Vector2(1080,616)
 	page.position=(size-page.size)/2
-	Book.paper(page,Rect2(Vector2.ZERO,page.size),26,Color("e4d6b4"))
-	Book.text(page,"Finn's tackle",Rect2(30,12,240,58),30,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
-	Book.text(page,Gear.coins(data.coins)+" coins",Rect2(290,12,300,58),24,Book.RUST)
+	Book.sheet(page,"Finn's tackle")
+	Style.purse(page,Gear.coins(data.coins),"",Vector2(300,20))
 	var state="Your rod is in fine shape" if data.wear<.25 else ("Your rod is a little worn" if data.wear<Gear.WORN else "Worn. Mended free at Forest Lake")
-	Book.text(page,state,Rect2(590,12,340,58),18,Book.FAINT)
-	button(page,"Back",Rect2(946,12,112,58),func():closed.emit(),true)
+	Book.text(page,state,Rect2(560,9,370,56),17,Color("cfe0cf"))
+	button(page,"Back",Rect2(946,9,112,54),func():closed.emit(),true)
 	# The last rod is only for those who have heard of the sea.
 	var many=5 if data.chapter>=4 or data.rods.has(4) else 4
 	var wide=1044./many
-	for i in many:rod_card(page,i,Rect2(22+i*wide,80,wide-8,262))
+	for i in many:rod_card(page,i,Rect2(22+i*wide,88,wide-8,256))
 	for i in 4:bait_card(page,i,Rect2(22+i*261,350,253,250))
 
 func button(page,words,rect,action,gold=false,off=false):
@@ -44,14 +43,12 @@ func button(page,words,rect,action,gold=false,off=false):
 	b.position=rect.position
 	b.size=rect.size
 	b.disabled=off
-	b.add_theme_stylebox_override("disabled",Style.skin("d3c6a3"))
-	b.add_theme_color_override("font_disabled_color",Color("6b6750"))
 	return b
 
 func card(page,rect,chosen,title,lines,drawing):
-	var p=Book.paper(page,rect,18,Color("fbf4e2") if chosen else Color("f1e7cd"))
+	var p=Book.paper(page,rect,18,Color("fffaec") if chosen else Color("f9f0d9"))
 	if chosen:
-		p.get_theme_stylebox("panel").border_color=Color("5f7f55")
+		p.get_theme_stylebox("panel").border_color=Color("f4bd50")
 		p.get_theme_stylebox("panel").set_border_width_all(4)
 	var art=Control.new()
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -59,7 +56,7 @@ func card(page,rect,chosen,title,lines,drawing):
 	art.position=Vector2(14,8)
 	art.size=Vector2(rect.size.x-28,84)
 	art.draw.connect(drawing.bind(art))
-	Book.text(p,title,Rect2(2,92,rect.size.x-4,32),21,Book.INK)
+	Book.name_of(p,title,Rect2(2,92,rect.size.x-4,32),21,Book.INK)
 	for i in lines.size():Book.text(p,lines[i],Rect2(2,122+i*22,rect.size.x-4,24),16,Book.FAINT)
 	return p
 
@@ -69,7 +66,7 @@ func rod_card(page,i,rect):
 	var chosen=data.rod==i
 	var p=card(page,rect,chosen,rod.name,rod.lines,draw_rod.bind(i))
 	var words="In use" if chosen else ("Use" if owned else Gear.coins(rod.price)+" coins")
-	var b=button(p,words,Rect2(14,194,rect.size.x-28,52),func():game.take_rod(i);fill(),not chosen and (owned or data.coins>=rod.price),chosen or (not owned and data.coins<rod.price))
+	var b=button(p,words,Rect2(14,190,rect.size.x-28,52),func():game.take_rod(i);fill(),not chosen and (owned or data.coins>=rod.price),chosen or (not owned and data.coins<rod.price))
 	b.name="Rod%d"%i
 
 func bait_card(page,i,rect):

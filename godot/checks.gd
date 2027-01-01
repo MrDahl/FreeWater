@@ -837,28 +837,7 @@ func test_story():
 	assert(not Progress.may_meet(old_rod,5))
 	data.bag.clear()
 	var held=data.bag.size()
-	for id in [5,6,7]:
-		odd=Progress.odds(data,4)
-		for other in [5,6,7]:assert((odd[other]>0)==(other==id))
-		rod.roll_rare(rod.school[0])
-		assert(rod.school[0].id==id)
-		var f=rod.school[0]
-		assert(f.legend.visible and not f.body.visible and not f.tail.visible)
-		assert(f.legend.mesh==rod.silhouettes.models[id])
-		game.landed(id,Fish.info(4,id).max)
-		interrupt_card(["whale","kraken","ending"][id-5])
-		rod.school[0].returns=0.
-		rod.tick_school(.016)
-		assert(rod.school[0].id!=id)
-	assert(rod.silhouettes.models.size()==3)
-	var ordinary=rod.school[0]
-	assert(ordinary.body.visible!=(ordinary.has("skin") and ordinary.skin.visible) and ordinary.tail.visible and not ordinary.legend.visible)
-	# At night a legend carries its own light, and other fish do not.
-	var dim=game.daylight.lamps(game).size()
-	ordinary.id=6
-	ordinary.node.show()
-	assert(game.daylight.lamps(game).size()==dim+1)
-	rod.roll(ordinary)
+	hunt()
 	print("LEGENDS_OK")
 	print("STORY_RESUME_OK")
 	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
@@ -876,6 +855,88 @@ func test_story():
 			assert(Progress.ready(data))
 			data.chapter+=1
 	print("STORY_OK")
+
+# Far out, one at a time, with the sonar, the best rod and the best bait.
+func hunt():
+	game.travel(4)
+	data.up.boat=3
+	assert(data.area==4 and rod.boss==null and data.lost==0)
+	var pull=func(win):
+		# A fight that he wins, or one that he lets go of.
+		assert(rod.state==Rod.IDLE and rod.boss!=null)
+		for n in 40:
+			game.start_aim()
+			rod.aim_at(rod.boss.pos)
+			rod.throw()
+			for step in 1200:
+				if rod.state in [Rod.BITE,Rod.IDLE]:break
+				rod.tick(1/30.)
+				rod.draw(1/30.)
+			if rod.state==Rod.BITE:break
+			rod.reset()
+		assert(rod.state==Rod.BITE and rod.quarry==rod.boss)
+		rod.press()
+		assert(rod.state==Rod.FIGHT and rod.spot.distance_to(rod.stand)>11.9)
+		for step in 30:rod.draw(1/30.)
+		assert(rod.boss.model.up>.5 and not rod.boss.node.visible)
+		if not win:
+			rod.lose("Snap!",true)
+			return
+		rod.spot=rod.stand+Vector3(0,0,5)
+		rod.tick_fight(.01)
+		assert(rod.state==Rod.LAND)
+		for step in 90:
+			if rod.state==Rod.IDLE:break
+			rod.tick(1/20.)
+	for id in [5,6,7]:
+		var odd=Progress.odds(data,4)
+		for other in [5,6,7]:assert(odd[other]==0)
+		assert(Progress.next_legend(data)==id)
+		rod.roll_rare(rod.school[0])
+		assert(rod.school[0].id==4)
+		# Nothing answers near the harbour.
+		boat.position=Vector3(0,0,60)
+		game.target=boat.position
+		assert(not game.deep_echo() and game.legend_hint().contains("farther"))
+		boat.position=Vector3(0,0,140)
+		game.target=boat.position
+		assert(game.deep_echo() and game.can_ping())
+		game.ping()
+		assert(rod.boss.id==id and not game.deep_echo())
+		rod.call_boss(5)
+		assert(rod.boss.id==id)
+		# It wants the best there is.
+		data.baits[3]=9
+		game.take_bait(0)
+		assert(not rod.tempts() and game.legend_hint().contains("feast"))
+		game.take_bait(3)
+		game.take_rod(3)
+		assert(not rod.tempts() and game.legend_hint().contains("Leviathan"))
+		game.take_rod(4)
+		assert(rod.tempts())
+		if id==6:
+			# Once away: look for it again. Twice away: it stays.
+			pull.call(false)
+			assert(data.lost==1 and rod.boss==null and game.deep_echo())
+			game.watch_legend()
+			assert(rod.boss==null)
+			game.ping()
+			pull.call(false)
+			assert(data.lost==2 and rod.boss!=null and not game.deep_echo())
+			boat.position=Vector3(0,0,70)
+			game.watch_legend()
+			assert(rod.boss==null)
+			boat.position=Vector3(0,0,140)
+			game.watch_legend()
+			assert(rod.boss.id==6)
+		pull.call(true)
+		assert(menus.is_open() and rod.boss==null and data.lost==0 and data.journal.has(Fish.info(4,id).name))
+		interrupt_card(["whale","kraken","ending"][id-5])
+		for f in rod.school:assert(f.id<5 or f.get("returns",0.)>0)
+	# After the ending they take turns, still one at a time.
+	assert(Progress.next_legend(data)==5)
+	data.hull=0.
+	game.travel(0)
 
 # Does all six favours in a water through the real screens, then lays the map.
 func help_everyone(area):
@@ -1103,6 +1164,10 @@ func test_pace(times=15):
 					d.hour=fmod(9+clock/Daytime.HOUR,24)
 					var odd=Progress.odds(d,area)
 					var id=dice.rand_weighted(odd)
+					if area==4 and Progress.next_legend(d)>=0:
+						# Far out with the sonar and the feast
+						id=Progress.next_legend(d)
+						clock+=60
 					var kind=Fish.info(area,id)
 					var kg=Fish.weigh(kind,dice.randf())
 					clock+=18./Progress.value(d,"hut")+4+minf(25,1+pow(kg,.6))+(60 if Fish.is_legend(kg) else 0)

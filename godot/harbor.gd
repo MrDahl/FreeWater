@@ -74,6 +74,7 @@ func _ready():
 	rod.bait_taken.connect(use_bait)
 	rod.bumped.connect(bump)
 	rod.snagged.connect(haul)
+	rod.slipped.connect(got_away)
 	add_child(daylight)
 	add_child(menus)
 	menus.setup(self)
@@ -116,6 +117,7 @@ func travel(area):
 	people.arrive(area,world.land,data)
 	life.arrive(area,world.land)
 	visiting=-1
+	rod.drop_boss()
 	if area==0:mend()
 	apply_gear()
 	rod.sit(not data.boat)
@@ -164,6 +166,16 @@ func swap_rod():
 	apply_gear()
 	menus.say("The bottom rod. Cast, let it sink, and hold to drag." if data.bottom else "Back to the fishing rod.")
 	save()
+
+# The next kind of bait he has, from the button on the water.
+func next_bait():
+	if rod.state!=Rod.IDLE:return
+	for step in range(1,5):
+		var i=(data.bait+step)%4
+		if i==0 or data.baits[i]>0:
+			take_bait(i)
+			menus.say("Bait:  %s.  %s"%[Gear.BAITS[i].name," ".join(Gear.BAITS[i].lines)])
+			return
 
 func take_bait(i):
 	if i>0 and data.baits[i]<=0:return
@@ -320,7 +332,48 @@ func be_thanked():
 			tell(step[1])
 			return
 
+# ---- The legends ----
+# Far from the harbour the sonar finds the next one, and only one at a time. If it gets away he has
+# to find it again. The second time it has grown curious, and stays until he has met it.
+const DEEP=110. # Metres from the harbour
+
+func depth():
+	return Vector2(boat.position.x-World.HOME.x,boat.position.z-World.HOME.z).length()
+
+# Whether there is a legend to be found here and now with the sonar.
+func deep_echo():
+	return data.area==Progress.SEA and rod.boss==null and data.lost<2 and depth()>=DEEP and Progress.next_legend(data)>=0
+
+func got_away():
+	data.lost+=1
+	if data.lost<2:rod.drop_boss()
+	else:rod.place_boss()
+	if not sinking():menus.say("It got away. Find it again with the sonar." if data.lost<2 else "It got away, but it is curious now. It stays. Cast again!")
+	save()
+
+func watch_legend():
+	if data.area!=Progress.SEA or rod.state!=Rod.IDLE:return
+	if rod.boss!=null and depth()<DEEP-20:
+		rod.drop_boss()
+		menus.say("It will not follow you towards land.")
+	elif rod.boss==null and data.lost>=2 and depth()>=DEEP and Progress.next_legend(data)>=0:
+		rod.call_boss(Progress.next_legend(data))
+		menus.say("It is here again.")
+
+# What to do next about the legends, or nothing.
+func legend_hint():
+	if data.area!=Progress.SEA or rod.bottom:return ""
+	if rod.boss!=null:
+		if rod.kit<Gear.RODS.size()-1:return "It will only bite on the Leviathan rod"
+		if rod.bait!=3:return "It will only come for Giant's feast"
+		return "Cast near the shadow"
+	var id=Progress.next_legend(data)
+	if id<0 or (data.chapter>=Progress.DONE and depth()<DEEP-50):return ""
+	if depth()<DEEP:return "%s waits far out.   %d m farther from the harbour"%[Progress.WAITING[id-5],ceili(DEEP-depth())]
+	return "Something is down there. Use the sonar"
+
 func can_ping():
+	if Progress.level(data,"sonar")>0 and not rod.seated and deep_echo():return true
 	if Progress.level(data,"sonar")>0 and not rod.seated and people.mark_near(boat.position,data)>=0:return true
 	return Progress.level(data,"sonar")>0 and not rod.seated and data.ping>=PING_FISH
 
@@ -328,6 +381,14 @@ func ping():
 	if not can_ping() or rod.state!=Rod.IDLE:return
 	if people.mark_near(boat.position,data)>=0:
 		scan()
+		return
+	if deep_echo():
+		data.bottom=false
+		apply_gear()
+		rod.call_boss(Progress.next_legend(data))
+		save()
+		rod.buzz(200)
+		menus.say("Ping...   ...   something enormous answers.")
 		return
 	apply_gear()
 	if rod.call_up(Progress.value(data,"sonar"))==null:
@@ -542,7 +603,9 @@ func landed(id,weight):
 	var fresh=not data.journal.has(species)
 	var giant=Fish.is_legend(weight)
 	var price=0 if giant else roundi(6+weight*4)
-	if giant:legend=species
+	if giant:
+		legend=species
+		data.lost=0
 	else:data.bag.append({"name":species,"price":price})
 	data.xp+=data.boost*(5+id)
 	data.journal[species]=data.journal.get(species,0)+1
@@ -731,11 +794,13 @@ func _process(dt):
 	local_water.refresh(world.logs,boat,Time.get_unix_time_from_system())
 	for obj in world.logs:
 		if obj.visible and boat.position.distance_to(obj.position)<1.9:collect(obj)
-	var close_up=0. if rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)
-	world.follow(dt,close_up,(rod.spot-rod.stand)*.5,rod.stand)
+	var giant=rod.quarry!=null and rod.quarry.has("boss") and rod.state>=Rod.FIGHT
+	var close_up=0. if giant or rod.state<Rod.WAIT else (.6 if rod.state==Rod.WAIT else 1.)
+	world.follow(dt,close_up,(rod.spot-rod.stand)*(.62 if giant else .5),rod.stand,1. if giant else 0.)
 	if not menus.is_open():
 		rod.tick(dt)
 		pass_time(dt)
 	rod.draw(dt)
+	watch_legend()
 	daylight.tick(self,dt)
 	menus.tick(dt)

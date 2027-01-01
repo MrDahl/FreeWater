@@ -25,8 +25,8 @@ func _ready():
 	add_child(box)
 	box.size=Vector2(980,168)
 	box.position=Vector2((size.x-980)/2,size.y-190)
-	Book.paper(box,Rect2(Vector2.ZERO,box.size),22,Color("f3e9d1f2"))
-	Book.text(box,Story.SCENES[id].title,Rect2(28,10,700,30),18,Color("8a5a24"),HORIZONTAL_ALIGNMENT_LEFT)
+	Book.paper(box,Rect2(Vector2.ZERO,box.size),22,Color("fbf1d8f5"))
+	Book.name_of(box,Story.SCENES[id].title,Rect2(28,10,700,30),20,Color("a5552a"),HORIZONTAL_ALIGNMENT_LEFT)
 	number=Book.text(box,"",Rect2(752,10,200,30),17,Book.FAINT,HORIZONTAL_ALIGNMENT_RIGHT)
 	words=Book.text(box,"",Rect2(28,42,924,116),24,Book.INK,HORIZONTAL_ALIGNMENT_LEFT)
 	words.vertical_alignment=VERTICAL_ALIGNMENT_TOP

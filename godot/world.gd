@@ -79,12 +79,14 @@ func setup():
 
 # Lean in on the float while the line is out, ease back when it is home.
 # close_up runs from 0 to 1 and middle is halfway from the boat to the float.
-func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position):
+var wide=0. # Steps back for the very large ones
+func follow(dt=1.,close_up=0.,middle=Vector3.ZERO,about=boat.position,giant=0.):
 	zoom=lerpf(zoom,close_up,minf(1,dt*2.6))
-	if close_up>0:focus=focus.lerp(middle,minf(1,dt*3))
-	cam.size=lerpf(24.5,16.5,zoom)
+	wide=lerpf(wide,giant,minf(1,dt*1.8))
+	if close_up>0 or giant>0:focus=focus.lerp(middle,minf(1,dt*3))
+	cam.size=lerpf(24.5,16.5,zoom)+2.5*wide
 	sea.position=Vector3(snappedf(about.x,3.),0,snappedf(about.z,3.)) # One square of the sheet at a time
-	cam.position=about+focus*zoom+Vector3(-.8,0,-5.7)*(1-zoom)+cam.basis.z*36.0
+	cam.position=about+focus*maxf(zoom,wide)+Vector3(-.8,0,-5.7)*(1-maxf(zoom,wide))+cam.basis.z*36.0
 
 # A soft dark patch on the water under a boat or a log.
 static var smudge
