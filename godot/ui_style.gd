@@ -12,6 +12,9 @@ const KINDS={
 	"off":["d9ccab","c5b68f","8a8165","d9ccab"],
 }
 
+# Every button answers with a small sound. Loaded late, because sound.gd is not needed to draw one.
+static func tap():load("res://sound.gd").tap()
+
 static func icon(name):
 	return load("res://icons/%s.svg"%name)
 
@@ -61,6 +64,7 @@ static func button(parent,title,action,gold=false,picture=""):
 	b.add_theme_font_size_override("font_size",20)
 	dress(b,"gold" if gold else "teal")
 	if picture!="":with_icon(b,picture,36)
+	b.pressed.connect(tap)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b

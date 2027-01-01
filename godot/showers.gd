@@ -1,4 +1,5 @@
 extends CanvasLayer
+signal flashed(strength)
 # Rain, snow, fog and lightning, laid over the finished picture. The rules are in weather.gd.
 # One drawing for everything that falls, and one for the fog. In clear weather nothing is drawn at all.
 const Weather=preload("res://weather.gd")
@@ -137,3 +138,4 @@ func tick(game,dt,quick=false):
 	if next_flash<0:
 		next_flash=dice.randf_range(9.,26.)
 		flash.color.a=dice.randf_range(.16,.3)
+		flashed.emit(flash.color.a)

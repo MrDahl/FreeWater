@@ -54,8 +54,9 @@ One line per task. Status is `next`, `working`, `review` or `done`. Marc sets th
 | review | Each legend is met once, and after the ending a hunt for a giant of every kind | The book shows best, biggest and stars, and no legend comes back |
 | review | People sit on the logs, and hands hold what they carry, Cthulhu with his mug too | Nobody floats, and nothing hangs in the air |
 | review | Favours in pictures, saves that survive a dead battery, a back button that goes back, and random weather | Somebody who does not read the text knows what to do, and the phone never closes the game by accident |
+| review | Music, sounds and surroundings, all made for the game, with their own settings | Every water, screen and legend has its own music, and the sliders work on his phone |
 | next | Marc plays on his phone, and what he finds is fixed | Casting, night, text and the puzzle feel right, and it runs smoothly |
 
 ## Later
 
-Last of all, as finishing touches: sound and music, then app id and signing together with Marc. The game stays in English.
+Last of all, as finishing touches: app id and signing together with Marc. The game stays in English.
