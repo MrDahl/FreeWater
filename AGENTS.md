@@ -28,7 +28,7 @@ FreeWater is a calm offline fishing game for Android in landscape, made with God
 | Land, water, light, camera, characters, props, look of the interface | `world.gd`, `scenery.gd`, `forest_lake.gd` (the outline), `shore.gd` (the ground), `flora.gd` (what grows where), `greenery.gd` (plants, rocks), `boss.gd` (the three legends in 3D), `ui_style.gd` and `icons/` (buttons, colours, pictures), `life.gd` (animals, smoke, weather), `gulls.gd`, `wild_banks.gd`, `sea_coast.gd`, `lakeside.gd`, `fish_look.gd`, `weld.gd`, `quality.gd`, `boat_fittings.gd`, `angler.gd`, `finn.gd`, `people_boats.gd`, `legend_water.gd`, `daylight.gd`, the `.gdshader` files, `ui_style.gd` |
 | Fishing, species, economy, time, saving | `harbor.gd` (the game itself), `rod.gd`, `fish.gd`, `gear.gd`, `progress.gd`, `scrap.gd`, `quests.gd`, `daytime.gd`, `water_state.gd`, `save.gd` |
 | Screens | `menus.gd`, `gauge.gd`, `book.gd`, `catch_card.gd`, `shop.gd`, `hut.gd`, `upgrades.gd`, `map.gd`, `quest_log.gd`, `talk.gd`, `campfire.gd`, `story_card.gd` |
-| Words and pictures | `story.gd`, `stage.gd` (the 3D theatre: camera, lens), `sets.gd` (what stands in each scene, the hut from the inside and the small map), `fish_art.gd`, `fish_picture.gd`, `monster_art.gd`, `scrap_art.gd`, `people_art.gd`, `map_art.gd` |
+| Words and pictures | `story.gd`, `stage.gd` (the 3D theatre: camera, lens), `sets.gd` (what stands in each scene, the hut from the inside and the small map), `fish_art.gd`, `fish_picture.gd`, `monster_art.gd`, `scrap_art.gd`, `people_art.gd`, `map_art.gd`, `title.gd`, `brand/` (icon and splash) |
 | Tests | `checks.gd`, `lake_checks.gd`, `legend_checks.gd` |
 
 Keep the art direction that is already there. A phone draws all of this: stay below about 350,000 triangles and 220 draw calls in a picture. Join shapes with `weld.gd`, and let `greenery.gd` draw many copies. No shadow maps: they make the phone draw everything twice, so soft shadows are painted by `shore.gd` and `float_shadow`. Randomness in shaders comes from the picture in `quality.gd`, not from sums for every point.
@@ -71,6 +71,8 @@ godot -- preview
 ```
 
 `test` must print `HARBOR_TEST_OK` without any `ERROR:`. The workflow allows it 45 seconds. `preview` must print `PREVIEW_OK` within 120 seconds, and every picture costs about half a second there. It saves pictures of the village, aiming, biting and fighting to `/tmp`. Add a check in `checks.gd` when you add a rule. Never weaken a check just to make it pass.
+
+The icon and the splash are pictures of the scenes `badge`, `badge_back` and `cover` in `sets.gd`. `godot --resolution 1928x864 -- art` saves them to `/tmp`. Make `brand/splash.png` again when `cover` changes, because the title screen takes over from it without a fade.
 
 Lettering is Bree Serif and Nunito, both under the SIL Open Font License. Keep their licence files in `godot/fonts/`.
 

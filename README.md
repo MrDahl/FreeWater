@@ -28,6 +28,8 @@ An old programmer sells everything and moves into a small hut by a lake. He lear
 - Hold a finger on the water to keep sailing. The open sea goes on until neither land nor boats are in sight, and a button leads back to the harbour.
 - Go fishing in the hut leads back to the water you came from.
 - The sonar charges with every catch and calls a big fish up beside the boat.
+- The game opens with everybody in one picture. Tap it to go on from where you left.
+- **Settings → Upgrade all, meet bosses** is for testing. It buys and builds everything, keeps what you have, and puts you far out at sea with the sonar ready. It needs a second tap and cannot be undone.
 - **Settings** has a sale multiplier, extra coins, and a switch that opens all waters. **Start a new story** erases progress.
 
 Prices, needs and pace live in `progress.gd` and `gear.gd`, the words in `story.gd` and `quests.gd`. The test plays the whole story and prints how long it takes. Older saves keep their coins, catches, rods and waters, and continue at chapter 4.

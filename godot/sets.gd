@@ -1721,3 +1721,48 @@ func gabled_in(o,color):
 		for s_ in [-1,1]:
 			kit.part(Vector3(s_*.72,2.65,0),Vector3(1.9,.2,2.6),"7a4a3c","box",Vector3(0,0,-s_*.7))
 			kit.part(Vector3(s_*.6,1.3,1.12),Vector3(.5,.6,.05),"ffe7a6"))
+
+# ---- The title, and the icon ----
+
+# Everybody at once: the fifteen people in their boats, Finn, the old man, and the three behind them.
+func cover():
+	light("e9d5cc",.66,"ffcf9a",1.3,Vector3(-.5,.55,0))
+	sky("35658c","ffc78e",.45,{"sun":Vector2(.5,.3),"sun_color":"fff0c6","sun_size":.12,"glow":.45,"clouds":1.1})
+	water("1f5f74","f3b58a",{"shine":"ffe2a6","lamp":Vector2(0,-70),"lamp_wide":9.,"shine_amount":.42,"reach":62.,"swell":.05})
+	haze("f0b48c",26,120,.6)
+	hills(-72,9,"6d7f95",230,.06,2.,-1.5)
+	legend(7,Vector3(0,-1.5,-13.5),PI,1.5,.5)
+	var whale=legend(5,Vector3(-13.3,1.9,-9.5),-2.3,1.35,.6,false)
+	whale.rotation.x=.42
+	for i in 9:halo(Vector3(-15.6+i*.62,.15+.2*sin(i*2.),-7.6+.3*cos(i*3.)),1.5,"fff4e2",.5)
+	legend(6,Vector3(12.2,.9,-10.5),PI-.3,1.3,.8)
+	var places=[[-11.8,1.2],[-8.1,-1.6],[-4.5,-3.4],[4.5,-3.4],[8.1,-1.6],[11.8,1.2],[-9.3,3.9],[-5.6,.6],[5.9,1.5],[9.3,3.9],[-7.3,5.6],[6.4,5.4],[-2.3,-6.],[2.3,-6.],[-3.8,7.7]]
+	for i in 15:
+		var p=places[i]
+		neighbour(i/3,i%3,Vector3(p[0],0,p[1]),.55-p[0]*.05+.5*sin(i*2.3))
+	var ship=boat(Vector3(0,0,5.2),PI*.5+.35,3,.05)
+	ship.scale=Vector3.ONE*1.18
+	var who=man(Vector3(.1,.82,.35),0.,{"rod":Vector3(.25,2.2,1.9)})
+	aboard(ship,who)
+	who.pose(Vector3(0,.82,.55),Vector3(-.85,0,.5),0.)
+	var friend=finn(Vector3(0,.85,-.35),-1.35)
+	aboard(ship,friend)
+	flock(Vector3(-24,9.5,-24),7,"4a4453")
+	shots=[[Vector3(0,6.4,24.6),Vector3(0,3.15,-3.),32.]]
+
+# The front of the icon: the old man himself. The stage is see-through.
+func badge():
+	env.background_mode=Environment.BG_CLEAR_COLOR
+	light("e6e2e0",.76,"fff0d2",1.25,Vector3(-.55,-.5,0))
+	man(Vector3.ZERO,-.22,{"rod":Vector3(-.62,2.05,.5)})
+	shots=[[Vector3(.0,1.75,7.),Vector3(-.03,1.78,0),15.]]
+
+# What is behind him.
+func badge_back():
+	light("4f8a98",.5,"ffcf9a",.5,Vector3(-.5,2.6,0))
+	sky("1c5a72","ffb877",.62,{"sun":Vector2(.5,.36),"sun_color":"ffe3a0","sun_size":.24,"glow":.55,"clouds":.3})
+	water("1d5f70","f0a873",{"shine":"ffe2a6","lamp":Vector2(0,-50),"lamp_wide":9.,"shine_amount":.5,"reach":30.})
+	haze("2a6a78",4,30,1.1)
+	legend(7,Vector3(0,-1.1,-7.5),PI,1.12,.6,false)
+	for s in [-1,1]:halo(Vector3(s*.79,4.5,-5.2),1.,"ffe870",.85)
+	shots=[[Vector3(0,2.3,9.),Vector3(0,2.75,-3.),33.]]
