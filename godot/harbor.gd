@@ -144,6 +144,8 @@ func apply_gear():
 	rod.quick=Progress.value(data,"hut")
 	rod.odds=Progress.odds(data,data.area)
 	rod.known=data.journal
+	rod.late=data.chapter>=Progress.DONE
+	rod.best=data.best
 	rod.glow=Progress.value(data,"lamp")
 	rod.bottom=data.bottom and Progress.finds_scrap(data)
 	rod.snag=Scrap.CHANCE
@@ -252,6 +254,11 @@ func resume_story():
 				legend=species
 				put_away()
 			break
+	elif data.chapter>=Progress.DONE:the_bet()
+
+# After the ending there is one thing left to do: a really big one of every kind.
+func the_bet():
+	if not data.seen.has("bet"):tell("bet")
 
 const SEA_SCENES={"Moby Dick":"whale","Kraken":"kraken","Cthulhu":"ending"}
 
@@ -267,7 +274,10 @@ func put_away():
 		legend=""
 		if scene=="ending":
 			data.chapter=Progress.DONE
-		tell(scene)
+			apply_gear()
+			tell(scene,the_bet)
+		else:tell(scene)
+	elif data.chapter>=Progress.DONE and Fish.trophies(data.best)==Fish.ALL_TROPHIES and not data.seen.has("won"):tell("won")
 	elif wearing:menus.say("Your rod is getting worn. Finn mends it for free at Forest Lake.")
 	wearing=false
 
@@ -392,14 +402,15 @@ func ping():
 		menus.say("Ping...   ...   something enormous answers.")
 		return
 	apply_gear()
-	if rod.call_up(Progress.value(data,"sonar"))==null:
+	var up=rod.call_up(Progress.value(data,"sonar"))
+	if up==null:
 		menus.say("Only an echo. Try a little farther out.")
 		return
 	data.ping=0
 	data.bottom=false # This is one for the other rod
 	apply_gear()
 	save()
-	menus.say("Something big is coming up. Cast at the shadow!")
+	menus.say("A big %s is coming up. Cast at the shadow!"%up.kind.name.to_lower() if rod.late else "Something big is coming up. Cast at the shadow!")
 
 # The way home from any water: straight into the hut.
 func go_home():
@@ -554,7 +565,7 @@ func ready_for_legends():
 	apply_gear()
 	save()
 	menus.refresh()
-	menus.say("Everything is ready. Scan the deep!")
+	menus.say("Everything is ready. Scan the deep!" if Progress.next_legend(data)>=0 else "Everything is ready.")
 
 func worth():
 	var total=0
@@ -639,7 +650,8 @@ func change(key):
 func landed(id,weight):
 	var asked=""
 	var area=data.area
-	var species=Fish.info(area,id).name
+	var kind=Fish.info(area,id)
+	var species=kind.name
 	var fresh=not data.journal.has(species)
 	var giant=Fish.is_legend(weight)
 	var price=0 if giant else roundi(6+weight*4)
@@ -681,6 +693,7 @@ func landed(id,weight):
 	save()
 	var news="New species!" if fresh else ""
 	if giant:news="A legend of the sea!"
+	elif weight>=kind.max*Fish.TROPHY and before<kind.max*Fish.TROPHY:news="A star in the fish book!"
 	elif not fresh and before>0 and weight>before:news="New record!   Before: "+Fish.grams(before)
 	if asked!="" and news=="":news="For "+asked if not asked.ends_with("happy") else asked+"!"
 	menus.show_catch(area,id,weight,news,int(price*data.rate*Progress.value(data,"light")),drift)

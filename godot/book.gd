@@ -138,17 +138,30 @@ func button(page,words,rect,action,gold=false):
 func spread(page):
 	# The sea stays a secret until the story reaches it.
 	var tabs=5 if data.chapter>=5 or data.open or Fish.known_in(4,data.journal)>0 else 4
+	var stars=Fish.trophies(data.best)
 	var total="%d of %d species"%[Fish.known(data.journal),tabs*8]
+	if stars>0 or data.chapter>=6:total+="   •   %d of %d stars"%[stars,Fish.ALL_TROPHIES]
 	var older=Fish.older(data.journal)
 	if older:total+="   •   %d from earlier waters"%older
 	text(page,total,Rect2(240,10,650,56),20,Color("cfe0cf"))
 	button(page,"Back",Rect2(946,9,112,54),func():closed.emit(),true)
 	var wide=1040./tabs
 	for i in tabs:
-		var words="%s   %d/8"%[Fish.PLACES[i],Fish.known_in(i,data.journal)]
+		# With every fish in the book, the tabs count stars instead.
+		var hunting=data.chapter>=6
+		var words="%s   %d/%d"%([Fish.PLACES[i],Fish.trophies_in(i,data.best),Fish.heavy(i)] if hunting else [Fish.PLACES[i],Fish.known_in(i,data.journal),8])
 		var tab=button(page,words,Rect2(22+i*wide,86,wide-8,52),func():turned.emit(i,-1),i==area)
 		tab.add_theme_font_size_override("font_size",16 if tabs==5 else 19)
 		tab.clip_text=true
+		if hunting:
+			Style.with_icon(tab,"star",20)
+			tab.add_theme_constant_override("h_separation",3)
+			tab.add_theme_font_size_override("font_size",15)
+			for state in ["normal","hover","pressed"]:
+				var face=tab.get_theme_stylebox(state).duplicate()
+				face.content_margin_left=8
+				face.content_margin_right=6
+				tab.add_theme_stylebox_override(state,face)
 		tab.size=Vector2(wide-8,52)
 	for i in 8:
 		slot(page,i,Rect2(22+(i%4)*260,146+(i/4)*230,252,220))
@@ -180,11 +193,45 @@ func slot(page,i,rect):
 	picture.size=Vector2(228,118)
 	name_of(card,kind.name if caught else "Not caught yet",Rect2(4,126,244,32),21 if caught else 18,INK if caught else FAINT)
 	if caught:
-		text(card,record(kind),Rect2(4,156,244,30),20,RUST)
-		text(card,"%d caught"%data.journal[kind.name],Rect2(4,184,244,26),16,FAINT)
+		if area==4 and i>=5:
+			text(card,Fish.grams(kind.max),Rect2(4,156,244,30),20,RUST)
+			text(card,"Met once, and that was enough",Rect2(4,184,244,26),15,FAINT)
+		else:
+			var has=data.best.has(kind.name)
+			text(card,"%s of %s"%[Fish.grams(data.best[kind.name]),Fish.grams(kind.max)] if has else "Can reach "+Fish.grams(kind.max),Rect2(4,156,244,28),19,RUST)
+			meter(card,kind,Rect2(22,188,150,14),17)
+			if Fish.is_trophy(kind,data.best):star(card,Rect2(204,8,38,38))
 	else:
 		text(card,Fish.rarity(i,area),Rect2(4,156,244,28),16,FAINT)
 		if Fish.when(area,i)>=0:text(card,"Bites best "+Daytime.PARTS[Fish.when(area,i)],Rect2(4,182,244,28),16,RUST)
+
+# How close his best one is to the biggest there is. The notch is where the star waits.
+func meter(parent,kind,rect,font_size):
+	var share=Fish.share(kind,data.best)
+	var bar=Control.new()
+	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(bar)
+	bar.position=rect.position
+	bar.size=rect.size
+	var groove=Style.skin("d9c89a",int(rect.size.y/2))
+	var fill=Style.skin("f4bd50" if share>=Fish.TROPHY else "3e7a72",int(rect.size.y/2))
+	groove.shadow_size=0
+	fill.shadow_size=0
+	bar.draw.connect(func():
+		bar.draw_style_box(groove,Rect2(Vector2.ZERO,rect.size))
+		if share>0:bar.draw_style_box(fill,Rect2(Vector2.ZERO,Vector2(maxf(rect.size.y,rect.size.x*share),rect.size.y)))
+		var x=rect.size.x*Fish.TROPHY
+		bar.draw_line(Vector2(x,-2),Vector2(x,rect.size.y+2),Color("8a5a1c"),2.5))
+	text(parent,"%d%%"%int(share*100+.01),Rect2(rect.end.x+6,rect.position.y-8,font_size*3.2,rect.size.y+16),font_size,INK,HORIZONTAL_ALIGNMENT_LEFT)
+
+func star(parent,rect):
+	var s=TextureRect.new()
+	s.texture=Style.icon("star")
+	s.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	s.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(s)
+	s.position=rect.position
+	s.size=rect.size
 
 func record(kind):
 	return "Record "+Fish.grams(data.best[kind.name]) if data.best.has(kind.name) else "No record yet"
@@ -202,10 +249,17 @@ func portrait(page):
 	page.add_child(picture)
 	name_of(page,kind.name,Rect2(672,92,380,60),40,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	text(page,Fish.rarity(id,area),Rect2(672,148,380,30),20,FAINT,HORIZONTAL_ALIGNMENT_LEFT)
-	text(page,record(kind),Rect2(672,204,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
-	text(page,"%d caught"%data.journal.get(kind.name,0),Rect2(672,252,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	text(page,"Can reach "+Fish.grams(kind.max),Rect2(672,286,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
-	if Fish.when(area,id)>=0:text(page,"Bites best "+Daytime.PARTS[Fish.when(area,id)],Rect2(672,320,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
+	if legend:
+		text(page,Fish.grams(kind.max),Rect2(672,192,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
+		text(page,"Met once, and that was enough",Rect2(672,240,380,32),22,INK,HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		text(page,record(kind),Rect2(672,184,380,44),30,RUST,HORIZONTAL_ALIGNMENT_LEFT)
+		meter(page,kind,Rect2(672,238,290,20),22)
+		var won=Fish.is_trophy(kind,data.best)
+		if won:star(page,Rect2(560,112,74,74))
+		text(page,"The biggest there is: "+Fish.grams(kind.max),Rect2(672,268,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
+		text(page,"A star for a real giant" if won else "Star from "+Fish.grams(kind.max*Fish.TROPHY),Rect2(672,298,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
+		text(page,"%d caught   •   bites %s"%[data.journal.get(kind.name,0),Daytime.PARTS[Fish.when(area,id)]],Rect2(672,328,380,30),21,INK,HORIZONTAL_ALIGNMENT_LEFT)
 	var note=text(page,NOTES[area*8+id],Rect2(672,370,378,150),22,Color("56543f"),HORIZONTAL_ALIGNMENT_LEFT)
 	note.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	note.custom_minimum_size=Vector2(378,150)

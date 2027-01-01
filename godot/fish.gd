@@ -69,9 +69,37 @@ static func info(area, id):
 	var s = SPECIES[area * 8 + id]
 	return {"name": s[0], "min": s[1], "max": s[2], "pull": s[3], "temper": s[4], "width": s[5], "back": Color(s[6]), "side": Color(s[7]), "grit": GRIT.get(s[0], 1.0)}
 
+# A catch this close to the heaviest there is earns a star in the fish book.
+const TROPHY = .9
+
 # Most fish are on the small side. A real giant is rare.
-static func weigh(kind, luck):
-	return lerpf(kind.min, kind.max, pow(luck, 1.8))
+# When the story is over the big ones come out, and every size is as likely.
+static func weigh(kind, luck, late = false):
+	return lerpf(kind.min, kind.max, luck if late else pow(luck, 1.8))
+
+# How close the best catch of a kind is to the heaviest there is, from 0 to 1.
+static func share(kind, best):
+	return clampf(best.get(kind.name, 0.0) / kind.max, 0, 1)
+
+static func is_trophy(kind, best):
+	return share(kind, best) >= TROPHY
+
+# The legends are met once and never weighed again, so they do not count.
+static func trophies_in(area, best):
+	var n = 0
+	for id in heavy(area): n += int(is_trophy(info(area, id), best))
+	return n
+
+static func trophies(best):
+	var n = 0
+	for area in 5: n += trophies_in(area, best)
+	return n
+
+# How many kinds in a water can earn a star.
+static func heavy(area):
+	return 5 if area == 4 else 8
+
+const ALL_TROPHIES = 37
 
 # From .05 for a minnow to 1 for a giant.
 static func strength(weight, pull = 1.0):

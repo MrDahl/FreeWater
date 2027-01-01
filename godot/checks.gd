@@ -557,6 +557,30 @@ func test_book():
 	assert(Fish.known_in(0,data.journal)==1 and Fish.known_in(1,data.journal)==0)
 	menu.turned.emit(0,1)
 	assert(menu.id==1)
+	# The stars: only for the real giants, and never for a legend.
+	assert(not Fish.is_trophy(Fish.info(0,1),data.best) and Fish.trophies(data.best)==0)
+	menus.close()
+	game.landed(1,1.7)
+	assert(menu.news=="A star in the fish book!" and Fish.trophies(data.best)==1)
+	game.landed(1,1.75)
+	assert(menu.news.begins_with("New record!"))
+	var full={}
+	for area in 5:
+		for id in 8:
+			var kind=Fish.info(area,id)
+			assert(Fish.weigh(kind,1.,true)<=kind.max and Fish.weigh(kind,.5,true)>=Fish.weigh(kind,.5))
+			full[kind.name]=kind.max
+	assert(Fish.trophies(full)==Fish.ALL_TROPHIES)
+	# Late in the game the sonar looks for what the book is missing.
+	rod.late=true
+	full.erase("Roach")
+	rod.best=full
+	var roach={"kind":Fish.info(0,0),"weight":.5}
+	var giant={"kind":Fish.info(0,7),"weight":39.}
+	assert(rod.gain(roach)>rod.gain(giant))
+	rod.late=false
+	rod.best=data.best
+	menus.open_book(0,1)
 	menu.turned.emit(2,-1)
 	assert(menu.area==2)
 	menu.closed.emit()
@@ -752,6 +776,9 @@ func interrupt_card(expected):
 	menu.closed.emit()
 	assert(menu.id==expected)
 	menu.closed.emit()
+	if menus.is_open():
+		assert(expected=="ending" and menu.id=="bet")
+		menu.closed.emit()
 	game.gift=false
 	game.legend=""
 	data.clear()
@@ -759,6 +786,9 @@ func interrupt_card(expected):
 	game.resume_story()
 	assert(menu.id==expected and data.xp==xp and data.seen.has(expected))
 	menu.closed.emit()
+	if expected=="ending":
+		assert(menu.id=="bet" and data.seen.has("bet"))
+		menu.closed.emit()
 	game.resume_story()
 	assert(not menus.is_open())
 
@@ -873,7 +903,7 @@ func test_story():
 	hunt()
 	print("LEGENDS_OK")
 	print("STORY_RESUME_OK")
-	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data)=="")
+	assert(data.bag.size()==held and data.chapter==Progress.DONE and Progress.hint(data).contains("stars"))
 	# Every picture named in the story exists.
 	var stage_hand=load("res://sets.gd").new()
 	for id in Story.SCENES:
@@ -1002,8 +1032,16 @@ func hunt():
 		assert(menus.is_open() and rod.boss==null and data.lost==0 and data.journal.has(Fish.info(4,id).name))
 		interrupt_card(["whale","kraken","ending"][id-5])
 		for f in rod.school:assert(f.id<5 or f.get("returns",0.)>0)
-	# After the ending they take turns, still one at a time.
-	assert(Progress.next_legend(data)==5)
+	# After the ending they are left in peace, with the best gear and however far out.
+	assert(Progress.missing_gear(data)=="" and Progress.next_legend(data)==-1)
+	data.ping=4
+	assert(not game.deep_echo() and game.legend_hint()=="" and game.can_ping())
+	game.ping()
+	assert(rod.boss==null)
+	for n in 30:
+		rod.roll_rare(rod.school[0])
+		assert(rod.school[0].id<5)
+	rod.reset()
 	data.hull=0.
 	game.travel(0)
 

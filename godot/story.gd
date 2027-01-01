@@ -65,6 +65,12 @@ const SCENES={
 		["end","Now there are three of them by the fire most evenings. One of them has to sit in the water."],
 		["board","On the board in Freewater harbour there is a name on the last line now. He asked if they could use a smaller font."],
 		["end","Nobody says much. The fish are biting.\n\nThe End. The water is still there whenever you are."]]},
+	"bet":{"title":"The bet","pages":[
+		["fire","\"A roach can reach nine hundred grams,\" said Finn one evening. \"Mine was eight hundred and ninety. Nobody believed me.\""],
+		["end","So they made a bet, the three of them. One really big fish of every kind. The fish book keeps the score, and there is no last day."]]},
+	"won":{"title":"The last star","pages":[
+		["fire","The last star was in the book. Finn turned the pages for a long time. \"Well,\" he said. \"Then the coffee is on me.\""],
+		["end","\"FOREVER?\" asked the one in the water.\n\nForever turned out to be fine."]]},
 }
 
 static func pages(id):

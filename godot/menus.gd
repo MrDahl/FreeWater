@@ -379,7 +379,7 @@ func settings(sure=false,bosses=false):
 	setting(b,"Add 10,000 coins","",func():data.coins+=10000;game.save();close())
 	setting(b,"Start at a later chapter","",later)
 	if bosses:setting(b,"Tap again to get everything","",game.ready_for_legends,true).name="Bosses"
-	else:setting(b,"Upgrade all, meet bosses","",settings.bind(false,true)).name="Bosses"
+	else:setting(b,"Upgrade everything" if data.journal.has("Cthulhu") else "Upgrade all, meet bosses","",settings.bind(false,true)).name="Bosses"
 	if sure:setting(b,"Tap again to erase it all","",game.new_story,true)
 	else:setting(b,"Start a new story","",settings.bind(true))
 
