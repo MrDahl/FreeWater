@@ -49,7 +49,7 @@ func _ready():
 		picture.stretch_to=lerpf(.74,1.,sqrt(share))
 	card.add_child(picture)
 	Book.name_of(card,kind.name,Rect2(0,376,760,54),44,Book.INK)
-	Book.text(card,Fish.grams(weight),Rect2(0,434,760,42),32,Color("8a5a24"))
+	Book.text(card,Fish.grams(weight) if giant else "%s   •   %d%% of the biggest there is"%[Fish.grams(weight),int(share*100+.01)],Rect2(0,434,760,42),32 if giant else 28,Color("8a5a24"))
 	var facts="%s   •   %s"%[Fish.PLACES[area],Fish.rarity(id,area)]
 	if not giant:facts+="   •   worth %d coins"%price
 	if wood>0:facts+="   •   +%d driftwood"%wood

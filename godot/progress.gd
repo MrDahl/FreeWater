@@ -146,7 +146,7 @@ static func is_open(data,area):
 static func goals(data):
 	var c=data.chapter
 	if c==0:return [["Catch 3 fish from the pier",data.totals[0]>=3]]
-	if c>=DONE:return [["Nothing left to do but fish",true]]
+	if c>=DONE:return [["%d of %d stars in the fish book"%[Fish.trophies(data.best),Fish.ALL_TROPHIES],Fish.trophies(data.best)==Fish.ALL_TROPHIES]]
 	var area=c-1
 	var found=Fish.known_in(area,data.journal)
 	var list=[["%d of 8 species in %s"%[found,Fish.PLACES[area]],found==8],
@@ -171,7 +171,7 @@ static func hint(data):
 	var c=data.chapter
 	if c==0:return "Slide from Cast to the water and let go.   %d of 3 fish"%mini(data.totals[0],3)
 	if is_full(data):return "No room for more fish. Go to the hut and sell them."
-	if c>=DONE:return ""
+	if c>=DONE:return "The big ones   •   %d of %d stars in the fish book"%[Fish.trophies(data.best),Fish.ALL_TROPHIES]
 	if ready(data):return "Chapter %d is done. The next one starts in the hut."%c
 	var line="Chapter %d"%c
 	if next_legend(data)>=0:return line+"   •   %s waits far out at sea"%WAITING[next_legend(data)-5]
@@ -202,14 +202,12 @@ static func missing_gear(data):
 		if upgrade!=null:return upgrade.name
 	return ""
 
-# Which legend waits far out at sea, or -1. They come in order. After the ending they take turns.
+# Which legend waits far out at sea, or -1. They come in order, and only once.
 static func next_legend(data):
-	var met=0
 	for id in [5,6,7]:
 		var name=Fish.info(SEA,id).name
 		if not data.journal.has(name):return id if may_meet(data,id) else -1
-		met+=int(data.journal[name])
-	return 5+met%3 if missing_gear(data)=="" else -1
+	return -1
 
 static func may_meet(data,id):
 	# The legends show themselves once the old chart of the deep is whole.

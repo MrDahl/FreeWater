@@ -69,6 +69,8 @@ var water = 0 # Which of the places in fish.gd
 var school = []
 var boss = null # The one legend that is up, as a fish with a model
 var diving = null # The model of one on its way down
+var late = false # The story is over and he is after the big ones
+var best = {} # His heaviest of every kind
 var known = {} # Species he has caught before
 var looks = preload("res://fish_look.gd").new()
 var silhouettes = preload("res://legend_water.gd").new()
@@ -169,7 +171,7 @@ func shadow():
 func roll(f):
 	f.id = rng.rand_weighted(odds)
 	f.kind = Fish.info(water, f.id)
-	f.weight = Fish.weigh(f.kind, rng.randf())
+	f.weight = Fish.weigh(f.kind, rng.randf(), late)
 	dress(f)
 
 # One of the three rarest species here, for the feast.
@@ -178,7 +180,7 @@ func roll_rare(f):
 	# At sea the feast calls the next legend, or a tuna when there is none to call.
 	f.id = 5 + rng.rand_weighted(few) if few[0] + few[1] + few[2] > 0 else 4
 	f.kind = Fish.info(water, f.id)
-	f.weight = Fish.weigh(f.kind, rng.randf())
+	f.weight = Fish.weigh(f.kind, rng.randf(), late)
 	dress(f)
 
 func dress(f):
@@ -488,20 +490,22 @@ func tick_wait(dt):
 		# Nothing in sight: something rises from the deep.
 		rise(12.0, false)
 
-# The sonar calls one big fish up beside the boat. It picks the heaviest of several.
+# The sonar calls one big fish up beside the boat. It picks the heaviest of several,
+# or, once the story is over, the one that would do most for the fish book.
 func call_up(tries):
 	var far = null
 	for f in school:
 		if f.get("returns",0.)>0:continue
 		if far == null or f.pos.distance_to(stand) > far.pos.distance_to(stand): far = f
 	if far==null:return null
-	var best = null
+	var pick = null
 	for i in tries:
 		roll(far)
-		if best == null or far.weight > best[1]: best = [far.id, far.weight, far.kind]
-	far.id = best[0]
-	far.weight = best[1]
-	far.kind = best[2]
+		var worth = gain(far) if late else far.weight
+		if pick == null or worth > pick[3]: pick = [far.id, far.weight, far.kind, worth]
+	far.id = pick[0]
+	far.weight = pick[1]
+	far.kind = pick[2]
 	dress(far)
 	far.returns = 0.0
 	far.shy = 0.0
@@ -509,6 +513,12 @@ func call_up(tries):
 	ripple(stand, 7.0)
 	ripple(far.pos, 3.0)
 	return far
+
+# What a fish would add to the fish book. Up to the star counts far more than beyond it.
+func gain(f):
+	var had = Fish.share(f.kind, best)
+	var now = f.weight / f.kind.max
+	return minf(now, Fish.TROPHY) - minf(had, Fish.TROPHY) + .01 * (now - had)
 
 # Brings the fish farthest away up near the float. Returns whether one came.
 func rise(least, rare):
